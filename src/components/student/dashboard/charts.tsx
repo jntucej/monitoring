@@ -63,17 +63,40 @@ export function AttendanceTrendChart({
   }
 
   return (
-    <div className="h-[200px] w-full" aria-label="Six-month attendance percentage trend">
+    <div
+      className="h-[200px] w-full"
+      aria-label="Six-month attendance percentage trend"
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+        <AreaChart
+          data={chartData}
+          margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+        >
           <defs>
             <linearGradient id="student-att-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-action-primary, #111827)" stopOpacity={0.22} />
-              <stop offset="100%" stopColor="var(--color-action-primary, #111827)" stopOpacity={0.02} />
+              <stop
+                offset="0%"
+                stopColor="var(--color-action-primary, #111827)"
+                stopOpacity={0.22}
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--color-action-primary, #111827)"
+                stopOpacity={0.02}
+              />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+          <CartesianGrid
+            stroke={GRID_STROKE}
+            strokeDasharray="3 3"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="label"
+            tick={AXIS_TICK}
+            tickLine={false}
+            axisLine={false}
+          />
           <YAxis
             domain={[0, 100]}
             ticks={[0, 25, 50, 75, 100]}
@@ -91,7 +114,10 @@ export function AttendanceTrendChart({
               ifOverflow="extendDomain"
             />
           )}
-          <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={{ color: "var(--color-text-secondary)" }} />
+          <Tooltip
+            contentStyle={TOOLTIP_STYLE}
+            labelStyle={{ color: "var(--color-text-secondary)" }}
+          />
           <Area
             type="monotone"
             dataKey="pct"
@@ -99,7 +125,11 @@ export function AttendanceTrendChart({
             stroke="var(--color-action-primary, #111827)"
             strokeWidth={2.5}
             fill="url(#student-att-fill)"
-            dot={{ r: 3, strokeWidth: 2, fill: "var(--color-surface, #FFFFFF)" }}
+            dot={{
+              r: 3,
+              strokeWidth: 2,
+              fill: "var(--color-surface, #FFFFFF)",
+            }}
             activeDot={{ r: 5 }}
           />
         </AreaChart>
@@ -137,11 +167,26 @@ export function WeekdayPatternChart({
   }
 
   return (
-    <div className="h-[180px] w-full" aria-label="Attendance percentage by weekday">
+    <div
+      className="h-[180px] w-full"
+      aria-label="Attendance percentage by weekday"
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+        <BarChart
+          data={chartData}
+          margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+        >
+          <CartesianGrid
+            stroke={GRID_STROKE}
+            strokeDasharray="3 3"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="label"
+            tick={AXIS_TICK}
+            tickLine={false}
+            axisLine={false}
+          />
           <YAxis
             domain={[0, 100]}
             ticks={[0, 50, 100]}
@@ -155,7 +200,12 @@ export function WeekdayPatternChart({
             contentStyle={TOOLTIP_STYLE}
             cursor={{ fill: "var(--color-bg-elevated, #F9FAFB)" }}
           />
-          <Bar dataKey="pct" name="Attendance %" radius={[6, 6, 0, 0]} maxBarSize={34}>
+          <Bar
+            dataKey="pct"
+            name="Attendance %"
+            radius={[6, 6, 0, 0]}
+            maxBarSize={34}
+          >
             {chartData.map((row) => (
               <Cell
                 key={row.dow}
@@ -203,10 +253,21 @@ export function ExamTypeChart({ byExamType }: { byExamType: ExamTypePoint[] }) {
   }
 
   return (
-    <div className="h-[180px] w-full" aria-label="Average percentage by assessment type">
+    <div
+      className="h-[180px] w-full"
+      aria-label="Average percentage by assessment type"
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }}>
-          <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
+        <BarChart
+          data={chartData}
+          layout="vertical"
+          margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
+        >
+          <CartesianGrid
+            stroke={GRID_STROKE}
+            strokeDasharray="3 3"
+            horizontal={false}
+          />
           <XAxis
             type="number"
             domain={[0, 100]}
@@ -265,11 +326,26 @@ export function TermTrendChart({ terms }: { terms: TermPoint[] }) {
   }
 
   return (
-    <div className="h-[180px] w-full" aria-label="Average percentage across terms">
+    <div
+      className="h-[180px] w-full"
+      aria-label="Average percentage across terms"
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={chartData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
-          <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+        <LineChart
+          data={chartData}
+          margin={{ top: 10, right: 12, left: -18, bottom: 0 }}
+        >
+          <CartesianGrid
+            stroke={GRID_STROKE}
+            strokeDasharray="3 3"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="label"
+            tick={AXIS_TICK}
+            tickLine={false}
+            axisLine={false}
+          />
           <YAxis
             domain={[0, 100]}
             ticks={[0, 50, 100]}
@@ -286,7 +362,11 @@ export function TermTrendChart({ terms }: { terms: TermPoint[] }) {
             name="Average %"
             stroke="var(--color-action-success, #146C32)"
             strokeWidth={2.5}
-            dot={{ r: 4, fill: "var(--color-surface, #FFFFFF)", strokeWidth: 2 }}
+            dot={{
+              r: 4,
+              fill: "var(--color-surface, #FFFFFF)",
+              strokeWidth: 2,
+            }}
             activeDot={{ r: 6 }}
           />
         </LineChart>

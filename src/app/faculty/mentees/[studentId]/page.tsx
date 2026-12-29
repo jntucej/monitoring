@@ -9,25 +9,38 @@
  * preserves context with a breadcrumb trail and always offers a next step:
  * open the class attendance sheet or the CIE marks sheet.
  *
+ * Course-registration advising: the advisor approves or rejects the
+ * mentee's PENDING_ADVISOR course rows via /api/faculty/registrations/advise
+ * (stage 1 of the 3-stage pipeline → PENDING_HOD). The pending rows are read
+ * live from the student's own registration endpoint; the regulation code is
+ * resolved from the advisor's class scope (my-classes) so the advisor never
+ * types a regulation id.
+ *
  * Longitudinal counseling notes are written from the cohort drawer
  * (`/api/faculty/mentees/act`); there is no read endpoint for them yet, so
  * this page states that gap rather than inventing history.
  */
 
-import React, { Suspense } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
+import { useApiResource } from "@/hooks/useApiResource";
+import { getAuthHeaders } from "@/lib/utils";
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   ClipboardList,
+  Loader2,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import {
+  FacultyAlert,
   FacultyCard,
   FacultyInlineLoading,
   FacultyPageHeader,
@@ -36,10 +49,100 @@ import {
   facultyButtonClass,
 } from "@/components/faculty/shared/FacultyUI";
 
+/** One course-registration row (advisor's scoped view of the mentee). */
+interface PendingRegistration {
+  id: string;
+  course_code: string;
+  course_name: string;
+  credits: number;
+  category: string;
+  status: string;
+}
+
+interface AdvisableResp {
+  success: boolean;
+  data: {
+    studentId: string;
+    semesterNo: number;
+    regulationId: string;
+    registrations: PendingRegistration[];
+  };
+}
+
+interface MyClassesResp {
+  success: boolean;
+  data: Array<{ id: string; regulation: string | null }>;
+}
+
 function MenteeDetail() {
   const params = useParams<{ studentId: string }>();
   const studentId = decodeURIComponent(String(params?.studentId ?? ""));
   const { state, loading, error } = useFacultyGatekeeper(true);
+
+  // Regulation code for the advising action: resolved from the advisor's own
+  // class scope (my-classes) so no id is ever typed by hand.
+  const { data: myClasses } = useApiResource<MyClassesResp>("/api/faculty/my-classes", {
+    ttlMs: 120_000,
+  });
+  const regulationId = useMemo(() => {
+    const rows = myClasses?.data ?? [];
+    return rows.find((r) => r.regulation)?.regulation ?? null;
+  }, [myClasses]);
+
+  // The mentee's course registrations, read through the advisor-scoped GET on
+  // the same endpoint that acts on them (server guards to own mentees).
+  const {
+    data: regRes,
+    loading: regLoading,
+    refresh: regRefresh,
+  } = useApiResource<AdvisableResp>(
+    studentId && regulationId
+      ? `/api/faculty/registrations/advise?studentId=${encodeURIComponent(studentId)}&semesterNo=1&regulationId=${encodeURIComponent(regulationId)}`
+      : null,
+    { ttlMs: 30_000 },
+  );
+  const pending = useMemo(
+    () => (regRes?.data?.registrations ?? []).filter((r) => r.status === "PENDING_ADVISOR"),
+    [regRes],
+  );
+
+  const [advising, setAdvising] = useState<"approve" | "reject" | null>(null);
+  const [adviseMsg, setAdviseMsg] = useState<string | null>(null);
+  const [adviseError, setAdviseError] = useState<string | null>(null);
+
+  const advise = async (approve: boolean) => {
+    if (!regulationId) return;
+    setAdvising(approve ? "approve" : "reject");
+    setAdviseMsg(null);
+    setAdviseError(null);
+    try {
+      const res = await fetch("/api/faculty/registrations/advise", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        credentials: "include",
+        body: JSON.stringify({
+          studentId,
+          semesterNo: regRes?.data?.semesterNo ?? 1,
+          regulationId,
+          approve,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message ?? json?.error ?? `HTTP ${res.status}`);
+      }
+      setAdviseMsg(
+        approve
+          ? `Approved ${json.data?.courseCount ?? 0} course(s) — now awaiting HOD.`
+          : `Rejected ${json.data?.courseCount ?? 0} course(s).`,
+      );
+      await regRefresh();
+    } catch (e) {
+      setAdviseError(e instanceof Error ? e.message : "Could not process the registration");
+    } finally {
+      setAdvising(null);
+    }
+  };
 
   if (loading && !state) {
     return (
@@ -167,6 +270,83 @@ function MenteeDetail() {
             Open CIE marks →
           </Link>
         </div>
+      </FacultyCard>
+
+      <FacultyCard
+        title="Course registration advising"
+        description={
+          regulationId
+            ? `${regulationId} · semester ${regRes?.data?.semesterNo ?? 1}`
+            : "Regulation not resolved from your class scope"
+        }
+        icon={ClipboardList}
+      >
+        {adviseMsg && (
+          <FacultyAlert tone="success" className="mb-3">{adviseMsg}</FacultyAlert>
+        )}
+        {adviseError && (
+          <FacultyAlert tone="danger" className="mb-3">{adviseError}</FacultyAlert>
+        )}
+        {!regulationId ? (
+          <p className="text-sm text-text-secondary">
+            No regulation is configured on your assigned classes, so course
+            registration advising is unavailable for this mentee.
+          </p>
+        ) : regLoading ? (
+          <FacultyInlineLoading label="Loading registrations…" />
+        ) : pending.length === 0 ? (
+          <p className="text-sm text-text-secondary">
+            No PENDING_ADVISOR course registrations for this mentee.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            <ul className="divide-y divide-border">
+              {pending.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-text-primary">
+                      {r.course_code} · {r.course_name}
+                    </div>
+                    <div className="text-xs text-text-muted">
+                      {r.category} · {r.credits} cr · {r.status}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void advise(true)}
+                disabled={advising !== null}
+                className={facultyButtonClass("success", "md")}
+              >
+                {advising === "approve" ? (
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                ) : (
+                  <Check className="size-4" aria-hidden="true" />
+                )}
+                Approve all ({pending.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => void advise(false)}
+                disabled={advising !== null}
+                className={facultyButtonClass("danger", "md")}
+              >
+                {advising === "reject" ? (
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                ) : (
+                  <X className="size-4" aria-hidden="true" />
+                )}
+                Reject all
+              </button>
+            </div>
+          </div>
+        )}
       </FacultyCard>
 
       <p className="text-xs text-text-secondary">

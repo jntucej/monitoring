@@ -31,6 +31,7 @@ import {
   MapPin,
   Search,
   UserCog,
+  X,
 } from "lucide-react";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { SchemaFormDrawer } from "@/components/faculty/SchemaFormDrawer";
@@ -86,6 +87,7 @@ const LAUNCHERS: Array<{
 
 interface TodaySession {
   sessionId: string;
+  classId: string;
   className: string;
   periodNo: number;
   startTime: string;
@@ -121,6 +123,8 @@ function ScheduleInner() {
   const [search, setSearch] = useState("");
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [confirmOk, setConfirmOk] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
   // Today's sessions with confirmation state (the "next class" quick-action
   // source), driven by the confirmations/today endpoint — the same one the
@@ -145,6 +149,33 @@ function ScheduleInner() {
       setConfirmOk(true);
       invalidateApiCache("/api/class-sessions/confirmations/today");
       setTimeout(() => setConfirmOk(false), 2000);
+    }
+  };
+
+  // Cancel a class (/api/faculty/class/[id] POST { cancel: true }) — notifies
+  // the class's students. Scoped server-side to the caller's assigned classes.
+  const [cancelBusyId, setCancelBusyId] = useState<string | null>(null);
+  const cancelClass = async (classId: string) => {
+    if (!window.confirm("Cancel this class? Students in the class are notified.")) return;
+    setCancelBusyId(classId);
+    setError(null);
+    try {
+      const res = await fetch(`/api/faculty/class/${encodeURIComponent(classId)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        credentials: "include",
+        body: JSON.stringify({ cancel: true }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message ?? json?.error ?? `HTTP ${res.status}`);
+      }
+      setMessage("Class cancelled — students notified.");
+      invalidateApiCache("/api/class-sessions/confirmations/today");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not cancel the class");
+    } finally {
+      setCancelBusyId(null);
     }
   };
 
@@ -194,6 +225,12 @@ function ScheduleInner() {
 
       {/* Next class I'm teaching today — confirm or reschedule, scoped to my sessions */}
       <FacultyCard title="Next up today" icon={CalendarDays}>
+        {message && (
+          <FacultyAlert tone="success" className="mb-2">{message}</FacultyAlert>
+        )}
+        {error && (
+          <FacultyAlert tone="danger" className="mb-2">{error}</FacultyAlert>
+        )}
         {todaySessions.length === 0 ? (
           <p className="text-sm text-text-muted">No sessions scheduled today.</p>
         ) : (
@@ -249,6 +286,20 @@ function ScheduleInner() {
                       onClick={() => setOpenKey("class_reschedule")}
                     >
                       Reschedule
+                    </button>
+                    <button
+                      type="button"
+                      className={facultyButtonClass("danger", "sm", "min-h-11 sm:min-h-9")}
+                      disabled={cancelBusyId !== null}
+                      onClick={() => void cancelClass(s.classId)}
+                      title="Cancel this class and notify its students"
+                    >
+                      {cancelBusyId === s.classId ? (
+                        <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                      ) : (
+                        <X className="size-3.5" aria-hidden="true" />
+                      )}
+                      Cancel
                     </button>
                   </div>
                 </li>

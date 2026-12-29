@@ -15,7 +15,13 @@
  * photo, and an absent result is always surfaced so a student is never left
  * guessing.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -71,13 +77,17 @@ interface LiveView {
 async function fetchLive(studentId = STUDENT_ID): Promise<LiveView | null> {
   const res = await fetch(
     `/api/student/attendance/live?studentId=${encodeURIComponent(studentId)}`,
-    { headers: getAuthHeaders() }
+    { headers: getAuthHeaders() },
   );
   const j = await res.json().catch(() => null);
   return j?.success ? (j.data as LiveView) : null;
 }
 
-export function StudentLiveAttendancePrompt({ studentId = STUDENT_ID }: { studentId?: string }) {
+export function StudentLiveAttendancePrompt({
+  studentId = STUDENT_ID,
+}: {
+  studentId?: string;
+}) {
   const [view, setView] = useState<LiveView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
@@ -99,11 +109,11 @@ export function StudentLiveAttendancePrompt({ studentId = STUDENT_ID }: { studen
 
   const pending = useMemo(
     () => (view?.open ?? []).filter((o) => !o.alreadyConfirmed),
-    [view]
+    [view],
   );
   const unread = useMemo(
     () => (view?.recent ?? []).filter((r) => !r.acknowledged),
-    [view]
+    [view],
   );
 
   const confirm = async (sessionId: string) => {
@@ -132,10 +142,13 @@ export function StudentLiveAttendancePrompt({ studentId = STUDENT_ID }: { studen
         unread.map((r) =>
           fetch("/api/student/attendance/live", {
             method: "POST",
-            headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+            headers: {
+              "Content-Type": "application/json",
+              ...getAuthHeaders(),
+            },
             body: JSON.stringify({ action: "ack", sessionId: r.id, studentId }),
-          }).catch(() => null)
-        )
+          }).catch(() => null),
+        ),
       );
       await load();
     } finally {
@@ -179,13 +192,18 @@ export function StudentLiveAttendancePrompt({ studentId = STUDENT_ID }: { studen
                     onClick={acknowledgeAll}
                     disabled={busy === "ack"}
                   >
-                    {busy === "ack" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                    {busy === "ack" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : null}
                     Got it
                   </Button>
                 </div>
                 <ul className="space-y-1.5">
                   {unread.slice(0, 4).map((r) => (
-                    <li key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <li
+                      key={r.id}
+                      className="flex flex-wrap items-center gap-2 text-sm"
+                    >
                       {r.present ? (
                         <CheckCircle2 className="h-4 w-4 text-action-success" />
                       ) : (
@@ -197,15 +215,21 @@ export function StudentLiveAttendancePrompt({ studentId = STUDENT_ID }: { studen
                       <span className="text-text-secondary">
                         · P{r.periodNo} · {r.hall || "room TBA"}
                       </span>
-                      <Badge variant={r.present ? "success" : "error"}>{r.label}</Badge>
+                      <Badge variant={r.present ? "success" : "error"}>
+                        {r.label}
+                      </Badge>
                       {r.note && (
-                        <span className="text-xs text-text-muted">({r.note})</span>
+                        <span className="text-xs text-text-muted">
+                          ({r.note})
+                        </span>
                       )}
                     </li>
                   ))}
                 </ul>
                 {unread.length > 4 && (
-                  <p className="text-xs text-text-muted">+{unread.length - 4} more</p>
+                  <p className="text-xs text-text-muted">
+                    +{unread.length - 4} more
+                  </p>
                 )}
                 <a
                   href="/student/attendance/live"
@@ -260,7 +284,8 @@ export function StudentLiveAttendancePrompt({ studentId = STUDENT_ID }: { studen
                           })}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <UserCheck className="h-3 w-3" /> {s.totalConfirmed} confirmed
+                          <UserCheck className="h-3 w-3" /> {s.totalConfirmed}{" "}
+                          confirmed
                         </span>
                       </p>
                     </div>

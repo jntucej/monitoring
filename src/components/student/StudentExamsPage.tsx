@@ -23,7 +23,13 @@ interface NextExam {
   subject: string | null;
 }
 
-function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "danger" | "neutral" }) {
+function StatusBadge({
+  text,
+  tone,
+}: {
+  text: string;
+  tone?: "ok" | "warn" | "danger" | "neutral";
+}) {
   const cls: Record<string, string> = {
     ok: "bg-emerald-500/10 text-action-success border border-emerald-500/20",
     warn: "bg-amber-500/10 text-action-warning border border-amber-500/20",
@@ -32,7 +38,9 @@ function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "dan
   };
   const t = tone ?? "neutral";
   return (
-    <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${cls[t]}`}>
+    <span
+      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${cls[t]}`}
+    >
       {text}
     </span>
   );
@@ -40,8 +48,11 @@ function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "dan
 
 /** Build an EntityInspection for a student exam record. */
 function buildExamInspection(exam: NextExam): EntityInspection {
-  const daysUntil = Math.ceil((new Date(exam.date).getTime() - Date.now()) / 86400000);
-  const tone: "ok" | "warn" | "danger" = daysUntil <= 1 ? "danger" : daysUntil <= 7 ? "warn" : "ok";
+  const daysUntil = Math.ceil(
+    (new Date(exam.date).getTime() - Date.now()) / 86400000,
+  );
+  const tone: "ok" | "warn" | "danger" =
+    daysUntil <= 1 ? "danger" : daysUntil <= 7 ? "warn" : "ok";
 
   const sections: EntityInspection["sections"] = [
     {
@@ -52,7 +63,10 @@ function buildExamInspection(exam: NextExam): EntityInspection {
             { label: "Subject", value: exam.subject ?? exam.label },
             { label: "Label", value: exam.label },
             { label: "Date", value: new Date(exam.date).toLocaleDateString() },
-            { label: "Days remaining", value: daysUntil >= 0 ? String(daysUntil) : "Past" },
+            {
+              label: "Days remaining",
+              value: daysUntil >= 0 ? String(daysUntil) : "Past",
+            },
           ]}
         />
       ),
@@ -76,7 +90,12 @@ function buildExamInspection(exam: NextExam): EntityInspection {
     kind: "exam_case",
     title: exam.subject ?? exam.label,
     subtitle: new Date(exam.date).toLocaleDateString(),
-    status: <StatusBadge text={daysUntil <= 1 ? "IMMINENT" : "SCHEDULED"} tone={tone} />,
+    status: (
+      <StatusBadge
+        text={daysUntil <= 1 ? "IMMINENT" : "SCHEDULED"}
+        tone={tone}
+      />
+    ),
     sections,
     detailHref: "/student/exams",
     detailLabel: "Exam schedule",
@@ -99,7 +118,8 @@ export function StudentExamsPage() {
         ]);
         const examJson = await examRes.json();
         if (examJson.success) setNextExam(examJson.data ?? null);
-        else setError(examJson.error?.message ?? "Failed to load exam schedule");
+        else
+          setError(examJson.error?.message ?? "Failed to load exam schedule");
 
         const attJson = await attRes.json().catch(() => null);
         const s = attJson?.data?.summary ?? attJson?.summary;
@@ -107,24 +127,31 @@ export function StudentExamsPage() {
           setAttendancePct(Number(s.pct));
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load exam schedule");
+        setError(
+          e instanceof Error ? e.message : "Failed to load exam schedule",
+        );
       } finally {
         setLoading(false);
       }
     })();
   }, []);
 
-  const examEligible =
-    attendancePct !== null ? attendancePct >= 75 : undefined;
+  const examEligible = attendancePct !== null ? attendancePct >= 75 : undefined;
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-bold text-text-primary">Exams</h1>
-        <p className="text-sm text-text-muted">Your next scheduled exam and where your results live.</p>
+        <p className="text-sm text-text-muted">
+          Your next scheduled exam and where your results live.
+        </p>
       </div>
 
-      {error && <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">{error}</div>}
+      {error && (
+        <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">
+          {error}
+        </div>
+      )}
       {loading && !error && (
         <div className="flex items-center gap-2 text-sm text-text-muted">
           <Loader2 className="w-4 h-4 animate-spin" /> Loading exam schedule…
@@ -159,13 +186,21 @@ export function StudentExamsPage() {
       {/* Exam eligibility + hall ticket (real attendance-driven; no-data states when unknown) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <WidgetBoundary name="exam-eligibility" title="Exam eligibility">
-          <ExamEligibilityChecklist attendancePct={attendancePct ?? undefined} />
+          <ExamEligibilityChecklist
+            attendancePct={attendancePct ?? undefined}
+          />
         </WidgetBoundary>
         <WidgetBoundary name="hall-ticket" title="Hall ticket">
           <HallTicketStatusCard
             isEligible={examEligible}
-            examName={nextExam ? (nextExam.subject ?? nextExam.label) : undefined}
-            examDate={nextExam ? new Date(nextExam.date).toLocaleDateString() : undefined}
+            examName={
+              nextExam ? (nextExam.subject ?? nextExam.label) : undefined
+            }
+            examDate={
+              nextExam
+                ? new Date(nextExam.date).toLocaleDateString()
+                : undefined
+            }
           />
         </WidgetBoundary>
       </div>
@@ -177,7 +212,10 @@ export function StudentExamsPage() {
           <div>
             <p className="text-sm text-text-secondary">
               Exam results and marks appear on your{" "}
-              <a href="/student/marks" className="font-semibold text-action-primary underline">
+              <a
+                href="/student/marks"
+                className="font-semibold text-action-primary underline"
+              >
                 Marks
               </a>{" "}
               page once published by the faculty.
@@ -194,9 +232,12 @@ export function StudentExamsPage() {
       {!loading && !nextExam && !error && (
         <div className="surface-card p-8 text-center">
           <Inbox className="w-6 h-6 text-text-muted mx-auto mb-2" />
-          <p className="text-sm font-medium text-text-primary">No upcoming exams scheduled</p>
+          <p className="text-sm font-medium text-text-primary">
+            No upcoming exams scheduled
+          </p>
           <p className="text-xs text-text-muted mt-1">
-            When the Exam Branch publishes your next exam timetable, it will appear here automatically.
+            When the Exam Branch publishes your next exam timetable, it will
+            appear here automatically.
           </p>
         </div>
       )}

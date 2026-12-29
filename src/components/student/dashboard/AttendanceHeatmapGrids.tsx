@@ -66,7 +66,10 @@ export function WeeklyHeatmap({
   selected: string | null;
   onSelect: (date: string) => void;
 }) {
-  const byDate = useMemo(() => new Map(data.daily.map((d) => [d.date, d])), [data.daily]);
+  const byDate = useMemo(
+    () => new Map(data.daily.map((d) => [d.date, d])),
+    [data.daily],
+  );
   const thisWeek = startOfWeekIso(data.range.to);
   const recentWeeks = useMemo(
     () => [...data.weekly].slice(-8).reverse(),
@@ -82,7 +85,12 @@ export function WeeklyHeatmap({
       <div
         className="min-w-[620px] space-y-1.5"
         onKeyDown={(event) =>
-          handleGridKeyDown(event, data.range, selected ?? data.range.to, onSelect)
+          handleGridKeyDown(
+            event,
+            data.range,
+            selected ?? data.range.to,
+            onSelect,
+          )
         }
       >
         <div className="grid grid-cols-[104px_repeat(7,minmax(0,1fr))_128px] items-center gap-1.5 px-1">
@@ -111,7 +119,9 @@ export function WeeklyHeatmap({
               className="grid grid-cols-[104px_repeat(7,minmax(0,1fr))_128px] items-center gap-1.5 rounded-lg px-1 py-0.5"
             >
               <span className="truncate text-[11px] font-medium text-text-secondary">
-                {isCurrent ? "This week" : formatWeekRange(week.weekStart, week.weekEnd)}
+                {isCurrent
+                  ? "This week"
+                  : formatWeekRange(week.weekStart, week.weekEnd)}
               </span>
               {Array.from({ length: 7 }, (_, i) => {
                 const date = addDays(week.weekStart, i);
@@ -146,7 +156,8 @@ export function WeeklyHeatmap({
                       future
                         ? "cursor-default border border-dashed border-border/60 bg-bg-elevated/20 text-text-muted/40"
                         : heatCellClass(day?.pct ?? null, day?.total ?? 0),
-                      isSelected && "ring-2 ring-focus-ring ring-offset-1 ring-offset-bg-surface",
+                      isSelected &&
+                        "ring-2 ring-focus-ring ring-offset-1 ring-offset-bg-surface",
                     )}
                   >
                     {parseIso(date).getUTCDate()}
@@ -157,7 +168,9 @@ export function WeeklyHeatmap({
                 <div className="flex items-center gap-1.5">
                   <Pill tone={tone}>{formatPct(week.pct)}</Pill>
                   <span className="text-[10px] tabular-nums text-text-muted">
-                    {week.total > 0 ? `${week.present}/${week.total}` : "no sessions"}
+                    {week.total > 0
+                      ? `${week.present}/${week.total}`
+                      : "no sessions"}
                   </span>
                 </div>
                 <MiniProgress
@@ -186,7 +199,8 @@ export function SelectedDayDetail({
   if (!date) {
     return (
       <EmptyLine>
-        Pick any day cell above to inspect how many sessions you attended that day.
+        Pick any day cell above to inspect how many sessions you attended that
+        day.
       </EmptyLine>
     );
   }
@@ -196,7 +210,9 @@ export function SelectedDayDetail({
     <div className="rounded-xl border border-border bg-bg-elevated/30 px-3.5 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <CalendarDays className="size-4 text-action-primary" aria-hidden />
-        <span className="text-xs font-semibold text-text-primary">{formatDayLabel(date)}</span>
+        <span className="text-xs font-semibold text-text-primary">
+          {formatDayLabel(date)}
+        </span>
         <Pill tone={tone}>{day ? statusLabel(day.status) : "No record"}</Pill>
         <span className="ml-auto text-xs font-semibold tabular-nums text-text-secondary">
           {day
@@ -207,10 +223,18 @@ export function SelectedDayDetail({
       {day ? (
         <dl className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
-            { label: "Present", value: day.present, tone: "text-action-success" },
+            {
+              label: "Present",
+              value: day.present,
+              tone: "text-action-success",
+            },
             { label: "Absent", value: day.absent, tone: "text-action-danger" },
             { label: "Late", value: day.late, tone: "text-action-warning" },
-            { label: "Other", value: day.unmarked, tone: "text-text-secondary" },
+            {
+              label: "Other",
+              value: day.unmarked,
+              tone: "text-text-secondary",
+            },
           ].map((item) => (
             <div
               key={item.label}
@@ -219,13 +243,16 @@ export function SelectedDayDetail({
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
                 {item.label}
               </dt>
-              <dd className={cn("text-sm font-bold tabular-nums", item.tone)}>{item.value}</dd>
+              <dd className={cn("text-sm font-bold tabular-nums", item.tone)}>
+                {item.value}
+              </dd>
             </div>
           ))}
         </dl>
       ) : (
         <p className="mt-2 text-[11px] text-text-muted">
-          No attendance was recorded for this day, so it is not counted as present or absent.
+          No attendance was recorded for this day, so it is not counted as
+          present or absent.
         </p>
       )}
     </div>
@@ -271,7 +298,12 @@ export function DailyHeatmap({
         <div
           className="inline-flex gap-1"
           onKeyDown={(event) =>
-            handleGridKeyDown(event, data.range, selected ?? data.range.to, onSelect)
+            handleGridKeyDown(
+              event,
+              data.range,
+              selected ?? data.range.to,
+              onSelect,
+            )
           }
         >
           <div className="flex flex-col gap-1">
@@ -287,7 +319,8 @@ export function DailyHeatmap({
           </div>
           {columns.map((column, index) => {
             const month = column.start.slice(0, 7);
-            const previousMonth = index > 0 ? columns[index - 1].start.slice(0, 7) : null;
+            const previousMonth =
+              index > 0 ? columns[index - 1].start.slice(0, 7) : null;
             return (
               <div key={column.start} className="flex flex-col gap-1">
                 <div className="h-3 text-[8px] font-semibold uppercase tracking-wide text-text-muted">
@@ -323,7 +356,8 @@ export function DailyHeatmap({
                         future
                           ? "cursor-default border border-dashed border-border/50 bg-bg-elevated/20 opacity-40"
                           : heatCellClass(day?.pct ?? null, day?.total ?? 0),
-                        isSelected && "ring-2 ring-focus-ring ring-offset-1 ring-offset-bg-surface",
+                        isSelected &&
+                          "ring-2 ring-focus-ring ring-offset-1 ring-offset-bg-surface",
                       )}
                     />
                   );
@@ -352,12 +386,20 @@ export function WeekdayHeatmap({
         return (
           <div
             key={day.dow}
-            className={cn("rounded-xl border p-2.5 text-center", heatSoftClass(day.pct, day.total))}
+            className={cn(
+              "rounded-xl border p-2.5 text-center",
+              heatSoftClass(day.pct, day.total),
+            )}
           >
             <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
               {day.label}
             </p>
-            <p className={cn("mt-0.5 text-lg font-bold tabular-nums", TONE_TEXT[tone])}>
+            <p
+              className={cn(
+                "mt-0.5 text-lg font-bold tabular-nums",
+                TONE_TEXT[tone],
+              )}
+            >
               {formatPct(day.pct)}
             </p>
             <p className="text-[10px] tabular-nums text-text-muted">
@@ -389,16 +431,26 @@ export function MonthlyHeatmap({
         return (
           <div
             key={month.month}
-            className={cn("rounded-xl border p-2.5", heatSoftClass(month.pct, month.total))}
+            className={cn(
+              "rounded-xl border p-2.5",
+              heatSoftClass(month.pct, month.total),
+            )}
           >
             <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
               {formatMonth(month.month)}
             </p>
-            <p className={cn("mt-0.5 text-lg font-bold tabular-nums", TONE_TEXT[tone])}>
+            <p
+              className={cn(
+                "mt-0.5 text-lg font-bold tabular-nums",
+                TONE_TEXT[tone],
+              )}
+            >
               {formatPct(month.pct)}
             </p>
             <p className="text-[10px] tabular-nums text-text-muted">
-              {month.total > 0 ? `${month.present}/${month.total}` : "no sessions"}
+              {month.total > 0
+                ? `${month.present}/${month.total}`
+                : "no sessions"}
             </p>
           </div>
         );
@@ -430,8 +482,8 @@ export function SubjectHeatmap({
   if (sorted.length === 0) {
     return (
       <EmptyLine>
-        No subject-mapped attendance yet. Once faculty record attendance against a subject,
-        each subject&apos;s heat tile appears here.
+        No subject-mapped attendance yet. Once faculty record attendance against
+        a subject, each subject&apos;s heat tile appears here.
       </EmptyLine>
     );
   }
@@ -441,11 +493,15 @@ export function SubjectHeatmap({
       {sorted.map((subject) => {
         const tone = toneFor(subject.pct, threshold);
         const isUnmapped = subject.subjectCode === "UNMAPPED";
-        const atRisk = !isUnmapped && subject.pct != null && subject.pct < threshold;
+        const atRisk =
+          !isUnmapped && subject.pct != null && subject.pct < threshold;
         return (
           <div
             key={subject.subjectCode}
-            className={cn("rounded-xl border p-3", heatSoftClass(subject.pct, subject.total))}
+            className={cn(
+              "rounded-xl border p-3",
+              heatSoftClass(subject.pct, subject.total),
+            )}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -474,7 +530,11 @@ export function SubjectHeatmap({
               </span>
               <span>{subject.absent} absent</span>
             </div>
-            <MiniProgress pct={subject.pct ?? 0} tone={tone} className="mt-1.5" />
+            <MiniProgress
+              pct={subject.pct ?? 0}
+              tone={tone}
+              className="mt-1.5"
+            />
             {subject.avgTimeMinutes > 0 && (
               <p className="mt-1.5 text-[10px] text-text-muted">
                 Avg {subject.avgTimeMinutes} min per session

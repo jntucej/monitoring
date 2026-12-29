@@ -7,7 +7,15 @@ import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Wallet, CheckCircle2, AlertCircle, Inbox, Shield, CreditCard } from "lucide-react";
+import {
+  Loader2,
+  Wallet,
+  CheckCircle2,
+  AlertCircle,
+  Inbox,
+  Shield,
+  CreditCard,
+} from "lucide-react";
 import { RingStat, BarList } from "@/components/shared/infographics";
 
 interface FeeItem {
@@ -29,7 +37,13 @@ interface AidRow {
 }
 
 export function StudentFeesPage() {
-  const [data, setData] = useState<{ totalDue: number; totalAid: number; netDue: number; items: FeeItem[]; aid: AidRow[] } | null>(null);
+  const [data, setData] = useState<{
+    totalDue: number;
+    totalAid: number;
+    netDue: number;
+    items: FeeItem[];
+    aid: AidRow[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [payMethod, setPayMethod] = useState<string | undefined>(undefined);
   const [utrRef, setUtrRef] = useState("");
@@ -40,7 +54,9 @@ export function StudentFeesPage() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/student/fees", { credentials: "include" });
+        const res = await fetch("/api/student/fees", {
+          credentials: "include",
+        });
         const json = await res.json();
         if (json.success && json.data) setData(json.data);
         else setError(json.error?.message ?? "Failed to load fees");
@@ -50,7 +66,9 @@ export function StudentFeesPage() {
     })();
   }, []);
 
-  const outstanding = (data?.items ?? []).filter((i) => i.status !== "PAID" && i.status !== "WAIVED");
+  const outstanding = (data?.items ?? []).filter(
+    (i) => i.status !== "PAID" && i.status !== "WAIVED",
+  );
   const fmt = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
   // ── Infographic inputs (derived, read-only) ──────────────────────────
@@ -75,7 +93,9 @@ export function StudentFeesPage() {
 
   const pay = async () => {
     if (!payMethod || !utrRef.trim()) return;
-    setPaying(true); setPayError(null); setPayDone(false);
+    setPaying(true);
+    setPayError(null);
+    setPayDone(false);
     try {
       const res = await fetch("/api/student/fees", {
         method: "POST",
@@ -84,8 +104,12 @@ export function StudentFeesPage() {
         body: JSON.stringify({ payMethod, utrRef: utrRef.trim() }),
       });
       const json = await res.json();
-      if (json.success) { setPayDone(true); setUtrRef(""); setPayMethod(undefined); }
-      else setPayError(json.error?.message ?? "Could not log payment reference");
+      if (json.success) {
+        setPayDone(true);
+        setUtrRef("");
+        setPayMethod(undefined);
+      } else
+        setPayError(json.error?.message ?? "Could not log payment reference");
     } catch {
       setPayError("Network error");
     }
@@ -96,10 +120,16 @@ export function StudentFeesPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-bold text-text-primary">Fees</h1>
-        <p className="text-sm text-text-muted">Your fee items, dues, and receipts.</p>
+        <p className="text-sm text-text-muted">
+          Your fee items, dues, and receipts.
+        </p>
       </div>
 
-      {error && <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">{error}</div>}
+      {error && (
+        <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">
+          {error}
+        </div>
+      )}
 
       {data === null && !error && (
         <div className="flex items-center gap-2 text-sm text-text-muted">
@@ -116,7 +146,9 @@ export function StudentFeesPage() {
                   <Wallet className="w-4 h-4" />
                   <span className="text-xs uppercase">Total due</span>
                 </div>
-                <p className={`text-2xl font-bold ${data.totalDue > 0 ? "text-action-danger" : "text-action-success"}`}>
+                <p
+                  className={`text-2xl font-bold ${data.totalDue > 0 ? "text-action-danger" : "text-action-success"}`}
+                >
                   {fmt(data.totalDue)}
                 </p>
               </div>
@@ -125,7 +157,9 @@ export function StudentFeesPage() {
                   <AlertCircle className="w-4 h-4" />
                   <span className="text-xs uppercase">Outstanding</span>
                 </div>
-                <p className="text-2xl font-bold text-text-primary">{outstanding.length}</p>
+                <p className="text-2xl font-bold text-text-primary">
+                  {outstanding.length}
+                </p>
               </div>
               <div className="surface-card p-3">
                 <div className="flex items-center gap-2 text-text-muted">
@@ -161,9 +195,13 @@ export function StudentFeesPage() {
             {(data.items ?? []).length === 0 ? (
               <div className="surface-card p-8 text-center">
                 <Inbox className="w-6 h-6 text-text-muted mx-auto mb-2" />
-                <p className="text-sm font-medium text-text-primary">No fee items on record</p>
+                <p className="text-sm font-medium text-text-primary">
+                  No fee items on record
+                </p>
                 <p className="text-xs text-text-muted mt-1">
-                  Tuition, hostel, and exam fee dues appear here once posted by the Accounts Office. Contact the Accounts section if you expect a pending challan.
+                  Tuition, hostel, and exam fee dues appear here once posted by
+                  the Accounts Office. Contact the Accounts section if you
+                  expect a pending challan.
                 </p>
               </div>
             ) : (
@@ -185,21 +223,35 @@ export function StudentFeesPage() {
                       const open = i.status !== "PAID" && i.status !== "WAIVED";
                       return (
                         <tr key={i.id}>
-                          <td className="px-3 py-2 text-text-secondary">{i.feeType}</td>
-                          <td className="px-3 py-2 text-text-muted">
-                            {i.dueDate ? new Date(i.dueDate).toLocaleDateString() : "—"}
+                          <td className="px-3 py-2 text-text-secondary">
+                            {i.feeType}
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums">{fmt(i.amount)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{fmt(i.paid)}</td>
-                          <td className={`px-3 py-2 text-right tabular-nums font-semibold ${open ? "text-action-danger" : "text-text-muted"}`}>
+                          <td className="px-3 py-2 text-text-muted">
+                            {i.dueDate
+                              ? new Date(i.dueDate).toLocaleDateString()
+                              : "—"}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {fmt(i.amount)}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {fmt(i.paid)}
+                          </td>
+                          <td
+                            className={`px-3 py-2 text-right tabular-nums font-semibold ${open ? "text-action-danger" : "text-text-muted"}`}
+                          >
                             {open ? fmt(bal) : "—"}
                           </td>
                           <td className="px-3 py-2 text-right">
-                            <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${
-                              i.status === "PAID" ? "bg-emerald-500/15 text-action-success"
-                                : i.status === "WAIVED" ? "bg-bg-elevated text-text-muted"
-                                : "bg-rose-500/15 text-action-danger"
-                            }`}>
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                i.status === "PAID"
+                                  ? "bg-emerald-500/15 text-action-success"
+                                  : i.status === "WAIVED"
+                                    ? "bg-bg-elevated text-text-muted"
+                                    : "bg-rose-500/15 text-action-danger"
+                              }`}
+                            >
                               {i.status}
                             </span>
                           </td>
@@ -215,7 +267,11 @@ export function StudentFeesPage() {
           {outstanding.length > 0 && (
             <WidgetBoundary name="fee-dispute" title="Dispute a fee">
               <FeeDisputeComposer
-                feeItems={outstanding.map((i) => ({ id: i.id, feeType: i.feeType, amount: i.amount - i.paid }))}
+                feeItems={outstanding.map((i) => ({
+                  id: i.id,
+                  feeType: i.feeType,
+                  amount: i.amount - i.paid,
+                }))}
               />
             </WidgetBoundary>
           )}
@@ -225,12 +281,24 @@ export function StudentFeesPage() {
             <WidgetBoundary name="fee-aid" title="Scholarships & aid">
               <div className="space-y-2">
                 {data.aid.map((a) => (
-                  <div key={a.id} className="flex items-center justify-between surface-card p-3">
+                  <div
+                    key={a.id}
+                    className="flex items-center justify-between surface-card p-3"
+                  >
                     <div>
-                      <p className="text-sm font-medium text-text-primary">{a.scheme}</p>
+                      <p className="text-sm font-medium text-text-primary">
+                        {a.scheme}
+                      </p>
                       <p className="text-xs text-text-muted">{fmt(a.amount)}</p>
                     </div>
-                    <Badge variant={a.status === "APPROVED" || a.status === "AWARDED" ? "success" : "leave"} dot={false}>
+                    <Badge
+                      variant={
+                        a.status === "APPROVED" || a.status === "AWARDED"
+                          ? "success"
+                          : "leave"
+                      }
+                      dot={false}
+                    >
                       {a.status}
                     </Badge>
                   </div>
@@ -244,17 +312,22 @@ export function StudentFeesPage() {
             <WidgetBoundary name="fee-pay" title="Log a payment reference">
               {payDone ? (
                 <div className="surface-card bg-emerald-500/10 p-3 text-sm text-action-success flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4" /> Payment reference logged. The UPI/SBI webhook will reconcile it against the ledger.
+                  <CheckCircle2 className="w-4 h-4" /> Payment reference logged.
+                  The UPI/SBI webhook will reconcile it against the ledger.
                 </div>
               ) : (
                 <div className="surface-card p-4 space-y-3">
                   <p className="text-xs text-text-muted flex items-center gap-1.5">
                     <CreditCard className="w-3.5 h-3.5" />
-                    Log your UPI / SBI-Collect reference. The <code>integration_adapters.sbi_collect_upi_fee</code> webhook reconciles it against the ledger.
+                    Log your UPI / SBI-Collect reference. The{" "}
+                    <code>integration_adapters.sbi_collect_upi_fee</code>{" "}
+                    webhook reconciles it against the ledger.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-medium text-text-secondary">Method</label>
+                      <label className="text-xs font-medium text-text-secondary">
+                        Method
+                      </label>
                       <Select
                         aria-label="Payment method"
                         placeholder="Select method"
@@ -268,7 +341,9 @@ export function StudentFeesPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-text-secondary">UTR / reference</label>
+                      <label className="text-xs font-medium text-text-secondary">
+                        UTR / reference
+                      </label>
                       <Input
                         aria-label="UTR / reference"
                         placeholder="e.g. 482938475612"
@@ -277,8 +352,15 @@ export function StudentFeesPage() {
                       />
                     </div>
                   </div>
-                  {payError && <p className="text-xs text-action-danger">{payError}</p>}
-                  <Button variant="primary" size="sm" onClick={pay} disabled={!payMethod || !utrRef.trim() || paying}>
+                  {payError && (
+                    <p className="text-xs text-action-danger">{payError}</p>
+                  )}
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={pay}
+                    disabled={!payMethod || !utrRef.trim() || paying}
+                  >
                     {paying ? "Logging…" : "Log payment reference"}
                   </Button>
                 </div>

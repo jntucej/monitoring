@@ -78,6 +78,15 @@ export function getRoleConfig(role: Role | string | undefined | null): RoleConfi
   return ROLE_CONFIGS[role as Role];
 }
 
+/**
+ * The role's route registry (console nav fallback / forward-fill source).
+ * Returns [] for roles without one — callers merge it with the live
+ * catalog/DB nav, which wins on order and labels.
+ */
+export function getRoleRoutes(role: Role | string | undefined | null): NavEntry[] {
+  return getRoleConfig(role)?.routes ?? [];
+}
+
 // ── P1: config-driven resolver — iterate `when(ctx)` over the config,
 //    not switch on role names in components. The config IS the source of
 //    truth; adding/hiding a screen or capability is a config edit.

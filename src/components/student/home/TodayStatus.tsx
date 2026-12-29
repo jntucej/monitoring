@@ -8,20 +8,27 @@ import { getTimeAgo } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface DashboardPayload {
-  lastScan: { direction: "IN" | "OUT"; locationName: string; timestamp: string } | null;
+  lastScan: {
+    direction: "IN" | "OUT";
+    locationName: string;
+    timestamp: string;
+  } | null;
   curfew: { today: { score: number; late: number } };
   activePasses: Array<{ id: string }>;
 }
 
 export function TodayStatus() {
   const user = useAuthStore((s) => s.user);
-  const { data: envelope, loading } = useApiResource<{ data: DashboardPayload }>("/api/student/dashboard", {
+  const { data: envelope, loading } = useApiResource<{
+    data: DashboardPayload;
+  }>("/api/student/dashboard", {
     ttlMs: 30_000,
   });
   const data = envelope?.data ?? null;
 
   const state = useMemo(() => {
-    if (!data?.lastScan) return { label: "No scans today", tone: "neutral" as const, Icon: Clock };
+    if (!data?.lastScan)
+      return { label: "No scans today", tone: "neutral" as const, Icon: Clock };
     if (data.lastScan.direction === "IN")
       return { label: "Inside campus", tone: "in" as const, Icon: LogIn };
     return { label: "Outside campus", tone: "out" as const, Icon: LogOut };
@@ -51,9 +58,7 @@ export function TodayStatus() {
           {state.label}
         </span>
         {data?.lastScan && (
-          <span className="text-sm text-text-muted">
-            · last scan {time}
-          </span>
+          <span className="text-sm text-text-muted">· last scan {time}</span>
         )}
       </div>
       {/* The panel's #1 pain was "no clear curfew/campus-allowed view." The

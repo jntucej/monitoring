@@ -58,7 +58,11 @@ function resourceFromAudience(a: unknown): SlotResource | null {
   if (a && typeof a === "object") {
     if (Array.isArray(a)) {
       for (const el of a) {
-        if (el && typeof el === "object" && (el as Record<string, unknown>).__kind === "resource") {
+        if (
+          el &&
+          typeof el === "object" &&
+          (el as Record<string, unknown>).__kind === "resource"
+        ) {
           const rr = el as Record<string, unknown>;
           return {
             name: String(rr.name ?? "resource"),
@@ -147,7 +151,8 @@ export function ExamScheduleTable() {
         body: form,
       });
       const patchBody = await patchRes.json().catch(() => null);
-      if (!patchRes.ok) throw new Error(patchBody?.error?.message ?? "Upload failed");
+      if (!patchRes.ok)
+        throw new Error(patchBody?.error?.message ?? "Upload failed");
 
       setMsg(`Attached ${file.name} to ${slot.subject_code}.`);
       void load();
@@ -168,7 +173,11 @@ export function ExamScheduleTable() {
   }
 
   if (error) {
-    return <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">{error}</div>;
+    return (
+      <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">
+        {error}
+      </div>
+    );
   }
 
   // Group by date → subject.
@@ -189,15 +198,22 @@ export function ExamScheduleTable() {
         <span className="text-xs text-text-muted">{slots.length} slots</span>
       </div>
 
-      {msg && <p className="rounded bg-bg-elevated p-2 text-xs text-text-secondary">{msg}</p>}
+      {msg && (
+        <p className="rounded bg-bg-elevated p-2 text-xs text-text-secondary">
+          {msg}
+        </p>
+      )}
 
       {dates.length === 0 ? (
         <div className="surface-card flex flex-col items-center gap-2 p-8 text-center">
           <Inbox className="h-6 w-6 text-text-muted" />
-          <p className="text-sm text-text-secondary">No exam slots scheduled yet.</p>
+          <p className="text-sm text-text-secondary">
+            No exam slots scheduled yet.
+          </p>
           {canUpload && (
             <p className="text-xs text-text-muted">
-              Import a schedule CSV via <code>/api/admin/exam-schedule</code> or attach resources to a slot once it exists.
+              Import a schedule CSV via <code>/api/admin/exam-schedule</code> or
+              attach resources to a slot once it exists.
             </p>
           )}
         </div>
@@ -223,13 +239,26 @@ export function ExamScheduleTable() {
                   const resource = resourceFromAudience(slot.audience);
                   const audiences = Array.isArray(slot.audience)
                     ? (slot.audience as unknown[])
-                        .filter((x) => !(x && typeof x === "object" && (x as Record<string, unknown>).__kind === "resource"))
+                        .filter(
+                          (x) =>
+                            !(
+                              x &&
+                              typeof x === "object" &&
+                              (x as Record<string, unknown>).__kind ===
+                                "resource"
+                            ),
+                        )
                         .join(" · ")
                     : null;
                   return (
-                    <div key={slot.id} className="flex items-center justify-between gap-2 rounded bg-bg-base p-2">
+                    <div
+                      key={slot.id}
+                      className="flex items-center justify-between gap-2 rounded bg-bg-base p-2"
+                    >
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-text-primary">{slot.subject_code}</p>
+                        <p className="truncate text-xs font-medium text-text-primary">
+                          {slot.subject_code}
+                        </p>
                         <p className="truncate text-[10px] text-text-muted">
                           {slot.exam_type}
                           {slot.start_time ? ` · ${slot.start_time}` : ""}
@@ -245,7 +274,9 @@ export function ExamScheduleTable() {
                             className="inline-flex items-center gap-1 rounded bg-bg-elevated px-1.5 py-0.5 text-[10px] text-text-secondary"
                           >
                             <Paperclip className="h-3 w-3" />
-                            {resource.name.length > 18 ? resource.name.slice(0, 18) + "…" : resource.name}
+                            {resource.name.length > 18
+                              ? resource.name.slice(0, 18) + "…"
+                              : resource.name}
                           </span>
                         )}
                         {canUpload && (
@@ -259,7 +290,11 @@ export function ExamScheduleTable() {
                             className="inline-flex items-center gap-1 rounded bg-action-primary px-1.5 py-0.5 text-[10px] font-medium text-white disabled:opacity-40"
                           >
                             <FileUp className="h-3 w-3" />
-                            {uploading === slot.id ? "Uploading…" : resource ? "Replace" : "Attach"}
+                            {uploading === slot.id
+                              ? "Uploading…"
+                              : resource
+                                ? "Replace"
+                                : "Attach"}
                           </button>
                         )}
                       </div>

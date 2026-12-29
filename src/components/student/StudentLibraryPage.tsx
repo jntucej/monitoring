@@ -17,13 +17,18 @@ interface LibraryIssue {
 }
 
 export function StudentLibraryPage() {
-  const [data, setData] = useState<{ totalOutstandingFines: number; issues: LibraryIssue[] } | null>(null);
+  const [data, setData] = useState<{
+    totalOutstandingFines: number;
+    issues: LibraryIssue[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/student/library", { credentials: "include" });
+        const res = await fetch("/api/student/library", {
+          credentials: "include",
+        });
         const json = await res.json();
         if (json.success && json.data) setData(json.data);
         else setError(json.error?.message ?? "Failed to load library");
@@ -33,7 +38,9 @@ export function StudentLibraryPage() {
     })();
   }, []);
 
-  const active = (data?.issues ?? []).filter((i) => i.status === "ISSUED" || !i.returnedAt);
+  const active = (data?.issues ?? []).filter(
+    (i) => i.status === "ISSUED" || !i.returnedAt,
+  );
   const issues = data?.issues ?? [];
   const returned = issues.filter((i) => Boolean(i.returnedAt)).length;
   const overdue = issues.filter(
@@ -46,10 +53,16 @@ export function StudentLibraryPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-bold text-text-primary">Library</h1>
-        <p className="text-sm text-text-muted">Issued books, due dates, and fines.</p>
+        <p className="text-sm text-text-muted">
+          Issued books, due dates, and fines.
+        </p>
       </div>
 
-      {error && <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">{error}</div>}
+      {error && (
+        <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">
+          {error}
+        </div>
+      )}
       {data === null && !error && (
         <div className="flex items-center gap-2 text-sm text-text-muted">
           <Loader2 className="w-4 h-4 animate-spin" /> Loading library…
@@ -65,21 +78,28 @@ export function StudentLibraryPage() {
                   <BookOpen className="w-4 h-4" />
                   <span className="text-xs uppercase">Books out</span>
                 </div>
-                <p className="text-2xl font-bold text-text-primary">{active.length}</p>
+                <p className="text-2xl font-bold text-text-primary">
+                  {active.length}
+                </p>
               </div>
               <div className="surface-card p-3">
                 <div className="flex items-center gap-2 text-text-muted">
                   <Wallet className="w-4 h-4" />
                   <span className="text-xs uppercase">Outstanding fines</span>
                 </div>
-                <p className={`text-2xl font-bold ${data.totalOutstandingFines > 0 ? "text-action-danger" : "text-action-success"}`}>
+                <p
+                  className={`text-2xl font-bold ${data.totalOutstandingFines > 0 ? "text-action-danger" : "text-action-success"}`}
+                >
                   ₹{data.totalOutstandingFines.toLocaleString("en-IN")}
                 </p>
               </div>
             </div>
           </WidgetBoundary>
 
-          <WidgetBoundary name="library-infographics" title="Borrowing activity">
+          <WidgetBoundary
+            name="library-infographics"
+            title="Borrowing activity"
+          >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <RingStat
                 value={returnPct}
@@ -93,9 +113,21 @@ export function StudentLibraryPage() {
                 centerTop={issues.length}
                 centerBottom="volumes"
                 segments={[
-                  { label: "On loan", value: onLoan, hex: "var(--action-info, #6366f1)" },
-                  { label: "Overdue", value: overdue, hex: "var(--action-danger, #ef4444)" },
-                  { label: "Returned", value: returned, hex: "var(--action-success, #10b981)" },
+                  {
+                    label: "On loan",
+                    value: onLoan,
+                    hex: "var(--action-info, #6366f1)",
+                  },
+                  {
+                    label: "Overdue",
+                    value: overdue,
+                    hex: "var(--action-danger, #ef4444)",
+                  },
+                  {
+                    label: "Returned",
+                    value: returned,
+                    hex: "var(--action-success, #10b981)",
+                  },
                 ]}
                 sub={
                   overdue > 0
@@ -111,9 +143,12 @@ export function StudentLibraryPage() {
             {(data.issues ?? []).length === 0 ? (
               <div className="surface-card p-8 text-center">
                 <Inbox className="w-6 h-6 text-text-muted mx-auto mb-2" />
-                <p className="text-sm font-medium text-text-primary">No library books currently issued</p>
+                <p className="text-sm font-medium text-text-primary">
+                  No library books currently issued
+                </p>
                 <p className="text-xs text-text-muted mt-1">
-                  Books you borrow from the Central Library using your Digital ID Card will appear here with their due dates.
+                  Books you borrow from the Central Library using your Digital
+                  ID Card will appear here with their due dates.
                 </p>
               </div>
             ) : (
@@ -133,15 +168,26 @@ export function StudentLibraryPage() {
                       <tr key={i.bookId}>
                         <td className="px-3 py-2 text-text-secondary">
                           {i.title}
-                          {i.author ? <span className="text-text-muted"> · {i.author}</span> : null}
+                          {i.author ? (
+                            <span className="text-text-muted">
+                              {" "}
+                              · {i.author}
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-3 py-2 text-text-muted">
                           {new Date(i.issuedAt).toLocaleDateString()}
                         </td>
-                        <td className={`px-3 py-2 text-text-muted ${!i.returnedAt && i.dueAt && new Date(i.dueAt) < new Date() ? "text-action-danger" : ""}`}>
-                          {i.dueAt ? new Date(i.dueAt).toLocaleDateString() : "—"}
+                        <td
+                          className={`px-3 py-2 text-text-muted ${!i.returnedAt && i.dueAt && new Date(i.dueAt) < new Date() ? "text-action-danger" : ""}`}
+                        >
+                          {i.dueAt
+                            ? new Date(i.dueAt).toLocaleDateString()
+                            : "—"}
                         </td>
-                        <td className={`px-3 py-2 text-right tabular-nums ${i.fine > 0 ? "text-action-danger" : "text-text-muted"}`}>
+                        <td
+                          className={`px-3 py-2 text-right tabular-nums ${i.fine > 0 ? "text-action-danger" : "text-text-muted"}`}
+                        >
                           {i.fine > 0 ? `₹${i.fine}` : "—"}
                         </td>
                         <td className="px-3 py-2 text-right">

@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Loader2,
-  Check,
-  Copy,
-  Share2,
-  Building2,
-} from "lucide-react";
+import { Loader2, Check, Copy, Share2, Building2 } from "lucide-react";
 import { useApiResource } from "@/hooks/useApiResource";
-import { BLOCK_LABELS, type GenderBlock } from "@/lib/mess/block-categorization";
+import {
+  BLOCK_LABELS,
+  type GenderBlock,
+} from "@/lib/mess/block-categorization";
 
 interface PeriodInfo {
   messDayId: string;
@@ -43,9 +40,12 @@ interface RegisterResponse {
 type RegState = "idle" | "busy" | "done" | "error";
 
 export function MessRegisterCard() {
-  const { data, error, loading } = useApiResource<PrefResponse>("/api/mess/preference", {
-    ttlMs: 60_000,
-  });
+  const { data, error, loading } = useApiResource<PrefResponse>(
+    "/api/mess/preference",
+    {
+      ttlMs: 60_000,
+    },
+  );
 
   const period = data?.data?.period ?? null;
   const myPref = data?.data?.myPreference;
@@ -87,7 +87,11 @@ export function MessRegisterCard() {
         setState("done");
       } else {
         // fail() returns { error: code, message }, ok() returns { data }.
-        setErrMsg(typeof json?.message === "string" ? json.message : "Registration failed");
+        setErrMsg(
+          typeof json?.message === "string"
+            ? json.message
+            : "Registration failed",
+        );
         setState("error");
       }
     } catch {
@@ -133,7 +137,8 @@ export function MessRegisterCard() {
           </span>
           <div>
             <p className="text-sm font-semibold">
-              {present ? "Registered" : "Opted out"} for {period.mealType} on {period.mealDate}
+              {present ? "Registered" : "Opted out"} for {period.mealType} on{" "}
+              {period.mealDate}
             </p>
             <p className="text-xs text-text-muted">
               {result.blockLabel ?? BLOCK_LABELS[result.block]}
@@ -145,7 +150,8 @@ export function MessRegisterCard() {
         {result.scanLink && (
           <div className="rounded-lg border bg-bg-surface p-3">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-text-muted">
-              <Share2 className="h-3.5 w-3.5" /> Scanner link (share with your counter / caretaker)
+              <Share2 className="h-3.5 w-3.5" /> Scanner link (share with your
+              counter / caretaker)
             </div>
             <div className="flex items-center gap-2">
               <code className="flex-1 truncate rounded bg-bg-surface px-2 py-1.5 font-mono text-[11px]">
@@ -156,14 +162,21 @@ export function MessRegisterCard() {
                 onClick={copyLink}
                 className="inline-flex items-center gap-1 rounded-md bg-action-primary px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
               >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
             <p className="mt-2 text-[11px] text-text-muted">
               Anyone with this link opens the counter scanner for{" "}
-              <span className="font-medium text-text-primary">{result.blockLabel}</span> and can
-              scan you. You get green only when your token is actually scanned.
+              <span className="font-medium text-text-primary">
+                {result.blockLabel}
+              </span>{" "}
+              and can scan you. You get green only when your token is actually
+              scanned.
             </p>
           </div>
         )}
@@ -240,9 +253,7 @@ export function MessRegisterCard() {
         </div>
       )}
 
-      {state === "error" && (
-        <p className="text-xs text-red-500">{errMsg}</p>
-      )}
+      {state === "error" && <p className="text-xs text-red-500">{errMsg}</p>}
 
       <button
         type="button"
@@ -256,7 +267,10 @@ export function MessRegisterCard() {
           </>
         ) : (
           <>
-            <Building2 className="h-4 w-4" /> {state === "idle" ? "Register for this meal" : "Update registration"}
+            <Building2 className="h-4 w-4" />{" "}
+            {state === "idle"
+              ? "Register for this meal"
+              : "Update registration"}
           </>
         )}
       </button>

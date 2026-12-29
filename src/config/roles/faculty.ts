@@ -37,6 +37,27 @@ export const FACULTY_CONFIG: RoleConfig = {
     { id: "assignment.view", label: "View my assignments", kind: "ux", when: () => true },
     { id: "dashboard.live-classes.view", label: "View live class state (self)", kind: "ux", when: () => true },
   ],
+  // Faculty console route registry — fallback + forward-fill source for
+  // FacultyShell. The live catalog (faculty_nav_items) still wins on order
+  // and labels; entries shipped in code but not seeded are appended.
+  routes: [
+    { key: "overview", label: "Workbench", icon: "gauge", href: "/faculty" },
+    { key: "attendance", label: "Attendance", icon: "clipboard", href: "/faculty/attendance" },
+    { key: "attendance-take", label: "Take Attendance", icon: "list", href: "/faculty/attendance/take" },
+    { key: "marks", label: "CIE Marks", icon: "list", href: "/faculty/marks" },
+    { key: "assignments", label: "Assignments", icon: "clipboard", href: "/faculty/assignments" },
+    { key: "materials", label: "Materials", icon: "book", href: "/faculty/materials" },
+    { key: "academics", label: "Academics", icon: "users", href: "/faculty/academics" },
+    { key: "schedule", label: "Schedule", icon: "calendar", href: "/faculty/schedule" },
+    { key: "timetable", label: "Timetable", icon: "calendar", href: "/faculty/timetable" },
+    { key: "teaching-history", label: "Teaching History", icon: "list", href: "/faculty/teaching-history" },
+    { key: "spatial-map", label: "Spatial Map", icon: "map", href: "/faculty/spatial-map" },
+    { key: "attendance-import", label: "Attendance Import", icon: "list", href: "/faculty/attendance/import" },
+    { key: "period-review", label: "Period Review", icon: "list", href: "/faculty/attendance/period-review" },
+    { key: "notifications", label: "Notifications", icon: "list", href: "/faculty/notifications" },
+    { key: "imports", label: "Import Wizard", icon: "list", href: "/faculty/imports/wizard" },
+    { key: "profile", label: "Profile", icon: "user", href: "/faculty/profile" },
+  ],
   emptyCopy: {
     no_classes: "No classes scheduled today.",
     no_submissions: "No pending submissions.",

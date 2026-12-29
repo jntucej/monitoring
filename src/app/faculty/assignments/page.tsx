@@ -16,7 +16,7 @@ import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { useUrlState } from "@/hooks/useUrlState";
 import { getAuthHeaders, cn } from "@/lib/utils";
-import { CheckCircle2, ClipboardList, Loader2, Plus } from "lucide-react";
+import { CheckCircle2, ClipboardList, Dices, Loader2, Plus } from "lucide-react";
 import {
   FacultyAlert,
   FacultyCard,
@@ -80,6 +80,7 @@ function AssignmentsInner() {
   const [filter, setFilter] = useUrlState("status", "all");
   const [classFilter, setClassFilter] = useUrlState("class");
   const [busy, setBusy] = useState(false);
+  const [dealingId, setDealingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -136,6 +137,40 @@ function AssignmentsInner() {
       setError(e instanceof Error ? e.message : "Could not create assignment");
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Deal out the subject's question pool to every student in the assignment's
+  // class (1-to-N distribution). /api/faculty/assignments/[id]/deal-out.
+  const dealOut = async (assignmentId: string) => {
+    setError(null);
+    setMessage(null);
+    setDealingId(assignmentId);
+    try {
+      const res = await fetch(
+        `/api/faculty/assignments/${encodeURIComponent(assignmentId)}/deal-out`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+          credentials: "include",
+          body: JSON.stringify({}),
+        },
+      );
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message ?? json?.error ?? `HTTP ${res.status}`);
+      }
+      const dealt = json.data?.studentsDealt ?? 0;
+      const pool = json.data?.poolSize ?? 0;
+      setMessage(
+        `Dealt a question slice from a pool of ${pool} to ${dealt} student(s).`,
+      );
+      await list.refresh();
+      invalidateApiCache("/api/faculty/assignments");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not deal out questions");
+    } finally {
+      setDealingId(null);
     }
   };
 
@@ -341,6 +376,22 @@ function AssignmentsInner() {
                   <div className="text-[10px] uppercase tracking-wide text-text-muted">
                     submissions
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => void dealOut(a.id)}
+                    disabled={dealingId !== null || a.status !== "OPEN"}
+                    className={cn(
+                      "mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-2.5 text-[11px] font-semibold text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-40",
+                    )}
+                    title="Deal a random question slice from the subject pool to every student"
+                  >
+                    {dealingId === a.id ? (
+                      <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                    ) : (
+                      <Dices className="size-3.5" aria-hidden="true" />
+                    )}
+                    Deal out
+                  </button>
                 </div>
               </li>
             ))}

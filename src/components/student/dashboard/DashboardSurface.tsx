@@ -74,7 +74,9 @@ export function DashSurface({
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 truncate text-[11px] text-text-muted">{subtitle}</p>
+              <p className="mt-0.5 truncate text-[11px] text-text-muted">
+                {subtitle}
+              </p>
             )}
           </div>
         </div>
@@ -123,9 +125,17 @@ export function Pill({
   );
 }
 
-export function TrendPill({ trend, className }: { trend: Trend; className?: string }) {
-  const Icon = trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
-  const tone: Tone = trend === "up" ? "ok" : trend === "down" ? "danger" : "neutral";
+export function TrendPill({
+  trend,
+  className,
+}: {
+  trend: Trend;
+  className?: string;
+}) {
+  const Icon =
+    trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
+  const tone: Tone =
+    trend === "up" ? "ok" : trend === "down" ? "danger" : "neutral";
   return (
     <span
       className={cn(
@@ -153,14 +163,20 @@ export function MiniProgress({
   const width = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0));
   return (
     <div
-      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-bg-elevated", className)}
+      className={cn(
+        "h-1.5 w-full overflow-hidden rounded-full bg-bg-elevated",
+        className,
+      )}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(width)}
     >
       <div
-        className={cn("h-full rounded-full transition-[width] duration-700 ease-out", TONE_BAR[tone])}
+        className={cn(
+          "h-full rounded-full transition-[width] duration-700 ease-out",
+          TONE_BAR[tone],
+        )}
         style={{ width: `${width}%` }}
       />
     </div>

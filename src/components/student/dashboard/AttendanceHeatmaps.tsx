@@ -69,8 +69,12 @@ function SummaryTile({
         <Icon className="size-3.5" aria-hidden />
         {label}
       </div>
-      <p className={cn("mt-1 text-xl font-bold tabular-nums", TONE_TEXT[tone])}>{value}</p>
-      <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-text-muted">{sub}</p>
+      <p className={cn("mt-1 text-xl font-bold tabular-nums", TONE_TEXT[tone])}>
+        {value}
+      </p>
+      <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-text-muted">
+        {sub}
+      </p>
     </div>
   );
 }
@@ -141,7 +145,10 @@ export function AttendanceHeatmaps({
       )}
 
       {loading && !data ? (
-        <div className="animate-pulse space-y-3" aria-label="Loading attendance heatmaps">
+        <div
+          className="animate-pulse space-y-3"
+          aria-label="Loading attendance heatmaps"
+        >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-20 rounded-xl bg-bg-elevated" />
@@ -152,8 +159,9 @@ export function AttendanceHeatmaps({
         </div>
       ) : !data ? (
         <EmptyLine>
-          No attendance heatmap data is available yet. Once faculty record attendance,
-          your weekly, daily and subject intensity maps will appear here.
+          No attendance heatmap data is available yet. Once faculty record
+          attendance, your weekly, daily and subject intensity maps will appear
+          here.
         </EmptyLine>
       ) : (
         <div className="space-y-6">
@@ -207,8 +215,8 @@ export function AttendanceHeatmaps({
                   Weekly attendance
                 </h3>
                 <p className="mt-0.5 text-[11px] text-text-muted">
-                  Each row is a week. The right column shows how many sessions you attended
-                  out of how many were held.
+                  Each row is a week. The right column shows how many sessions
+                  you attended out of how many were held.
                 </p>
               </div>
               <button
@@ -231,7 +239,11 @@ export function AttendanceHeatmaps({
               onSelect={setSelectedDate}
             />
             <div className="mt-2">
-              <SelectedDayDetail date={selected} day={selectedDay} threshold={target} />
+              <SelectedDayDetail
+                date={selected}
+                day={selectedDay}
+                threshold={target}
+              />
             </div>
           </section>
 
@@ -246,8 +258,8 @@ export function AttendanceHeatmaps({
                   Daily attendance heatmap
                 </h3>
                 <p className="mt-0.5 text-[11px] text-text-muted">
-                  One square per day. Darker green means a higher share of the day&apos;s
-                  sessions were attended.
+                  One square per day. Darker green means a higher share of the
+                  day&apos;s sessions were attended.
                 </p>
               </div>
               <div

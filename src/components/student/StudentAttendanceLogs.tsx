@@ -38,16 +38,21 @@ interface LogsPayload {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  present: "bg-action-success/10 text-action-success border border-action-success/25",
+  present:
+    "bg-action-success/10 text-action-success border border-action-success/25",
   late: "bg-action-warning/10 text-action-warning border border-action-warning/25",
-  absent: "bg-action-danger/10 text-action-danger border border-action-danger/25",
+  absent:
+    "bg-action-danger/10 text-action-danger border border-action-danger/25",
   unmarked: "bg-bg-elevated text-text-muted border border-border",
 };
 
 function fmtTime(ts: string | null): string {
   if (!ts) return "—";
   try {
-    return new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    return new Date(ts).toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   } catch {
     return ts;
   }
@@ -90,10 +95,13 @@ export function StudentAttendanceLogs() {
       if (subject.trim()) params.set("subject", subject.trim().toUpperCase());
       params.set("page", String(page));
       params.set("pageSize", String(pageSize));
-      const res = await fetch(`/api/student/attendance/logs?${params.toString()}`, {
-        headers: getAuthHeaders(),
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `/api/student/attendance/logs?${params.toString()}`,
+        {
+          headers: getAuthHeaders(),
+          cache: "no-store",
+        },
+      );
       const body = await res.json().catch(() => null);
       if (!res.ok || body?.data == null) {
         throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
@@ -106,10 +114,14 @@ export function StudentAttendanceLogs() {
     }
   }, [from, to, status, subject, page, pageSize]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [from, to, status, subject]);
+  useEffect(() => {
+    setPage(1);
+  }, [from, to, status, subject]);
 
   const totalPages = data?.totalPages ?? 1;
 
@@ -145,7 +157,9 @@ export function StudentAttendanceLogs() {
           />
         </div>
         <div>
-          <label className="text-[10px] text-text-muted block mb-1">Status</label>
+          <label className="text-[10px] text-text-muted block mb-1">
+            Status
+          </label>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
@@ -159,7 +173,9 @@ export function StudentAttendanceLogs() {
           </select>
         </div>
         <div>
-          <label className="text-[10px] text-text-muted block mb-1">Subject</label>
+          <label className="text-[10px] text-text-muted block mb-1">
+            Subject
+          </label>
           <input
             type="text"
             value={subject}
@@ -209,9 +225,14 @@ export function StudentAttendanceLogs() {
                 </thead>
                 <tbody>
                   {data.logs.map((log) => {
-                    const tone = STATUS_TONE[(log.status ?? "").toLowerCase()] ?? STATUS_TONE.unmarked;
+                    const tone =
+                      STATUS_TONE[(log.status ?? "").toLowerCase()] ??
+                      STATUS_TONE.unmarked;
                     return (
-                      <tr key={log.id} className="border-b border-border/50 hover:bg-bg-base/40">
+                      <tr
+                        key={log.id}
+                        className="border-b border-border/50 hover:bg-bg-base/40"
+                      >
                         <td className="py-2 pr-3 tabular-nums text-text-secondary">
                           <span className="inline-flex items-center gap-1">
                             <CalendarDays className="h-3 w-3" />
@@ -219,32 +240,46 @@ export function StudentAttendanceLogs() {
                           </span>
                         </td>
                         <td className="py-2 pr-3">
-                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${tone}`}>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${tone}`}
+                          >
                             {log.status ?? "UNMARKED"}
                           </span>
                         </td>
-                        <td className="py-2 pr-3 tabular-nums text-text-secondary">{fmtTime(log.timeIn)}</td>
-                        <td className="py-2 pr-3 tabular-nums text-text-secondary">{fmtTime(log.timeOut)}</td>
+                        <td className="py-2 pr-3 tabular-nums text-text-secondary">
+                          {fmtTime(log.timeIn)}
+                        </td>
+                        <td className="py-2 pr-3 tabular-nums text-text-secondary">
+                          {fmtTime(log.timeOut)}
+                        </td>
                         <td className="py-2 pr-3 tabular-nums text-text-secondary">
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             {fmtDuration(log.durationMinutes)}
                           </span>
                         </td>
-                        <td className="py-2 pr-3 text-text-secondary">{log.subjectCode ?? "—"}</td>
+                        <td className="py-2 pr-3 text-text-secondary">
+                          {log.subjectCode ?? "—"}
+                        </td>
                         <td className="py-2 pr-3 text-text-muted font-mono text-[10px]">
                           {log.deviceSerial ? log.deviceSerial : "—"}
                         </td>
                         <td className="py-2 pr-3">
                           {log.synced ? (
-                            <span className="text-[10px] text-action-success font-semibold">SYNCED</span>
+                            <span className="text-[10px] text-action-success font-semibold">
+                              SYNCED
+                            </span>
                           ) : (
-                            <span className="text-[10px] text-text-muted">PENDING</span>
+                            <span className="text-[10px] text-text-muted">
+                              PENDING
+                            </span>
                           )}
                         </td>
                         <td className="py-2 text-text-muted text-[10px]">
                           {log.disputeStatus ? (
-                            <span title={log.disputeReason ?? ""}>{log.disputeStatus}</span>
+                            <span title={log.disputeReason ?? ""}>
+                              {log.disputeStatus}
+                            </span>
                           ) : (
                             "—"
                           )}

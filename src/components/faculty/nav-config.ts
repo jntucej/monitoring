@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   LayoutDashboard,
   ListChecks,
+  Map as MapIcon,
   ShieldCheck,
   UserCog,
   Users,
@@ -24,6 +25,7 @@ export const FACULTY_ICONS: Record<string, LucideIcon> = {
   calendar: CalendarDays,
   user: UserCog,
   book: BookOpen,
+  map: MapIcon,
 };
 
 export function resolveFacultyIcon(icon?: string | null): LucideIcon {
@@ -150,12 +152,18 @@ const EXTRA_LABELS: Array<{ prefix: string; label: string }> = [
   { prefix: "/faculty/attendance/pre-class", label: "Pre-Class Confirmation" },
   { prefix: "/faculty/attendance/live", label: "Live Attendance" },
   { prefix: "/faculty/attendance/take", label: "Take Attendance" },
+  { prefix: "/faculty/attendance/import", label: "Attendance Import" },
+  { prefix: "/faculty/attendance/period-review", label: "Period Review" },
   { prefix: "/faculty/periods", label: "Period" },
   { prefix: "/faculty/marks/student", label: "Student Marks" },
   { prefix: "/faculty/assignments", label: "Assignment" },
   { prefix: "/faculty/mentees", label: "Mentee" },
   { prefix: "/faculty/academics", label: "Academics" },
   { prefix: "/faculty/notifications", label: "Notifications" },
+  { prefix: "/faculty/teaching-history", label: "Teaching History" },
+  { prefix: "/faculty/spatial-map", label: "Spatial Map" },
+  { prefix: "/faculty/timetable", label: "Timetable" },
+  { prefix: "/faculty/imports", label: "Import Wizard" },
 ];
 
 export function getFacultyPageLabel(pathname: string | null | undefined): string {

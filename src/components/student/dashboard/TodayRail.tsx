@@ -15,12 +15,7 @@ import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { cn } from "@/lib/utils";
 import { fmtClock, minsUntil } from "./format";
-import type {
-  DashboardData,
-  HubData,
-  InsightsData,
-  NextClass,
-} from "./types";
+import type { DashboardData, HubData, InsightsData, NextClass } from "./types";
 import type { ConfirmationState } from "@/app/api/student/class-confirmations/today/route";
 
 interface TodayRailProps {
@@ -47,7 +42,14 @@ const DOT_TONE: Record<RailCellProps["tone"], string> = {
   neutral: "bg-text-muted",
 };
 
-function RailCell({ href, icon: Icon, label, value, meta, tone }: RailCellProps) {
+function RailCell({
+  href,
+  icon: Icon,
+  label,
+  value,
+  meta,
+  tone,
+}: RailCellProps) {
   return (
     <Link
       href={href}
@@ -58,13 +60,20 @@ function RailCell({ href, icon: Icon, label, value, meta, tone }: RailCellProps)
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className={cn("size-1.5 rounded-full", DOT_TONE[tone])} aria-hidden />
+          <span
+            className={cn("size-1.5 rounded-full", DOT_TONE[tone])}
+            aria-hidden
+          />
           <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted">
             {label}
           </p>
         </div>
-        <p className="mt-1 truncate text-sm font-bold text-text-primary">{value}</p>
-        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-text-muted">{meta}</p>
+        <p className="mt-1 truncate text-sm font-bold text-text-primary">
+          {value}
+        </p>
+        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-text-muted">
+          {meta}
+        </p>
       </div>
       <ArrowRight
         className="mt-1 size-3.5 shrink-0 text-text-muted opacity-0 transition-opacity group-hover:opacity-100"
@@ -93,7 +102,11 @@ export function TodayRail({ insights, hub, dash, periods }: TodayRailProps) {
         ? "Marked absent"
         : "Not marked yet";
   const todayTone: RailCellProps["tone"] =
-    todayStatus === "present" ? "ok" : todayStatus === "absent" ? "danger" : "neutral";
+    todayStatus === "present"
+      ? "ok"
+      : todayStatus === "absent"
+        ? "danger"
+        : "neutral";
   const streaks = insights?.attendance.streaks;
   const todayMeta = streaks
     ? `Current streak ${streaks.current}d · Best ${streaks.best}d`
@@ -103,7 +116,7 @@ export function TodayRail({ insights, hub, dash, periods }: TodayRailProps) {
   const next = livePeriods[0] ?? null;
   const nextMins = next ? minsUntil(next.start) : null;
   const nextValue = next
-    ? next.subject ?? `Period ${next.periodNo}`
+    ? (next.subject ?? `Period ${next.periodNo}`)
     : "No classes left today";
   const nextMeta = next
     ? `${next.start}–${next.end} · ${next.hall || "TBA"} · ${
@@ -127,7 +140,10 @@ export function TodayRail({ insights, hub, dash, periods }: TodayRailProps) {
   const passCount = activePasses.length || approvedRecent.length;
   const firstPass = activePasses[0];
   const leaveCount = dash?.attendance.activeLeave?.count ?? 0;
-  const passValue = passCount > 0 ? `${passCount} active pass${passCount > 1 ? "es" : ""}` : "No active passes";
+  const passValue =
+    passCount > 0
+      ? `${passCount} active pass${passCount > 1 ? "es" : ""}`
+      : "No active passes";
   const passMeta = firstPass
     ? `${firstPass.reason} · until ${fmtClock(firstPass.to)}`
     : leaveCount > 0
@@ -200,7 +216,10 @@ export function TimetablePanel({
   flexible: Array<{ type: string; start: string; end: string; hall: string }>;
   /** Optional per-period faculty confirmation state (from
    *  /api/student/class-confirmations/today). Keyed by period number. */
-  confirmations?: Record<number, { state: ConfirmationState; faculty: string | null }>;
+  confirmations?: Record<
+    number,
+    { state: ConfirmationState; faculty: string | null }
+  >;
 }) {
   const hasAny = periods.length > 0 || flexible.length > 0;
   const stateFor = (p: NextClass) => confirmations?.[p.periodNo] ?? null;
@@ -221,7 +240,10 @@ export function TimetablePanel({
       {!hasAny ? (
         <div className="rounded-xl border border-dashed border-border bg-bg-elevated/50 px-3 py-6 text-center text-xs text-text-muted">
           No classes or flexible sessions scheduled today.{" "}
-          <Link href="/student/timetable" className="font-semibold text-action-primary hover:underline">
+          <Link
+            href="/student/timetable"
+            className="font-semibold text-action-primary hover:underline"
+          >
             Open weekly timetable
           </Link>
         </div>
@@ -232,8 +254,7 @@ export function TimetablePanel({
               {periods.slice(0, 6).map((period) => {
                 const isPast = (minsUntil(period.end) ?? 0) < 0;
                 const startMins = minsUntil(period.start);
-                const isLive =
-                  startMins != null && startMins <= 0 && !isPast;
+                const isLive = startMins != null && startMins <= 0 && !isPast;
                 const mins = startMins ?? 0;
                 return (
                   <li
@@ -306,7 +327,10 @@ export function TimetablePanel({
                     key={`${slot.start}-${index}`}
                     className="flex items-center gap-2 rounded-lg border border-action-warning/30 bg-action-warning/10 px-2.5 py-1.5 text-xs"
                   >
-                    <CalendarDays className="size-3.5 shrink-0 text-action-warning" aria-hidden />
+                    <CalendarDays
+                      className="size-3.5 shrink-0 text-action-warning"
+                      aria-hidden
+                    />
                     <span className="truncate font-semibold text-text-primary">
                       {slot.type || "Flexible"}
                     </span>

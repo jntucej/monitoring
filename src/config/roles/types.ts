@@ -115,6 +115,13 @@ export interface RoleConfig {
   greetingTemplate: string;
   /** P1: nav items with `when(ctx)` conditions. The config is the source of truth. */
   nav?: NavEntry[];
+  /**
+   * Route registry for role consoles whose nav is a plain list (no `when()`
+   * predicates — faculty, etc.). Catalog/DB rows still win on order and
+   * labels at render time; this is the fallback + forward-fill source so a
+   * shipped page is never an orphan.
+   */
+  routes?: NavEntry[];
   /** P1: capabilities with `when(ctx)` conditions. The config is the source of truth. */
   capabilities?: CapabilityEntry[];
   /**

@@ -81,7 +81,10 @@ export function StudentHero({
 
   const exportHistory = () => {
     if (!roll) return;
-    window.open(`/api/persons/${encodeURIComponent(roll)}/history/csv`, "_blank");
+    window.open(
+      `/api/persons/${encodeURIComponent(roll)}/history/csv`,
+      "_blank",
+    );
   };
 
   return (
@@ -99,20 +102,30 @@ export function StudentHero({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-action-primary">
-              <span className="size-1.5 rounded-full bg-action-success" aria-hidden />
+              <span
+                className="size-1.5 rounded-full bg-action-success"
+                aria-hidden
+              />
               Student command centre
             </p>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
               Welcome back, {firstName}
             </h1>
             <p className="mt-1 truncate text-xs text-text-muted sm:text-sm">
-              {metaParts.length > 0 ? metaParts.join(" · ") : "Profile details pending"}
+              {metaParts.length > 0
+                ? metaParts.join(" · ")
+                : "Profile details pending"}
             </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-surface px-2.5 py-1 text-[11px] text-text-secondary">
-              <span className="size-1.5 rounded-full bg-action-success" aria-hidden />
-              {generatedAt ? `Updated ${fmtRelative(generatedAt)}` : "Syncing live data"}
+              <span
+                className="size-1.5 rounded-full bg-action-success"
+                aria-hidden
+              />
+              {generatedAt
+                ? `Updated ${fmtRelative(generatedAt)}`
+                : "Syncing live data"}
             </span>
             {onRefresh && (
               <button
@@ -159,20 +172,36 @@ export function StudentHero({
                   : "border-action-warning/40 bg-action-warning/10 text-action-warning")
               }
             >
-              {disciplinaryClearance ? "Academic status active" : "Academic status on hold"}
+              {disciplinaryClearance
+                ? "Academic status active"
+                : "Academic status on hold"}
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <QuickLink href="/student/attendance" icon={CalendarCheck} label="Attendance" />
+          <QuickLink
+            href="/student/attendance"
+            icon={CalendarCheck}
+            label="Attendance"
+          />
           <QuickLink href="/student/marks" icon={GraduationCap} label="Marks" />
-          <QuickLink href="/student/today-class" icon={CalendarCheck} label="Today's classes" />
+          <QuickLink
+            href="/student/today-class"
+            icon={CalendarCheck}
+            label="Today's classes"
+          />
           <QuickLink href="/student/passes" icon={Wallet} label="Gate passes" />
           <QuickLink
-            href={persona === "hosteller" ? "/student/permissions/new" : "/student/leave-requests"}
+            href={
+              persona === "hosteller"
+                ? "/student/permissions/new"
+                : "/student/leave-requests"
+            }
             icon={FilePlus2}
-            label={persona === "hosteller" ? "Apply for leave" : "Leave requests"}
+            label={
+              persona === "hosteller" ? "Apply for leave" : "Leave requests"
+            }
           />
           <button
             type="button"
@@ -223,14 +252,21 @@ export function NoticeBanner({ lockdowns }: { lockdowns: LockdownNotice[] }) {
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-text-primary">Campus notice active</h2>
+            <h2 className="text-sm font-semibold text-text-primary">
+              Campus notice active
+            </h2>
             <Pill tone="warn">{lockdowns.length} active</Pill>
           </div>
           <ul className="space-y-1">
             {lockdowns.map((item, index) => (
-              <li key={`${item.scope_type}-${index}`} className="text-xs text-text-secondary">
+              <li
+                key={`${item.scope_type}-${index}`}
+                className="text-xs text-text-secondary"
+              >
                 {item.public_message ?? "Campus movement advisory in effect."}
-                {item.expires_at ? ` · until ${fmtRelative(item.expires_at)}` : ""}
+                {item.expires_at
+                  ? ` · until ${fmtRelative(item.expires_at)}`
+                  : ""}
               </li>
             ))}
           </ul>
@@ -256,9 +292,13 @@ export function PartialDataBanner({
   if (items.length === 0) return null;
   return (
     <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-bg-surface px-4 py-3 text-xs text-text-secondary">
-      <AlertTriangle className="size-4 shrink-0 text-action-warning" aria-hidden />
+      <AlertTriangle
+        className="size-4 shrink-0 text-action-warning"
+        aria-hidden
+      />
       <span className="min-w-0 flex-1">
-        Some live sections did not respond ({items.join(", ")}). Available sections still show real data.
+        Some live sections did not respond ({items.join(", ")}). Available
+        sections still show real data.
       </span>
       {onRetry && (
         <button
@@ -281,10 +321,12 @@ export function FatalErrorBanner({ onRetry }: { onRetry: () => void }) {
         <span className="flex size-11 items-center justify-center rounded-full bg-action-danger/15 text-action-danger">
           <AlertTriangle className="size-5" aria-hidden />
         </span>
-        <h2 className="text-base font-semibold text-text-primary">Dashboard unavailable</h2>
+        <h2 className="text-base font-semibold text-text-primary">
+          Dashboard unavailable
+        </h2>
         <p className="text-xs leading-relaxed text-text-secondary">
-          We could not load your live academic snapshot. Your data has not been lost — retry or
-          open a register from the sidebar.
+          We could not load your live academic snapshot. Your data has not been
+          lost — retry or open a register from the sidebar.
         </p>
         <button
           type="button"

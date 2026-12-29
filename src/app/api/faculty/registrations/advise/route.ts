@@ -21,6 +21,47 @@ import { hasActiveDelegation } from "@/lib/institutional/workflow";
 
 const TENANT = "00000000-0000-0000-0000-000000000000";
 
+async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
+  const sp = req.nextUrl.searchParams;
+  const studentId = sp.get("studentId");
+  const semesterNo = parseInt(sp.get("semesterNo") ?? "1", 10);
+  const regulationId = sp.get("regulationId");
+  if (!studentId || !semesterNo || !regulationId) {
+    return fail("VALIDATION", "studentId, semesterNo and regulationId are required", 400);
+  }
+
+  // ── Scope guard: advisor may only read their own mentees (or a delegate) ──
+  const { rows: mentees } = await query<{ mentee_id: string }>(
+    `SELECT mentee_id::text FROM public.mentee_assignments
+      WHERE mentor_id = $1::uuid AND status = 'ACTIVE'`,
+    [auth.userId],
+  );
+  const isMentee = mentees.some((m) => m.mentee_id === studentId);
+  if (!isMentee) {
+    const d = await hasActiveDelegation(auth.userId, "faculty", null).catch(() => ({ active: false, delegationId: null }));
+    if (!d.active) {
+      return fail("FORBIDDEN", "Not your mentee — advisor may only read their own group", 403);
+    }
+  }
+
+  const { rows } = await query<{
+    id: string;
+    course_code: string;
+    course_name: string;
+    credits: number;
+    category: string;
+    status: string;
+  }>(
+    `SELECT scr.id::text, co.course_code, co.course_name, co.credits, co.category, scr.status
+       FROM public.student_course_registrations scr
+       JOIN public.course_offerings co ON co.id = scr.course_offering_id
+      WHERE scr.student_id = $1::uuid AND scr.regulation_id = $2 AND scr.semester_no = $3
+      ORDER BY co.course_code`,
+    [studentId, regulationId, semesterNo],
+  );
+  return ok({ studentId, semesterNo, regulationId, registrations: rows });
+}
+
 async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const body = (await req.json().catch(() => ({}))) as {
     studentId?: string;
@@ -90,6 +131,13 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   return ok({ decision: approve ? "approved" : "rejected", nextStatus: approve ? "PENDING_HOD" : "REJECTED", courseCount: pending.length, viaDelegation });
 }
+
+export const GET = withApiChain(implGet, {
+  route: "/api/faculty/registrations/advise",
+  auth: "user",
+  requiredRole: ["faculty", "hod", "admin", "sysadmin"],
+  rateLimit: { keyPrefix: "registration_advise_list", maxRequests: 120, windowMs: 60_000 },
+});
 
 export const POST = withApiChain(implPost, {
   route: "/api/faculty/registrations/advise",

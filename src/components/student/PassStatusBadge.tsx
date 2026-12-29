@@ -45,8 +45,15 @@ export function PassStatusBadge({
   } else {
     tone = "inactive";
     Icon = XCircle;
-    text = label ??
-      (isUsed ? "Used" : isExpired ? "Expired" : status === "REJECTED" ? "Rejected" : "Inactive");
+    text =
+      label ??
+      (isUsed
+        ? "Used"
+        : isExpired
+          ? "Expired"
+          : status === "REJECTED"
+            ? "Rejected"
+            : "Inactive");
   }
 
   const base =

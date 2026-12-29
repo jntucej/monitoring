@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generated": "2026-12-28T12:11:36.362Z",
+    "generated": "2026-12-29T03:44:21.183Z",
     "authority": "model-runtime/permission-engine.ts :: canInvokeAgentTool",
     "total_tools": 216,
     "per_role": {

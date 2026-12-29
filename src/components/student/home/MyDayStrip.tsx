@@ -7,7 +7,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Clock, UtensilsCrossed, Moon, Sparkles, MapPin, User, Bell } from "lucide-react";
+import {
+  Clock,
+  UtensilsCrossed,
+  Moon,
+  Sparkles,
+  MapPin,
+  User,
+  Bell,
+} from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,7 +83,8 @@ export function MyDayStrip() {
       const upcoming = d.attendance?.upcoming ?? [];
       const next = upcoming[0] ?? null;
       // S.5: fetch live-class state + substitute for the next session.
-      let liveState: "LIVE" | "UPCOMING" | "MISSED" | "SUBSTITUTED" | "ENDED" | null = null;
+      let liveState:
+        "LIVE" | "UPCOMING" | "MISSED" | "SUBSTITUTED" | "ENDED" | null = null;
       let actualFaculty: string | null = null;
       if (next) {
         try {
@@ -87,14 +96,15 @@ export function MyDayStrip() {
           const sessions = lj?.data?.sessions ?? [];
           // Match the next session by period + start time (best-effort).
           const match = sessions.find(
-            (s: any) => s.startAt === next.timeIn || s.periodNo === next.periodNo
+            (s: any) =>
+              s.startAt === next.timeIn || s.periodNo === next.periodNo,
           );
           if (match) {
             liveState = match.state ?? null;
             actualFaculty =
               match.state === "SUBSTITUTED" && match.facultyName
                 ? match.facultyName
-                : next.faculty ?? null;
+                : (next.faculty ?? null);
           }
         } catch {}
       }
@@ -130,8 +140,8 @@ export function MyDayStrip() {
       const nextEvent = null;
 
       setData({ nextClass, nextMealCutoff, curfewIn, nextEvent });
-    } catch {}
-    finally {
+    } catch {
+    } finally {
       setLoading(false);
     }
   }, []);
@@ -151,7 +161,10 @@ export function MyDayStrip() {
   }
 
   const hasContent =
-    data?.nextClass || data?.nextMealCutoff || data?.curfewIn || data?.nextEvent;
+    data?.nextClass ||
+    data?.nextMealCutoff ||
+    data?.curfewIn ||
+    data?.nextEvent;
   if (!hasContent) return null;
 
   return (
@@ -172,23 +185,35 @@ export function MyDayStrip() {
               </p>
               {data.nextClass.faculty && (
                 <p className="text-[10px] text-text-muted flex items-center gap-1">
-                  <User className="h-2.5 w-2.5" /> {data.nextClass.actualFaculty ?? data.nextClass.faculty}
-                  {data.nextClass.state === "SUBSTITUTED" && data.nextClass.actualFaculty && (
-                    <span className="ml-1 px-1 rounded bg-amber-500/15 text-amber-600 text-[9px] font-semibold">sub</span>
-                  )}
+                  <User className="h-2.5 w-2.5" />{" "}
+                  {data.nextClass.actualFaculty ?? data.nextClass.faculty}
+                  {data.nextClass.state === "SUBSTITUTED" &&
+                    data.nextClass.actualFaculty && (
+                      <span className="ml-1 px-1 rounded bg-amber-500/15 text-amber-600 text-[9px] font-semibold">
+                        sub
+                      </span>
+                    )}
                 </p>
               )}
               {data.nextClass.state && data.nextClass.state !== "UPCOMING" && (
-                <p className={`text-[10px] font-semibold ${
-                  data.nextClass.state === "LIVE" ? "text-action-success"
-                    : data.nextClass.state === "SUBSTITUTED" ? "text-amber-500"
-                    : data.nextClass.state === "MISSED" ? "text-action-danger"
-                    : "text-text-muted"
-                }`}>
-                  {data.nextClass.state === "LIVE" ? "In session"
-                    : data.nextClass.state === "SUBSTITUTED" ? "Substitute teaching"
-                    : data.nextClass.state === "MISSED" ? "Missed"
-                    : "Confirming"}
+                <p
+                  className={`text-[10px] font-semibold ${
+                    data.nextClass.state === "LIVE"
+                      ? "text-action-success"
+                      : data.nextClass.state === "SUBSTITUTED"
+                        ? "text-amber-500"
+                        : data.nextClass.state === "MISSED"
+                          ? "text-action-danger"
+                          : "text-text-muted"
+                  }`}
+                >
+                  {data.nextClass.state === "LIVE"
+                    ? "In session"
+                    : data.nextClass.state === "SUBSTITUTED"
+                      ? "Substitute teaching"
+                      : data.nextClass.state === "MISSED"
+                        ? "Missed"
+                        : "Confirming"}
                 </p>
               )}
               <p className="text-[10px] text-text-muted flex items-center justify-between">
@@ -196,14 +221,19 @@ export function MyDayStrip() {
                   <span className="flex items-center gap-1">
                     <MapPin className="h-2.5 w-2.5" /> {data.nextClass.hall}
                   </span>
-                ) : <span />}
-                <span className="tabular-nums">{data.nextClass.start}–{data.nextClass.end}</span>
+                ) : (
+                  <span />
+                )}
+                <span className="tabular-nums">
+                  {data.nextClass.start}–{data.nextClass.end}
+                </span>
               </p>
-              {data.nextClass.start && minutesFromNow(data.nextClass.start) > 0 && (
-                <p className="text-[10px] font-semibold text-action-success">
-                  {formatCountdown(minutesFromNow(data.nextClass.start))}
-                </p>
-              )}
+              {data.nextClass.start &&
+                minutesFromNow(data.nextClass.start) > 0 && (
+                  <p className="text-[10px] font-semibold text-action-success">
+                    {formatCountdown(minutesFromNow(data.nextClass.start))}
+                  </p>
+                )}
             </div>
           )}
 
@@ -230,7 +260,9 @@ export function MyDayStrip() {
               <p className="text-[10px] uppercase tracking-wide text-rose-500 font-semibold flex items-center gap-1">
                 <Moon className="h-3 w-3" /> Curfew
               </p>
-              <p className="text-xs font-medium text-text-primary">{data.curfewIn}</p>
+              <p className="text-xs font-medium text-text-primary">
+                {data.curfewIn}
+              </p>
             </div>
           )}
 

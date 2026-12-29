@@ -27,7 +27,9 @@ function toneForScore(score: number): Tone {
 export function MarksPanel({ insights }: MarksPanelProps) {
   const marks = insights?.marks ?? null;
   const subjects = marks?.subjects ?? [];
-  const hasMarks = Boolean(marks && marks.publishedCount > 0 && subjects.length > 0);
+  const hasMarks = Boolean(
+    marks && marks.publishedCount > 0 && subjects.length > 0,
+  );
 
   return (
     <DashSurface
@@ -42,8 +44,8 @@ export function MarksPanel({ insights }: MarksPanelProps) {
     >
       {!hasMarks ? (
         <EmptyLine>
-          No marks have been published yet. Subject averages, assessment mix and term trends
-          will populate as faculty publish results.
+          No marks have been published yet. Subject averages, assessment mix and
+          term trends will populate as faculty publish results.
         </EmptyLine>
       ) : (
         <div className="space-y-5">
@@ -57,7 +59,11 @@ export function MarksPanel({ insights }: MarksPanelProps) {
                 aria-live="polite"
               >
                 {marks?.overallPct != null ? (
-                  <AnimatedNumber value={marks.overallPct} decimals={1} suffix="%" />
+                  <AnimatedNumber
+                    value={marks.overallPct}
+                    decimals={1}
+                    suffix="%"
+                  />
                 ) : (
                   "—"
                 )}
@@ -71,20 +77,23 @@ export function MarksPanel({ insights }: MarksPanelProps) {
                     Strongest
                   </p>
                   <p className="mt-0.5 text-xs font-semibold text-text-primary">
-                    {marks.bestSubject.code} · {marks.bestSubject.averagePct.toFixed(1)}%
+                    {marks.bestSubject.code} ·{" "}
+                    {marks.bestSubject.averagePct.toFixed(1)}%
                   </p>
                 </div>
               )}
-              {marks?.weakestSubject && marks.weakestSubject.code !== marks.bestSubject?.code && (
-                <div className="rounded-xl border border-action-warning/25 bg-action-warning/5 px-3 py-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-action-warning">
-                    Needs focus
-                  </p>
-                  <p className="mt-0.5 text-xs font-semibold text-text-primary">
-                    {marks.weakestSubject.code} · {marks.weakestSubject.averagePct.toFixed(1)}%
-                  </p>
-                </div>
-              )}
+              {marks?.weakestSubject &&
+                marks.weakestSubject.code !== marks.bestSubject?.code && (
+                  <div className="rounded-xl border border-action-warning/25 bg-action-warning/5 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-action-warning">
+                      Needs focus
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-text-primary">
+                      {marks.weakestSubject.code} ·{" "}
+                      {marks.weakestSubject.averagePct.toFixed(1)}%
+                    </p>
+                  </div>
+                )}
             </div>
           </div>
 

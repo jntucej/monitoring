@@ -60,16 +60,25 @@ import {
   type EntityInspection,
 } from "@/components/shared/EntityInspector";
 
-function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "danger" | "neutral" }) {
+function StatusBadge({
+  text,
+  tone,
+}: {
+  text: string;
+  tone?: "ok" | "warn" | "danger" | "neutral";
+}) {
   const cls: Record<string, string> = {
     ok: "bg-action-success/10 text-action-success border border-action-success/25",
     warn: "bg-action-warning/10 text-action-warning border border-action-warning/25",
-    danger: "bg-action-danger/10 text-action-danger border border-action-danger/25",
+    danger:
+      "bg-action-danger/10 text-action-danger border border-action-danger/25",
     neutral: "bg-bg-elevated text-text-muted border border-border",
   };
   const t = tone ?? "neutral";
   return (
-    <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${cls[t]}`}>
+    <span
+      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${cls[t]}`}
+    >
       {text}
     </span>
   );
@@ -79,10 +88,19 @@ function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "dan
 function buildAttendanceInspection(
   date: string,
   status: string | null,
-  nextClasses: Array<{ periodNo: number; start: string; end: string; hall: string; faculty: string; subject: string | null }>
+  nextClasses: Array<{
+    periodNo: number;
+    start: string;
+    end: string;
+    hall: string;
+    faculty: string;
+    subject: string | null;
+  }>,
 ): EntityInspection {
-  const isPresent = status?.toUpperCase() === "PRESENT" || status?.toUpperCase() === "IN";
-  const isAbsent = status?.toUpperCase() === "ABSENT" || status?.toUpperCase() === "OUT";
+  const isPresent =
+    status?.toUpperCase() === "PRESENT" || status?.toUpperCase() === "IN";
+  const isAbsent =
+    status?.toUpperCase() === "ABSENT" || status?.toUpperCase() === "OUT";
   const tone = isPresent ? "ok" : isAbsent ? "danger" : "neutral";
 
   const sections: EntityInspection["sections"] = [
@@ -91,9 +109,18 @@ function buildAttendanceInspection(
       content: (
         <KVPairs
           items={[
-            { label: "Date", value: new Date(date + "T00:00:00").toLocaleDateString() },
+            {
+              label: "Date",
+              value: new Date(date + "T00:00:00").toLocaleDateString(),
+            },
             { label: "Status", value: status?.toUpperCase() ?? "UNMARKED" },
-            { label: "Day of week", value: new Date(date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long" }) },
+            {
+              label: "Day of week",
+              value: new Date(date + "T00:00:00").toLocaleDateString(
+                undefined,
+                { weekday: "long" },
+              ),
+            },
           ]}
         />
       ),
@@ -110,7 +137,9 @@ function buildAttendanceInspection(
           {nextClasses.map((c, i) => (
             <div key={i} className="flex items-center gap-2">
               <span className="font-medium">P{c.periodNo}</span>
-              <span className="text-text-muted">{c.start}–{c.end}</span>
+              <span className="text-text-muted">
+                {c.start}–{c.end}
+              </span>
               <span className="text-text-muted">{c.faculty}</span>
               <span className="text-text-muted">{c.hall}</span>
               {c.subject ? (
@@ -142,9 +171,15 @@ function buildAttendanceInspection(
 
   return {
     kind: "attendance",
-    title: new Date(date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }),
+    title: new Date(date + "T00:00:00").toLocaleDateString(undefined, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    }),
     subtitle: date,
-    status: <StatusBadge text={status?.toUpperCase() ?? "UNMARKED"} tone={tone} />,
+    status: (
+      <StatusBadge text={status?.toUpperCase() ?? "UNMARKED"} tone={tone} />
+    ),
     sections,
     detailHref: "/student/attendance",
     detailLabel: "All attendance",
@@ -156,7 +191,13 @@ function buildAttendanceInspection(
 interface OverviewPayload {
   period: string;
   range: { from: string; to: string };
-  summary: { present: number; absent: number; unmarked: number; total: number; pct: number };
+  summary: {
+    present: number;
+    absent: number;
+    unmarked: number;
+    total: number;
+    pct: number;
+  };
   prev: { present: number; absent: number; total: number; pct: number };
   delta: number;
   leave: { requests: number; active: number };
@@ -198,16 +239,23 @@ export function StudentAttendancePage() {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
     const isPast = key === "last-week" || key === "last-month";
-    const d = isPast ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : new Date();
+    const d = isPast
+      ? new Date(now.getFullYear(), now.getMonth() - 1, 1)
+      : new Date();
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
   }, []);
   const [month, setMonth] = useState(() => monthFor("this-month"));
-  const [selectedDay, setSelectedDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [selectedDay, setSelectedDay] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
   // Config-driven eligibility threshold (never hardcode 75%).
   const [targetPct, setTargetPct] = useState<number | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/student/attendance/threshold", { headers: getAuthHeaders(), cache: "no-store" })
+    fetch("/api/student/attendance/threshold", {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    })
       .then((r) => r.json())
       .then((b) => {
         const value = b?.data?.verdict?.eligibleMinPct ?? b?.data?.targetPct;
@@ -216,7 +264,9 @@ export function StudentAttendancePage() {
         }
       })
       .catch(() => {});
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
   // Keep the focused day inside the active month whenever the month changes
   // (tab switch or chevron nav) so the calendar lands on that month.
@@ -252,10 +302,13 @@ export function StudentAttendancePage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/student/attendance/overview?period=${period}&month=${month}`, {
-        headers: getAuthHeaders(),
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `/api/student/attendance/overview?period=${period}&month=${month}`,
+        {
+          headers: getAuthHeaders(),
+          cache: "no-store",
+        },
+      );
       const body = await res.json().catch(() => null);
       if (!res.ok || body?.data == null) {
         throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
@@ -268,21 +321,33 @@ export function StudentAttendancePage() {
     }
   }, [period, month]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   // ── Derived ─────────────────────────────────────────────────────────────
 
   const s = data?.summary;
   const dailySeries = useMemo(
-    () => (data?.daily ?? []).map((d) => (d.status ? (d.status.toUpperCase() === "ABSENT" || d.status === "ABSENT" ? 1 : 0) : 0.5)),
-    [data]
+    () =>
+      (data?.daily ?? []).map((d) =>
+        d.status
+          ? d.status.toUpperCase() === "ABSENT" || d.status === "ABSENT"
+            ? 1
+            : 0
+          : 0.5,
+      ),
+    [data],
   );
   const dailyCounts = useMemo(
-    () => (data?.daily ?? []).map((d) => {
-      if (d.status === null) return 0;
-      return d.status.toUpperCase() === "PRESENT" || d.status === "IN" ? 1 : -1;
-    }),
-    [data]
+    () =>
+      (data?.daily ?? []).map((d) => {
+        if (d.status === null) return 0;
+        return d.status.toUpperCase() === "PRESENT" || d.status === "IN"
+          ? 1
+          : -1;
+      }),
+    [data],
   );
 
   const handleExport = () => {
@@ -296,13 +361,17 @@ export function StudentAttendancePage() {
         { key: "date", header: "Date" },
         { key: "status", header: "Status" },
       ],
-      `attendance_${period}.csv`
+      `attendance_${period}.csv`,
     );
   };
 
   const handleDispute = async () => {
     if (!disputeDate || !disputeReason) {
-      addToast({ variant: "warning", title: "Missing fields", message: "Select a date and enter a reason." });
+      addToast({
+        variant: "warning",
+        title: "Missing fields",
+        message: "Select a date and enter a reason.",
+      });
       return;
     }
     setSubmittingDispute(true);
@@ -314,15 +383,27 @@ export function StudentAttendancePage() {
       });
       const body = await res.json().catch(() => null);
       if (res.ok) {
-        addToast({ variant: "success", title: "Dispute filed", message: "Your dispute has been sent to the faculty inbox." });
+        addToast({
+          variant: "success",
+          title: "Dispute filed",
+          message: "Your dispute has been sent to the faculty inbox.",
+        });
         setShowDispute(false);
         setDisputeDate("");
         setDisputeReason("");
       } else {
-        addToast({ variant: "error", title: "Dispute failed", message: body?.error?.message ?? "Could not file dispute." });
+        addToast({
+          variant: "error",
+          title: "Dispute failed",
+          message: body?.error?.message ?? "Could not file dispute.",
+        });
       }
     } catch {
-      addToast({ variant: "error", title: "Dispute failed", message: "Network error — please try again." });
+      addToast({
+        variant: "error",
+        title: "Dispute failed",
+        message: "Network error — please try again.",
+      });
     } finally {
       setSubmittingDispute(false);
     }
@@ -330,7 +411,11 @@ export function StudentAttendancePage() {
 
   const handleLeave = async () => {
     if (!leaveFrom || !leaveTo || leaveReason.length < 5) {
-      addToast({ variant: "warning", title: "Missing fields", message: "Set dates and enter a reason (min 5 chars)." });
+      addToast({
+        variant: "warning",
+        title: "Missing fields",
+        message: "Set dates and enter a reason (min 5 chars).",
+      });
       return;
     }
     setSubmittingLeave(true);
@@ -338,11 +423,20 @@ export function StudentAttendancePage() {
       const res = await fetch("/api/student/leave", {
         method: "POST",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify({ fromTs: leaveFrom, toTs: leaveTo, reason: leaveReason, reasonType: leaveType }),
+        body: JSON.stringify({
+          fromTs: leaveFrom,
+          toTs: leaveTo,
+          reason: leaveReason,
+          reasonType: leaveType,
+        }),
       });
       const body = await res.json().catch(() => null);
       if (res.ok) {
-        addToast({ variant: "success", title: "Leave submitted", message: "Sent to your warden for approval." });
+        addToast({
+          variant: "success",
+          title: "Leave submitted",
+          message: "Sent to your warden for approval.",
+        });
         setShowLeave(false);
         setLeaveFrom("");
         setLeaveTo("");
@@ -350,10 +444,18 @@ export function StudentAttendancePage() {
         setLeaveType("PERSONAL");
         void load(); // refresh leave counts
       } else {
-        addToast({ variant: "error", title: "Leave failed", message: body?.error?.message ?? "Could not submit leave request." });
+        addToast({
+          variant: "error",
+          title: "Leave failed",
+          message: body?.error?.message ?? "Could not submit leave request.",
+        });
       }
     } catch {
-      addToast({ variant: "error", title: "Leave failed", message: "Network error — please try again." });
+      addToast({
+        variant: "error",
+        title: "Leave failed",
+        message: "Network error — please try again.",
+      });
     } finally {
       setSubmittingLeave(false);
     }
@@ -376,8 +478,12 @@ export function StudentAttendancePage() {
           <div className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-action-primary shrink-0" />
             <div>
-              <h1 className="text-lg font-bold text-text-primary">My Attendance</h1>
-              <p className="text-xs text-text-muted">See · Edit · Dispute · Compare · Export · Remind</p>
+              <h1 className="text-lg font-bold text-text-primary">
+                My Attendance
+              </h1>
+              <p className="text-xs text-text-muted">
+                See · Edit · Dispute · Compare · Export · Remind
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -417,7 +523,7 @@ export function StudentAttendancePage() {
                   "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                   period === key
                     ? "bg-action-primary text-white"
-                    : "bg-bg-elevated text-text-secondary border border-border hover:bg-bg-surface"
+                    : "bg-bg-elevated text-text-secondary border border-border hover:bg-bg-surface",
                 )}
               >
                 {opt?.label ?? key}
@@ -430,7 +536,9 @@ export function StudentAttendancePage() {
         {loading && !data && (
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
-              {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-20 rounded-xl" />
+              ))}
             </div>
             <Skeleton className="h-40 rounded-xl" />
           </div>
@@ -473,21 +581,36 @@ export function StudentAttendancePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* This period */}
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
-                <p className="text-xs text-text-muted uppercase tracking-wide">Attendance</p>
+                <p className="text-xs text-text-muted uppercase tracking-wide">
+                  Attendance
+                </p>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-3xl font-bold text-text-primary tabular-nums">{s.pct}%</span>
-                  {data.prev.total > 0 && <DeltaBadge value={s.pct} reference={data.prev.pct} label="vs prev" />}
+                  <span className="text-3xl font-bold text-text-primary tabular-nums">
+                    {s.pct}%
+                  </span>
+                  {data.prev.total > 0 && (
+                    <DeltaBadge
+                      value={s.pct}
+                      reference={data.prev.pct}
+                      label="vs prev"
+                    />
+                  )}
                 </div>
                 <p className="text-xs text-text-muted mt-1">
-                  {s.present} present · {s.absent} absent · {s.unmarked} unmarked
+                  {s.present} present · {s.absent} absent · {s.unmarked}{" "}
+                  unmarked
                 </p>
               </div>
 
               {/* Previous period */}
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
-                <p className="text-xs text-text-muted uppercase tracking-wide">Last period</p>
+                <p className="text-xs text-text-muted uppercase tracking-wide">
+                  Last period
+                </p>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-3xl font-bold text-text-secondary tabular-nums">{data.prev.pct}%</span>
+                  <span className="text-3xl font-bold text-text-secondary tabular-nums">
+                    {data.prev.pct}%
+                  </span>
                   {data.delta > 0 && (
                     <span className="inline-flex items-center text-xs text-action-success">
                       <TrendingUp className="h-3.5 w-3.5" /> +{data.delta}
@@ -506,18 +629,26 @@ export function StudentAttendancePage() {
 
               {/* 30-day sparkline */}
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
-                <p className="text-xs text-text-muted uppercase tracking-wide">Last 30 days</p>
+                <p className="text-xs text-text-muted uppercase tracking-wide">
+                  Last 30 days
+                </p>
                 <div className="mt-2">
                   <MiniSparkline data={dailyCounts} width={160} height={40} />
                 </div>
-                <p className="text-[10px] text-text-muted mt-1">Green = present · Red = absent</p>
+                <p className="text-[10px] text-text-muted mt-1">
+                  Green = present · Red = absent
+                </p>
               </div>
             </div>
 
             {/* Config-driven threshold cushion meter (real present/total) */}
             {targetPct != null && (
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
-                <AttendanceThresholdMeter attended={s.present} total={s.total} targetPct={targetPct} />
+                <AttendanceThresholdMeter
+                  attended={s.present}
+                  total={s.total}
+                  targetPct={targetPct}
+                />
               </div>
             )}
 
@@ -528,11 +659,15 @@ export function StudentAttendancePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Active leave */}
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
-                <p className="text-xs text-text-muted uppercase tracking-wide">Leave requests</p>
+                <p className="text-xs text-text-muted uppercase tracking-wide">
+                  Leave requests
+                </p>
                 <div className="mt-1">
                   <span
                     className={`text-3xl font-bold tabular-nums ${
-                      (data.leave?.active ?? 0) > 0 ? "text-action-warning" : "text-text-primary"
+                      (data.leave?.active ?? 0) > 0
+                        ? "text-action-warning"
+                        : "text-text-primary"
                     }`}
                   >
                     {data.leave?.active ?? 0}
@@ -541,13 +676,16 @@ export function StudentAttendancePage() {
                 </div>
                 <p className="text-xs text-text-muted mt-1">
                   {data.leave?.requests ?? 0} total this period
-                  {(data.leave?.active ?? 0) > 0 && " · awaiting warden/parent approval"}
+                  {(data.leave?.active ?? 0) > 0 &&
+                    " · awaiting warden/parent approval"}
                 </p>
               </div>
 
               {/* Condonation status */}
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
-                <p className="text-xs text-text-muted uppercase tracking-wide">Condonation</p>
+                <p className="text-xs text-text-muted uppercase tracking-wide">
+                  Condonation
+                </p>
                 {data.condonation ? (
                   <div className="mt-1">
                     <span
@@ -562,21 +700,28 @@ export function StudentAttendancePage() {
                       {data.condonation.status.replace(/_/g, " ")}
                     </span>
                     <p className="text-xs text-text-muted mt-1">
-                      {data.condonation.grounds.toLowerCase()} · {data.condonation.submittedPct}%
+                      {data.condonation.grounds.toLowerCase()} ·{" "}
+                      {data.condonation.submittedPct}%
                     </p>
                   </div>
                 ) : (
-                  <p className="text-xs text-text-muted mt-2">No condonation filed</p>
+                  <p className="text-xs text-text-muted mt-2">
+                    No condonation filed
+                  </p>
                 )}
               </div>
 
               {/* Open disputes */}
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
-                <p className="text-xs text-text-muted uppercase tracking-wide">Open disputes</p>
+                <p className="text-xs text-text-muted uppercase tracking-wide">
+                  Open disputes
+                </p>
                 <div className="mt-1">
                   <span
                     className={`text-3xl font-bold tabular-nums ${
-                      (data.openDisputes ?? 0) > 0 ? "text-action-warning" : "text-text-primary"
+                      (data.openDisputes ?? 0) > 0
+                        ? "text-action-warning"
+                        : "text-text-primary"
                     }`}
                   >
                     {data.openDisputes ?? 0}
@@ -594,9 +739,16 @@ export function StudentAttendancePage() {
             <div className="rounded-xl border border-border bg-bg-elevated p-4">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-medium text-text-muted">
-                  Daily status — {new Date(month + "-01T00:00:00").toLocaleString("en", { month: "long", year: "numeric" })}
+                  Daily status —{" "}
+                  {new Date(month + "-01T00:00:00").toLocaleString("en", {
+                    month: "long",
+                    year: "numeric",
+                  })}
                 </p>
-                <p className="text-[10px] text-text-muted">Click a day to inspect · use ←/→ or the tabs to change the month</p>
+                <p className="text-[10px] text-text-muted">
+                  Click a day to inspect · use ←/→ or the tabs to change the
+                  month
+                </p>
               </div>
               <StatusCalendar
                 month={month}
@@ -607,13 +759,25 @@ export function StudentAttendancePage() {
                   const rec = data?.daily.find((d) => d.date === iso);
                   const status = rec?.status?.toUpperCase();
                   if (status === "PRESENT" || status === "IN")
-                    return { status: "present", title: `Marked present on ${iso}` };
+                    return {
+                      status: "present",
+                      title: `Marked present on ${iso}`,
+                    };
                   if (status === "ABSENT" || status === "OUT")
-                    return { status: "absent", title: `Marked absent on ${iso}` };
+                    return {
+                      status: "absent",
+                      title: `Marked absent on ${iso}`,
+                    };
                   if (rec && rec.status !== null)
-                    return { status: "unmarked", title: `Recorded (${rec.status}) on ${iso}` };
+                    return {
+                      status: "unmarked",
+                      title: `Recorded (${rec.status}) on ${iso}`,
+                    };
                   if (!rec) return { status: "none" };
-                  return { status: "unmarked", title: `No attendance recorded for ${iso}` };
+                  return {
+                    status: "unmarked",
+                    title: `No attendance recorded for ${iso}`,
+                  };
                 }}
               />
             </div>
@@ -627,7 +791,8 @@ export function StudentAttendancePage() {
                 {nextClass && (
                   <p className="text-xs text-action-success flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5" />
-                    Next: {nextClass.start}–{nextClass.end} · {nextClass.faculty}
+                    Next: {nextClass.start}–{nextClass.end} ·{" "}
+                    {nextClass.faculty}
                   </p>
                 )}
               </div>
@@ -638,8 +803,12 @@ export function StudentAttendancePage() {
                     const CardBody = (
                       <>
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-text-primary">P{c.periodNo}</span>
-                          <span className="text-text-muted tabular-nums">{c.start}–{c.end}</span>
+                          <span className="font-semibold text-text-primary">
+                            P{c.periodNo}
+                          </span>
+                          <span className="text-text-muted tabular-nums">
+                            {c.start}–{c.end}
+                          </span>
                         </div>
                         <p className="text-text-secondary mt-1 flex items-center gap-1">
                           <User className="h-4 w-4" /> {c.faculty}
@@ -655,7 +824,10 @@ export function StudentAttendancePage() {
                       </>
                     );
                     return (
-                      <div key={c.periodNo} className="min-w-[140px] flex-shrink-0">
+                      <div
+                        key={c.periodNo}
+                        className="min-w-[140px] flex-shrink-0"
+                      >
                         {hasSubject ? (
                           <Link
                             href={`/student/subject/${encodeURIComponent(c.subject!)}`}
@@ -663,7 +835,7 @@ export function StudentAttendancePage() {
                               "block rounded-lg border px-3 py-2 text-xs transition-colors hover:border-action-primary/50",
                               c.start === nowStr
                                 ? "border-action-primary bg-action-primary/10"
-                                : "border-border bg-bg-base"
+                                : "border-border bg-bg-base",
                             )}
                           >
                             {CardBody}
@@ -674,7 +846,7 @@ export function StudentAttendancePage() {
                               "rounded-lg border px-3 py-2 text-xs",
                               c.start === nowStr
                                 ? "border-action-primary bg-action-primary/10"
-                                : "border-border bg-bg-base"
+                                : "border-border bg-bg-base",
                             )}
                           >
                             {CardBody}
@@ -685,14 +857,21 @@ export function StudentAttendancePage() {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-text-muted">No classes scheduled today.</p>
+                <p className="text-xs text-text-muted">
+                  No classes scheduled today.
+                </p>
               )}
               {(data.flexibleToday?.length ?? 0) > 0 && (
                 <div className="mt-3 pt-3 border-t border-border">
-                  <p className="text-[10px] uppercase tracking-wide text-action-warning mb-1.5">Flexible overrides</p>
+                  <p className="text-[10px] uppercase tracking-wide text-action-warning mb-1.5">
+                    Flexible overrides
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {(data.flexibleToday ?? []).map((f, i) => (
-                      <span key={i} className="inline-flex items-center gap-1 rounded-full bg-action-warning/10 border border-action-warning/30 px-2 py-0.5 text-xs text-action-warning">
+                      <span
+                        key={i}
+                        className="inline-flex items-center gap-1 rounded-full bg-action-warning/10 border border-action-warning/30 px-2 py-0.5 text-xs text-action-warning"
+                      >
                         {f.type} · {f.start}–{f.end} · {f.hall}
                       </span>
                     ))}
@@ -715,7 +894,9 @@ export function StudentAttendancePage() {
               {showDispute && (
                 <div className="mt-3 space-y-2">
                   <div>
-                    <label className="text-xs text-text-muted block mb-1">Date</label>
+                    <label className="text-xs text-text-muted block mb-1">
+                      Date
+                    </label>
                     <input
                       type="date"
                       value={disputeDate}
@@ -724,10 +905,14 @@ export function StudentAttendancePage() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-text-muted block mb-1">Reason (required)</label>
+                    <label className="text-xs text-text-muted block mb-1">
+                      Reason (required)
+                    </label>
                     <textarea
                       value={disputeReason}
-                      onChange={(e) => setDisputeReason(e.target.value.slice(0, 280))}
+                      onChange={(e) =>
+                        setDisputeReason(e.target.value.slice(0, 280))
+                      }
                       placeholder="e.g. I was in Physics 10–11 on Tuesday but marked absent"
                       rows={2}
                       className="surface-card w-full bg-bg-base px-3 py-2 text-xs text-text-primary focus:outline-none resize-none"
@@ -739,7 +924,9 @@ export function StudentAttendancePage() {
                     disabled={submittingDispute}
                     className="w-full rounded-lg bg-action-primary px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                   >
-                    {submittingDispute ? "Filing…" : "File dispute → Faculty inbox"}
+                    {submittingDispute
+                      ? "Filing…"
+                      : "File dispute → Faculty inbox"}
                   </button>
                 </div>
               )}
@@ -753,14 +940,18 @@ export function StudentAttendancePage() {
                 className="flex items-center gap-2 text-sm font-medium text-text-primary hover:text-action-primary"
               >
                 <AlertTriangle className="h-4 w-4 text-action-warning" />
-                {showLeave ? "Hide" : "Apply for leave (sick / home / personal)"}
+                {showLeave
+                  ? "Hide"
+                  : "Apply for leave (sick / home / personal)"}
               </button>
 
               {showLeave && (
                 <div className="mt-3 space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">From</label>
+                      <label className="text-xs text-text-muted block mb-1">
+                        From
+                      </label>
                       <input
                         type="datetime-local"
                         value={leaveFrom}
@@ -769,7 +960,9 @@ export function StudentAttendancePage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-text-muted block mb-1">To</label>
+                      <label className="text-xs text-text-muted block mb-1">
+                        To
+                      </label>
                       <input
                         type="datetime-local"
                         value={leaveTo}
@@ -779,9 +972,17 @@ export function StudentAttendancePage() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs text-text-muted block mb-1">Leave type</label>
+                    <label className="text-xs text-text-muted block mb-1">
+                      Leave type
+                    </label>
                     <div className="flex flex-wrap gap-1.5">
-                      {["MEDICAL", "HOME", "PERSONAL", "INSTITUTIONAL", "EMERGENCY"].map((t) => (
+                      {[
+                        "MEDICAL",
+                        "HOME",
+                        "PERSONAL",
+                        "INSTITUTIONAL",
+                        "EMERGENCY",
+                      ].map((t) => (
                         <button
                           key={t}
                           type="button"
@@ -790,7 +991,7 @@ export function StudentAttendancePage() {
                             "rounded-full px-2.5 py-1 text-xs font-medium border transition",
                             leaveType === t
                               ? "bg-action-primary text-white border-action-primary"
-                              : "bg-bg-elevated text-text-muted border-border hover:border-action-primary"
+                              : "bg-bg-elevated text-text-muted border-border hover:border-action-primary",
                           )}
                         >
                           {t}
@@ -799,10 +1000,14 @@ export function StudentAttendancePage() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs text-text-muted block mb-1">Reason (min 5 chars)</label>
+                    <label className="text-xs text-text-muted block mb-1">
+                      Reason (min 5 chars)
+                    </label>
                     <textarea
                       value={leaveReason}
-                      onChange={(e) => setLeaveReason(e.target.value.slice(0, 500))}
+                      onChange={(e) =>
+                        setLeaveReason(e.target.value.slice(0, 500))
+                      }
                       placeholder="e.g. Hospital admission — doctor's certificate attached"
                       rows={2}
                       className="surface-card w-full bg-bg-base px-3 py-2 text-xs text-text-primary focus:outline-none resize-none"
@@ -814,13 +1019,14 @@ export function StudentAttendancePage() {
                     disabled={submittingLeave}
                     className="w-full rounded-lg bg-action-warning/90 px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                   >
-                    {submittingLeave ? "Submitting…" : "Submit leave request → Warden"}
+                    {submittingLeave
+                      ? "Submitting…"
+                      : "Submit leave request → Warden"}
                   </button>
                 </div>
               )}
-            {/* Evidence log — immutable RFID records with reader + verification */}
-            <StudentAttendanceLogs />
-
+              {/* Evidence log — immutable RFID records with reader + verification */}
+              <StudentAttendanceLogs />
             </div>
           </>
         )}

@@ -21,12 +21,16 @@ export function StudentScholarshipsPage() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/student/scholarships", { credentials: "include" });
+        const res = await fetch("/api/student/scholarships", {
+          credentials: "include",
+        });
         const json = await res.json();
         if (json.success && json.data) setData(json.data.scholarships ?? []);
         else setError(json.error?.message ?? "Failed to load scholarships");
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load scholarships");
+        setError(
+          e instanceof Error ? e.message : "Failed to load scholarships",
+        );
       }
     })();
   }, []);
@@ -58,10 +62,16 @@ export function StudentScholarshipsPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-bold text-text-primary">Scholarships</h1>
-        <p className="text-sm text-text-muted">Your scholarship awards and applications.</p>
+        <p className="text-sm text-text-muted">
+          Your scholarship awards and applications.
+        </p>
       </div>
 
-      {error && <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">{error}</div>}
+      {error && (
+        <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">
+          {error}
+        </div>
+      )}
       {data === null && !error && (
         <div className="flex items-center gap-2 text-sm text-text-muted">
           <Loader2 className="w-4 h-4 animate-spin" /> Loading scholarships…
@@ -110,19 +120,23 @@ export function StudentScholarshipsPage() {
                   <div className="flex items-center gap-2 min-w-0">
                     <Award className="w-4 h-4 text-action-info shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-text-primary truncate">{s.scheme}</p>
+                      <p className="text-sm font-semibold text-text-primary truncate">
+                        {s.scheme}
+                      </p>
                       <p className="text-xs text-text-muted">
                         {s.academicYear ? `AY ${s.academicYear}` : "—"}
                       </p>
                     </div>
                   </div>
-                  <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
-                    s.status === "AWARDED" || s.status === "APPROVED"
-                      ? "bg-emerald-500/15 text-action-success"
-                      : s.status === "PENDING"
-                        ? "bg-amber-500/15 text-action-warning"
-                        : "bg-bg-elevated text-text-muted"
-                  }`}>
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
+                      s.status === "AWARDED" || s.status === "APPROVED"
+                        ? "bg-emerald-500/15 text-action-success"
+                        : s.status === "PENDING"
+                          ? "bg-amber-500/15 text-action-warning"
+                          : "bg-bg-elevated text-text-muted"
+                    }`}
+                  >
                     {s.status}
                   </span>
                 </div>
@@ -131,7 +145,9 @@ export function StudentScholarshipsPage() {
                     ₹{s.amount.toLocaleString("en-IN")}
                   </p>
                 )}
-                {s.notes && <p className="text-xs text-text-muted mt-1">{s.notes}</p>}
+                {s.notes && (
+                  <p className="text-xs text-text-muted mt-1">{s.notes}</p>
+                )}
               </div>
             ))}
           </div>

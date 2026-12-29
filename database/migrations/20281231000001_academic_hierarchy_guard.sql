@@ -114,7 +114,8 @@ RETURNS TABLE (
   can_delete   BOOLEAN,
   impact_count INTEGER,
   impacts      JSONB,
-  snapshot_id  UUID
+  snapshot_id  UUID,
+  message      TEXT
 )
 LANGUAGE plpgsql
 AS $function$
@@ -218,6 +219,9 @@ BEGIN
   impact_count := COALESCE(jsonb_array_length(v_impacts), 0);
   impacts := v_impacts;
   snapshot_id := v_snapshot_id;
+  message := p_entity_type || ' ' || p_entity_id || ' is safe to delete. '
+           || COALESCE(jsonb_array_length(v_impacts), 0)
+           || ' dependent record(s) will be deactivated.';
 
   RETURN NEXT;
 END;
@@ -260,7 +264,7 @@ BEGIN
     impacts := '[]'::jsonb;
     snapshot_id := NULL;
     message := 'Cannot delete program: ' || p_code || ' has student academic history records.';
-    RETURN;
+    RETURN NEXT;
   END IF;
 
   -- Run generic delete guard
@@ -276,7 +280,7 @@ BEGIN
   impacts := v_impacts;
   snapshot_id := v_snapshot_id;
   message := 'Program deleted successfully. ' || v_impact_count || ' dependent records deactivated.';
-  RETURN;
+  RETURN NEXT;
 END;
 $function$;
 
@@ -328,7 +332,7 @@ BEGIN
   impacts := v_impacts;
   snapshot_id := v_snapshot_id;
   message := 'Branch deleted successfully. ' || v_impact_count || ' dependent records deactivated.';
-  RETURN;
+  RETURN NEXT;
 END;
 $function$;
 
@@ -368,7 +372,7 @@ BEGIN
   impacts := v_impacts;
   snapshot_id := v_snapshot_id;
   message := 'Regulation deleted successfully. ' || v_impact_count || ' dependent records deactivated.';
-  RETURN;
+  RETURN NEXT;
 END;
 $function$;
 
@@ -410,7 +414,7 @@ BEGIN
   impacts := v_impacts;
   snapshot_id := v_snapshot_id;
   message := 'Entry mode deleted successfully. ' || v_impact_count || ' dependent records deactivated.';
-  RETURN;
+  RETURN NEXT;
 END;
 $function$;
 
@@ -450,7 +454,7 @@ BEGIN
   impacts := v_impacts;
   snapshot_id := v_snapshot_id;
   message := 'Academic year deleted successfully. ' || v_impact_count || ' dependent records deactivated.';
-  RETURN;
+  RETURN NEXT;
 END;
 $function$;
 
@@ -488,7 +492,7 @@ BEGIN
   impacts := v_impacts;
   snapshot_id := v_snapshot_id;
   message := 'Course deleted successfully. ' || v_impact_count || ' dependent records deactivated.';
-  RETURN;
+  RETURN NEXT;
 END;
 $function$;
 

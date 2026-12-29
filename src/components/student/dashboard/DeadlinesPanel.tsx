@@ -12,12 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  DashSurface,
-  EmptyLine,
-  Pill,
-  type Tone,
-} from "./DashboardSurface";
+import { DashSurface, EmptyLine, Pill, type Tone } from "./DashboardSurface";
 import { dayLabel, fmtDate, humanize } from "./format";
 import type { InsightsData } from "./types";
 
@@ -34,7 +29,8 @@ const KIND_ICON: Record<string, LucideIcon> = {
 };
 
 function isOverdue(status: string, daysLeft: number | null): boolean {
-  if (status === "Submitted" || status === "Graded" || status === "Paid") return false;
+  if (status === "Submitted" || status === "Graded" || status === "Paid")
+    return false;
   return daysLeft != null && daysLeft < 0;
 }
 
@@ -87,7 +83,8 @@ export function DeadlinesPanel({ insights }: DeadlinesPanelProps) {
         <ul className="space-y-2">
           {deadlines.slice(0, 8).map((item) => {
             const Icon = KIND_ICON[item.kind] ?? CalendarClock;
-            const done = item.status === "Submitted" || item.status === "Graded";
+            const done =
+              item.status === "Submitted" || item.status === "Graded";
             const overdue = isOverdue(item.status, item.daysLeft);
             const tone = done ? "ok" : toneForItem(item.priority, overdue);
             return (

@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Ticket, ArrowRight } from "lucide-react";
-import { OperatorCard, operatorButtonClass } from "@/components/operator/shared/OperatorUI";
+import {
+  OperatorCard,
+  operatorButtonClass,
+} from "@/components/operator/shared/OperatorUI";
 import { PassStatusBadge } from "@/components/student/PassStatusBadge";
 import { getAuthHeaders } from "@/lib/utils";
 
@@ -35,9 +38,12 @@ export function StudentPassStatus() {
     let cancelled = false;
     async function load() {
       try {
-        const res = await fetch("/api/me/passes", { headers: getAuthHeaders() });
+        const res = await fetch("/api/me/passes", {
+          headers: getAuthHeaders(),
+        });
         const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load passes");
+        if (!res.ok || !data.ok)
+          throw new Error(data.error || "Failed to load passes");
         setPasses(data.data?.passes ?? []);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load passes");
@@ -46,15 +52,19 @@ export function StudentPassStatus() {
       }
     }
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (loading) return null;
 
   const now = new Date();
   const active = passes.filter(
-    (p) => p.status === "APPROVED" && !p.used_at &&
-      (!p.to_date || new Date(p.to_date) >= now)
+    (p) =>
+      p.status === "APPROVED" &&
+      !p.used_at &&
+      (!p.to_date || new Date(p.to_date) >= now),
   );
   const pending = passes.find((p) => p.status === "PENDING");
 
@@ -76,7 +86,8 @@ export function StudentPassStatus() {
           </div>
         </div>
         <p className="text-xs text-text-muted">
-          Request a pass from your hostel administrator to begin using gate access.
+          Request a pass from your hostel administrator to begin using gate
+          access.
         </p>
       </OperatorCard>
     );
@@ -86,13 +97,18 @@ export function StudentPassStatus() {
   const primary = active[0] ?? pending ?? passes[passes.length - 1];
 
   return (
-    <OperatorCard title="Pass Status" description="Your current gate pass ticket.">
+    <OperatorCard
+      title="Pass Status"
+      description="Your current gate pass ticket."
+    >
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <span className="font-semibold text-text-primary">
             {primary.ticket_number ?? primary.id}
           </span>
-          <span className="text-xs text-text-muted">{primary.workflow_type ?? "Gate pass"}</span>
+          <span className="text-xs text-text-muted">
+            {primary.workflow_type ?? "Gate pass"}
+          </span>
         </div>
         <div className="flex flex-col items-end gap-1">
           <PassStatusBadge

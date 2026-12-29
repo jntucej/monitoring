@@ -22,7 +22,11 @@ export interface WhatIfAttendanceSimulatorProps {
 
 type Band = "SAFE" | "CONDONATION" | "DETAINED" | "NO_DATA";
 
-function bandFor(pct: number | null, eligible: number | null, condonation: number | null): Band {
+function bandFor(
+  pct: number | null,
+  eligible: number | null,
+  condonation: number | null,
+): Band {
   if (pct == null || eligible == null || condonation == null) return "NO_DATA";
   if (pct >= eligible) return "SAFE";
   if (pct >= condonation) return "CONDONATION";
@@ -36,16 +40,19 @@ const BAND_UI: Record<Band, { label: string; color: string }> = {
   NO_DATA: { label: "No policy configured", color: "default" },
 };
 
-export function WhatIfAttendanceSimulator({ state }: WhatIfAttendanceSimulatorProps) {
+export function WhatIfAttendanceSimulator({
+  state,
+}: WhatIfAttendanceSimulatorProps) {
   const { catalog } = useCatalog();
   const [missed, setMissed] = useState(0);
 
   const eligible = catalog?.examEligibility.eligibleMinPct ?? null;
   const condonation = catalog?.examEligibility.condonationMinPct ?? null;
 
-  const upcoming = state.academic.totalClasses > 0
-    ? Math.max(0, 40 - state.academic.totalClasses) // remaining periods this term, capped
-    : 15;
+  const upcoming =
+    state.academic.totalClasses > 0
+      ? Math.max(0, 40 - state.academic.totalClasses) // remaining periods this term, capped
+      : 15;
 
   const simulatedPct = useMemo(() => {
     const total = state.academic.totalClasses + missed;
@@ -53,7 +60,11 @@ export function WhatIfAttendanceSimulator({ state }: WhatIfAttendanceSimulatorPr
     return Math.round((state.academic.attendedClasses / total) * 1000) / 10;
   }, [state.academic.attendedClasses, state.academic.totalClasses, missed]);
 
-  const currentBand = bandFor(state.academic.aggregatePct, eligible, condonation);
+  const currentBand = bandFor(
+    state.academic.aggregatePct,
+    eligible,
+    condonation,
+  );
   const simBand = bandFor(simulatedPct, eligible, condonation);
 
   return (
@@ -61,7 +72,8 @@ export function WhatIfAttendanceSimulator({ state }: WhatIfAttendanceSimulatorPr
       <div className="flex items-center justify-between">
         <span className="text-sm text-text-secondary">
           Simulate missing{" "}
-          <span className="font-semibold text-text-primary">{missed}</span> upcoming class{missed === 1 ? "" : "es"}
+          <span className="font-semibold text-text-primary">{missed}</span>{" "}
+          upcoming class{missed === 1 ? "" : "es"}
         </span>
         <span
           className={
@@ -76,7 +88,9 @@ export function WhatIfAttendanceSimulator({ state }: WhatIfAttendanceSimulatorPr
           }
         >
           {BAND_UI[simBand].label}
-          {simulatedPct != null && <span className="ml-1">{simulatedPct}%</span>}
+          {simulatedPct != null && (
+            <span className="ml-1">{simulatedPct}%</span>
+          )}
         </span>
       </div>
 
@@ -97,10 +111,12 @@ export function WhatIfAttendanceSimulator({ state }: WhatIfAttendanceSimulatorPr
       </div>
 
       <div className="text-xs text-text-secondary">
-        Thresholds: Safe ≥ {eligible ?? "—"}% · Condonation ≥ {condonation ?? "—"}% (from live policy, not hardcoded)
+        Thresholds: Safe ≥ {eligible ?? "—"}% · Condonation ≥{" "}
+        {condonation ?? "—"}% (from live policy, not hardcoded)
         {currentBand !== simBand && currentBand !== "NO_DATA" && (
           <span className="ml-1 text-action-warning">
-            — drops from {BAND_UI[currentBand].label} to {BAND_UI[simBand].label}
+            — drops from {BAND_UI[currentBand].label} to{" "}
+            {BAND_UI[simBand].label}
           </span>
         )}
       </div>

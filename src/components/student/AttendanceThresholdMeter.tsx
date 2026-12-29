@@ -17,7 +17,7 @@ export function AttendanceThresholdMeter({
 }: AttendanceThresholdMeterProps) {
   const cushion = useMemo(
     () => computeAttendanceCushion(attended, total, targetPct),
-    [attended, total, targetPct]
+    [attended, total, targetPct],
   );
 
   const pct = cushion.pct;
@@ -65,12 +65,19 @@ export function AttendanceThresholdMeter({
           {isSafe ? (
             <p className="text-xs font-semibold text-action-success flex items-center gap-1 justify-end">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span className="tabular-nums font-mono">{cushion.safeSkips}</span> safe skips available
+              <span className="tabular-nums font-mono">
+                {cushion.safeSkips}
+              </span>{" "}
+              safe skips available
             </p>
           ) : (
             <p className="text-xs font-semibold text-action-danger flex items-center gap-1 justify-end">
               <Flame className="w-3.5 h-3.5" />
-              Must attend next <span className="tabular-nums font-mono">{cushion.classesNeeded}</span> classes
+              Must attend next{" "}
+              <span className="tabular-nums font-mono">
+                {cushion.classesNeeded}
+              </span>{" "}
+              classes
             </p>
           )}
         </div>

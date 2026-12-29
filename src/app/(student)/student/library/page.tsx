@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * /student/library — issued books, due dates, and fines.
- * Restored (was removed 2026-12). Consumes GET /api/student/library.
+ * /student/library — library items, overdue books, and renewals.
+ * Restored (was removed 2026-12). Consumes GET/POST /api/student/library.
  */
 import { StudentLibraryPage } from "@/components/student/StudentLibraryPage";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -14,10 +14,10 @@ export default function LibraryPage() {
       <h1 className="text-xl font-bold text-text-primary">Library</h1>
       <ContextSituationBar
         roleLabel="Student"
-        purpose="Track borrowed books, due dates, and outstanding fines"
-        contextLabel="Library & Borrowing"
-        statusSummary="Books borrowed through your Digital ID Card appear here with due dates and any fines."
-        why="Returning books on time avoids fines and keeps your borrowing privileges active."
+        purpose="Browse library items, check due dates, and renew or reserve books"
+        contextLabel="Library & Resources"
+        statusSummary="Overdue items and upcoming due dates surface at the top; renewals post back to the library system."
+        why="Clear overdues before they block hall ticket or transcript release."
         primaryAction={{ label: "Dashboard", href: "/student/dashboard" }}
       />
       <StudentLibraryPage />

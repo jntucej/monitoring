@@ -13,7 +13,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { getAuthHeaders } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
-import { AlertCircle, Check, Loader2, MessageSquareWarning } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  Loader2,
+  MessageSquareWarning,
+} from "lucide-react";
 
 interface Category {
   code: string;
@@ -29,15 +34,22 @@ export function ComplaintQuickFile() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [anonymous, setAnonymous] = useState(false);
-  const [priority, setPriority] = useState<"low" | "medium" | "high" | "critical">("medium");
+  const [priority, setPriority] = useState<
+    "low" | "medium" | "high" | "critical"
+  >("medium");
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user?.id) return;
     let cancelled = false;
-    fetch("/api/complaints/categories", { headers: getAuthHeaders(), cache: "no-store" })
+    fetch("/api/complaints/categories", {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    })
       .then((r) => r.json())
       .then((b) => {
         if (cancelled) return;
@@ -55,7 +67,8 @@ export function ComplaintQuickFile() {
   }, [user?.id]);
 
   const submit = useCallback(async () => {
-    if (!categoryCode || !title.trim() || !description.trim() || submitting) return;
+    if (!categoryCode || !title.trim() || !description.trim() || submitting)
+      return;
     setSubmitting(true);
     setResult(null);
     try {
@@ -74,12 +87,20 @@ export function ComplaintQuickFile() {
       const j = await res.json();
       if (j.success) {
         const cmpNum = j.data?.complaintNumber ?? j.data?.number ?? "";
-        setResult({ ok: true, text: cmpNum ? `Filed as ${cmpNum} — track it on the Complaints page.` : "Filed — track it on the Complaints page." });
+        setResult({
+          ok: true,
+          text: cmpNum
+            ? `Filed as ${cmpNum} — track it on the Complaints page.`
+            : "Filed — track it on the Complaints page.",
+        });
         setTitle("");
         setDescription("");
         setAnonymous(false);
       } else {
-        setResult({ ok: false, text: j?.error?.message ?? "Could not file the complaint." });
+        setResult({
+          ok: false,
+          text: j?.error?.message ?? "Could not file the complaint.",
+        });
       }
     } catch {
       setResult({ ok: false, text: "Network error — try again." });
@@ -96,11 +117,18 @@ export function ComplaintQuickFile() {
             <MessageSquareWarning className="h-3.5 w-3.5" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-text-primary">Raise a complaint</p>
-            <p className="text-[11px] text-text-muted">Routes to the right office with an SLA clock.</p>
+            <p className="text-sm font-semibold text-text-primary">
+              Raise a complaint
+            </p>
+            <p className="text-[11px] text-text-muted">
+              Routes to the right office with an SLA clock.
+            </p>
           </div>
         </div>
-        <a href="/student/complaints" className="text-[11px] font-medium text-action-primary hover:underline">
+        <a
+          href="/student/complaints"
+          className="text-[11px] font-medium text-action-primary hover:underline"
+        >
           All complaints →
         </a>
       </div>
@@ -165,15 +193,25 @@ export function ComplaintQuickFile() {
       <button
         type="button"
         onClick={() => void submit()}
-        disabled={submitting || !categoryCode || !title.trim() || !description.trim()}
+        disabled={
+          submitting || !categoryCode || !title.trim() || !description.trim()
+        }
         className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-action-primary py-2 text-xs font-semibold text-white disabled:opacity-40"
       >
-        {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+        {submitting ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Check className="h-3.5 w-3.5" />
+        )}
         {submitting ? "Filing…" : "File complaint"}
       </button>
 
       {result && (
-        <p className={`text-xs font-medium ${result.ok ? "text-emerald-600" : "text-rose-600"}`}>{result.text}</p>
+        <p
+          className={`text-xs font-medium ${result.ok ? "text-emerald-600" : "text-rose-600"}`}
+        >
+          {result.text}
+        </p>
       )}
     </div>
   );

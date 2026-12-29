@@ -1,6 +1,13 @@
 "use client";
 
-import { CheckCircle2, Clock, Shield, User, Users, ShieldAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  Shield,
+  User,
+  Users,
+  ShieldAlert,
+} from "lucide-react";
 
 interface Step {
   id: string;
@@ -12,8 +19,18 @@ interface Step {
 const STEPS: Step[] = [
   { id: "student", label: "Student Submission", role: "Applicant", icon: User },
   { id: "parent", label: "Parent Consent", role: "Guardian", icon: Users },
-  { id: "warden", label: "Chief Warden / Faculty", role: "Approver", icon: Shield },
-  { id: "gate", label: "Gate Turnstile", role: "Security Scan", icon: CheckCircle2 },
+  {
+    id: "warden",
+    label: "Chief Warden / Faculty",
+    role: "Approver",
+    icon: Shield,
+  },
+  {
+    id: "gate",
+    label: "Gate Turnstile",
+    role: "Security Scan",
+    icon: CheckCircle2,
+  },
 ];
 
 interface ApprovalChainStepperProps {
@@ -57,11 +74,15 @@ export function ApprovalChainStepper({
             isApproved
               ? "bg-emerald-500/15 text-action-success"
               : isRejected
-              ? "bg-rose-500/15 text-action-danger"
-              : "bg-amber-500/15 text-action-warning"
+                ? "bg-rose-500/15 text-action-danger"
+                : "bg-amber-500/15 text-action-warning"
           }`}
         >
-          {isApproved ? "Ready for Gate" : isRejected ? "Rejected" : "In Progress"}
+          {isApproved
+            ? "Ready for Gate"
+            : isRejected
+              ? "Rejected"
+              : "In Progress"}
         </span>
       </div>
 
@@ -78,8 +99,8 @@ export function ApprovalChainStepper({
                 isDone
                   ? "border-emerald-500/30 bg-emerald-500/5"
                   : isCurrent
-                  ? "border-amber-500/40 bg-amber-500/5 ring-1 ring-amber-500/20"
-                  : "border-border bg-bg-elevated opacity-70"
+                    ? "border-amber-500/40 bg-amber-500/5 ring-1 ring-amber-500/20"
+                    : "border-border bg-bg-elevated opacity-70"
               }`}
             >
               <div className="flex items-center justify-between mb-1.5">
@@ -88,8 +109,8 @@ export function ApprovalChainStepper({
                     isDone
                       ? "text-action-success"
                       : isCurrent
-                      ? "text-action-warning"
-                      : "text-text-muted"
+                        ? "text-action-warning"
+                        : "text-text-muted"
                   }`}
                 />
                 {isDone ? (
@@ -113,7 +134,8 @@ export function ApprovalChainStepper({
 
       {isRejected && (
         <p className="text-xs text-action-danger flex items-center gap-1">
-          <ShieldAlert className="w-3.5 h-3.5" /> Request was rejected in the chain.
+          <ShieldAlert className="w-3.5 h-3.5" /> Request was rejected in the
+          chain.
         </p>
       )}
     </div>

@@ -175,7 +175,8 @@ export function AttendanceNextPeriodRadar({
             <div className="surface-card bg-bg-elevated/50 p-3 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs font-bold text-action-primary">
-                  P{nextPeriod.periodNumber} • {nextPeriod.startTime}–{nextPeriod.endTime}
+                  P{nextPeriod.periodNumber} • {nextPeriod.startTime}–
+                  {nextPeriod.endTime}
                 </span>
                 {nextPeriod.status && nextPeriod.status !== "scheduled" && (
                   <span className="surface-card px-2 py-0.5 text-[11px] font-medium capitalize text-text-primary bg-bg-surface">

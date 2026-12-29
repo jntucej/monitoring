@@ -1,12 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  BadgeIndianRupee,
-  HandCoins,
-  ReceiptText,
-  Wallet,
-} from "lucide-react";
+import { BadgeIndianRupee, HandCoins, ReceiptText, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AnimatedNumber } from "./AnimatedNumber";
 import {
@@ -39,9 +34,9 @@ export function FeesPanel({ insights, fees }: FeesPanelProps) {
       feeInsight?.totalBilled ??
       items.reduce((sum, item) => sum + item.amount, 0);
     const paid =
-      feeInsight?.totalPaid ??
-      items.reduce((sum, item) => sum + item.paid, 0);
-    const due = feeInsight?.totalDue ?? fees?.totalDue ?? Math.max(0, billed - paid);
+      feeInsight?.totalPaid ?? items.reduce((sum, item) => sum + item.paid, 0);
+    const due =
+      feeInsight?.totalDue ?? fees?.totalDue ?? Math.max(0, billed - paid);
     const byType = feeInsight?.byType ?? [];
     const aid = fees?.aid ?? [];
     const aidTotal = fees?.totalAid ?? 0;
@@ -50,8 +45,22 @@ export function FeesPanel({ insights, fees }: FeesPanelProps) {
       .slice(0, 4);
     const progressPct = billed > 0 ? (paid / billed) * 100 : 0;
     const hasData =
-      billed > 0 || due > 0 || byType.length > 0 || items.length > 0 || aid.length > 0;
-    return { billed, paid, due, byType, aid, aidTotal, receipts, progressPct, hasData };
+      billed > 0 ||
+      due > 0 ||
+      byType.length > 0 ||
+      items.length > 0 ||
+      aid.length > 0;
+    return {
+      billed,
+      paid,
+      due,
+      byType,
+      aid,
+      aidTotal,
+      receipts,
+      progressPct,
+      hasData,
+    };
   }, [fees, insights]);
 
   const tone = feeTone(derived.due);
@@ -139,7 +148,8 @@ export function FeesPanel({ insights, fees }: FeesPanelProps) {
               </h3>
               <ul className="space-y-2">
                 {derived.byType.slice(0, 6).map((row) => {
-                  const pct = row.amount > 0 ? (row.paid / row.amount) * 100 : 0;
+                  const pct =
+                    row.amount > 0 ? (row.paid / row.amount) * 100 : 0;
                   return (
                     <li
                       key={row.feeType}

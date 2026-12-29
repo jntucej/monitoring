@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * /student/mentor — your assigned faculty mentor and a snapshot of progress.
- * Consumes GET /api/student/mentor. Renders StudentMentorCard.
+ * /student/mentor — your faculty mentor and advising snapshot.
+ * Consumes GET /api/student/mentor.
  */
 import { StudentMentorCard } from "@/components/student/StudentMentorCard";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -10,14 +10,14 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 export default function MentorPage() {
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 lg:px-8 py-6 space-y-4">
+    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-4">
       <h1 className="text-xl font-bold text-text-primary">Faculty Mentor</h1>
       <ContextSituationBar
         roleLabel="Student"
-        purpose="View your assigned faculty mentor and a light snapshot of progress"
+        purpose="View your assigned faculty mentor, advising status, and related attendance snapshot"
         contextLabel="Faculty Mentor"
-        statusSummary="The card shows your mentor's name, department, assignment status, and a 60-day attendance snapshot — never note content."
-        why="Your mentor is your first point of contact for academic guidance and leave support."
+        statusSummary="Shows your advisor, assignment status, academic year, plus 60-day attendance, open complaints, and advising note count."
+        why="Mentors are your first point of contact for academic guidance and leave recommendations."
         primaryAction={{ label: "Dashboard", href: "/student/dashboard" }}
       />
       <StudentMentorCard />

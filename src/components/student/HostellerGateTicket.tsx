@@ -35,10 +35,28 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 // ── ticket types ──────────────────────────────────────────────────────────
 type TicketType = "day-out" | "home-out" | "overnight-out";
 
-const TICKET_TYPES: Record<TicketType, { label: string; sub: string; passType: string; maxHours: number }> = {
-  "day-out": { label: "Day Out", sub: "Out & back same day · mess on", passType: "local_outing", maxHours: 12 },
-  "home-out": { label: "Home Out", sub: "Home / guardian address · overnight ok", passType: "outpass_home", maxHours: 48 },
-  "overnight-out": { label: "Overnight Out", sub: "Off-campus overnight", passType: "overnight_out", maxHours: 48 },
+const TICKET_TYPES: Record<
+  TicketType,
+  { label: string; sub: string; passType: string; maxHours: number }
+> = {
+  "day-out": {
+    label: "Day Out",
+    sub: "Out & back same day · mess on",
+    passType: "local_outing",
+    maxHours: 12,
+  },
+  "home-out": {
+    label: "Home Out",
+    sub: "Home / guardian address · overnight ok",
+    passType: "outpass_home",
+    maxHours: 48,
+  },
+  "overnight-out": {
+    label: "Overnight Out",
+    sub: "Off-campus overnight",
+    passType: "overnight_out",
+    maxHours: 48,
+  },
 };
 
 // ── data shapes from /api/student/pass-profile ───────────────────────────
@@ -92,8 +110,10 @@ export function HostellerGateTicket() {
           setAddress(p.guardian?.address ?? "");
           // Auto-fill a sensible from/to: depart 5pm, back 7pm (day-out) or 24h (overnight).
           const now = new Date();
-          const dep = new Date(now); dep.setHours(17, 0, 0, 0);
-          const back = new Date(dep); back.setHours(back.getHours() + TICKET_TYPES["day-out"].maxHours);
+          const dep = new Date(now);
+          dep.setHours(17, 0, 0, 0);
+          const back = new Date(dep);
+          back.setHours(back.getHours() + TICKET_TYPES["day-out"].maxHours);
           setFrom(toLocalInput(dep));
           setTo(toLocalInput(back));
         }
@@ -105,17 +125,16 @@ export function HostellerGateTicket() {
     load();
   }, [load]);
 
-  const pick = useCallback(
-    (t: TicketType) => {
-      setType(t);
-      const now = new Date();
-      const dep = new Date(now); dep.setHours(17, 0, 0, 0);
-      const back = new Date(dep); back.setHours(back.getHours() + TICKET_TYPES[t].maxHours);
-      setFrom(toLocalInput(dep));
-      setTo(toLocalInput(back));
-    },
-    [],
-  );
+  const pick = useCallback((t: TicketType) => {
+    setType(t);
+    const now = new Date();
+    const dep = new Date(now);
+    dep.setHours(17, 0, 0, 0);
+    const back = new Date(dep);
+    back.setHours(back.getHours() + TICKET_TYPES[t].maxHours);
+    setFrom(toLocalInput(dep));
+    setTo(toLocalInput(back));
+  }, []);
 
   const activeTickets = profile?.activeTickets ?? [];
   const hasPending = activeTickets.some((t) => t.status === "PENDING");
@@ -140,13 +159,25 @@ export function HostellerGateTicket() {
       });
       const body = await res.json().catch(() => null);
       if (res.ok && body?.data?.ticketNumber) {
-        addToast({ variant: "success", title: "Ticket submitted", message: `${body.data.ticketNumber} · awaiting warden confirmation.` });
+        addToast({
+          variant: "success",
+          title: "Ticket submitted",
+          message: `${body.data.ticketNumber} · awaiting warden confirmation.`,
+        });
         load(); // refresh tickets
       } else {
-        addToast({ variant: "error", title: "Submit failed", message: body?.error?.message ?? "Could not submit ticket." });
+        addToast({
+          variant: "error",
+          title: "Submit failed",
+          message: body?.error?.message ?? "Could not submit ticket.",
+        });
       }
     } catch {
-      addToast({ variant: "error", title: "Network error", message: "Check your connection." });
+      addToast({
+        variant: "error",
+        title: "Network error",
+        message: "Check your connection.",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -163,7 +194,9 @@ export function HostellerGateTicket() {
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Ticket className="h-4 w-4 text-action-primary" />
-            <h3 className="text-sm font-semibold text-text-primary">Gate Ticket</h3>
+            <h3 className="text-sm font-semibold text-text-primary">
+              Gate Ticket
+            </h3>
           </div>
           {profile?.warden && (
             <span className="inline-flex items-center gap-1 text-[10px] text-text-muted">
@@ -173,8 +206,9 @@ export function HostellerGateTicket() {
         </div>
 
         <p className="mb-3 text-[11px] text-text-muted">
-          Pick a ticket type. From / To / Address are pre-filled — confirm the window and submit.
-          The warden confirms; if it stalls it escalates up the chain.
+          Pick a ticket type. From / To / Address are pre-filled — confirm the
+          window and submit. The warden confirms; if it stalls it escalates up
+          the chain.
         </p>
 
         {/* Ticket type selector */}
@@ -191,8 +225,12 @@ export function HostellerGateTicket() {
                   : "border-border bg-bg-base text-text-secondary hover:bg-bg-surface",
               )}
             >
-              <span className="font-semibold block">{TICKET_TYPES[t].label}</span>
-              <span className="mt-0.5 block text-[10px] text-text-muted">{TICKET_TYPES[t].sub}</span>
+              <span className="font-semibold block">
+                {TICKET_TYPES[t].label}
+              </span>
+              <span className="mt-0.5 block text-[10px] text-text-muted">
+                {TICKET_TYPES[t].sub}
+              </span>
             </button>
           ))}
         </div>
@@ -243,7 +281,10 @@ export function HostellerGateTicket() {
             <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
               <User className="h-3 w-3" />
               <span>
-                Contact: {profile.guardian.fatherName ? profile.guardian.fatherName + " · " : ""}
+                Contact:{" "}
+                {profile.guardian.fatherName
+                  ? profile.guardian.fatherName + " · "
+                  : ""}
                 {profile.guardian.mobile}
                 {profile.guardian.email ? ` · ${profile.guardian.email}` : ""}
               </span>
@@ -255,12 +296,19 @@ export function HostellerGateTicket() {
             disabled={submitting || hasPending || !from || !to}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-action-primary px-4 py-2.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
           >
-            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            {hasPending ? "Ticket pending warden" : `Submit ${TICKET_TYPES[type].label} for warden`}
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
+            {hasPending
+              ? "Ticket pending warden"
+              : `Submit ${TICKET_TYPES[type].label} for warden`}
           </button>
           {hasPending && (
             <p className="text-center text-[11px] text-text-muted">
-              You already have a ticket with the warden. Submit a new one once it's resolved.
+              You already have a ticket with the warden. Submit a new one once
+              it's resolved.
             </p>
           )}
         </form>
@@ -273,8 +321,19 @@ export function HostellerGateTicket() {
           <div className="flex flex-wrap items-center gap-1 text-[11px]">
             {chain.map((c, i) => (
               <span key={c} className="inline-flex items-center gap-1">
-                <span className={cn("rounded px-1.5 py-0.5", i === 0 ? "bg-action-primary/15 text-text-primary" : "bg-bg-base text-text-muted")}>{c}</span>
-                {i < chain.length - 1 && <span className="text-text-muted">→</span>}
+                <span
+                  className={cn(
+                    "rounded px-1.5 py-0.5",
+                    i === 0
+                      ? "bg-action-primary/15 text-text-primary"
+                      : "bg-bg-base text-text-muted",
+                  )}
+                >
+                  {c}
+                </span>
+                {i < chain.length - 1 && (
+                  <span className="text-text-muted">→</span>
+                )}
               </span>
             ))}
           </div>
@@ -288,11 +347,29 @@ export function HostellerGateTicket() {
             </p>
             <ul className="space-y-1.5">
               {activeTickets.map((t) => (
-                <li key={t.ticketNumber} className="flex items-center justify-between rounded-lg border border-border bg-bg-base px-2.5 py-1.5 text-xs">
-                  <span className="font-medium text-text-primary">{t.ticketNumber}</span>
-                  <span className={cn("flex items-center gap-1", t.status === "APPROVED" ? "text-action-success" : "text-amber-500")}>
-                    {t.status === "APPROVED" ? <CheckCircle2 className="h-3 w-3" /> : <Loader2 className="h-3 w-3 animate-spin" />}
-                    {t.status === "APPROVED" ? "Confirmed by warden" : `At: ${t.stage}`}
+                <li
+                  key={t.ticketNumber}
+                  className="flex items-center justify-between rounded-lg border border-border bg-bg-base px-2.5 py-1.5 text-xs"
+                >
+                  <span className="font-medium text-text-primary">
+                    {t.ticketNumber}
+                  </span>
+                  <span
+                    className={cn(
+                      "flex items-center gap-1",
+                      t.status === "APPROVED"
+                        ? "text-action-success"
+                        : "text-amber-500",
+                    )}
+                  >
+                    {t.status === "APPROVED" ? (
+                      <CheckCircle2 className="h-3 w-3" />
+                    ) : (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    )}
+                    {t.status === "APPROVED"
+                      ? "Confirmed by warden"
+                      : `At: ${t.stage}`}
                   </span>
                 </li>
               ))}

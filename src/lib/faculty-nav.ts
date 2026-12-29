@@ -1,8 +1,11 @@
 // src/lib/faculty-nav.ts
 //
 // The faculty route registry. The live catalog (`faculty_nav_items`) is the
-// source of truth for order and labels when it is available. This registry
-// exists for two jobs:
+// source of truth for order and labels when it is available. The registry
+// itself now lives in the role config (`src/config/roles/faculty.ts` —
+// `FACULTY_CONFIG.routes`), so the config IS the single source of truth and
+// adding a faculty page is a config edit. This module stays as the import
+// point for the shell and does two jobs:
 //
 //   1. Resilience — when the catalog query fails or returns nothing, the
 //      registry is the fallback so the shell never renders an empty nav.
@@ -15,18 +18,10 @@
 // keep the rail lean; the legacy routes still exist and redirect into it.
 
 import type { FacultyGKNav } from "./faculty-gatekeeper-types";
+import { getRoleRoutes } from "@/config/roles";
 
-export const FACULTY_NAV_REGISTRY: FacultyGKNav[] = [
-  { key: "overview", label: "Workbench", icon: "gauge", href: "/faculty" },
-  { key: "attendance", label: "Attendance", icon: "clipboard", href: "/faculty/attendance" },
-  { key: "attendance-take", label: "Take Attendance", icon: "list", href: "/faculty/attendance/take" },
-  { key: "marks", label: "CIE Marks", icon: "list", href: "/faculty/marks" },
-  { key: "assignments", label: "Assignments", icon: "clipboard", href: "/faculty/assignments" },
-  { key: "materials", label: "Materials", icon: "book", href: "/faculty/materials" },
-  { key: "academics", label: "Academics", icon: "users", href: "/faculty/academics" },
-  { key: "schedule", label: "Schedule", icon: "calendar", href: "/faculty/schedule" },
-  { key: "profile", label: "Profile", icon: "user", href: "/faculty/profile" },
-];
+/** The faculty route registry (fallback + forward-fill source). */
+export const FACULTY_NAV_REGISTRY: FacultyGKNav[] = getRoleRoutes("faculty") as FacultyGKNav[];
 
 /**
  * Merge the catalog nav with the code registry.

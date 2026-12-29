@@ -18,7 +18,10 @@ import { cn } from "@/lib/utils";
 import { PeriodPicker } from "@/components/shared/PeriodPicker";
 import { DeltaBadge } from "@/components/shared/DeltaBadge";
 import { RaiseIssueButton } from "@/components/shared/RaiseIssueButton";
-import { ScheduleStrip, type ScheduleItem } from "@/components/shared/ScheduleStrip";
+import {
+  ScheduleStrip,
+  type ScheduleItem,
+} from "@/components/shared/ScheduleStrip";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -73,7 +76,7 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
 
   const { data, loading, refresh } = useApiResource<AttendancePayload>(
     `/api/student/attendance?period=${period.key === "all-time" ? "all-time" : period.key}`,
-    { ttlMs: 30_000, deps: [period.key] }
+    { ttlMs: 30_000, deps: [period.key] },
   );
 
   const [disputeDate, setDisputeDate] = useState("");
@@ -108,7 +111,12 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
     if (!d) return;
     exportCSV(
       [
-        { date: d.range.from, status: `period=${d.period}`, present: d.summary.present, absent: d.summary.absent },
+        {
+          date: d.range.from,
+          status: `period=${d.period}`,
+          present: d.summary.present,
+          absent: d.summary.absent,
+        },
         ...d.subjects.map((s) => ({
           date: d.range.from,
           status: `subject=${s.classId ?? "—"}`,
@@ -122,7 +130,7 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
         { key: "present", header: "Present" },
         { key: "absent", header: "Absent" },
       ],
-      `attendance_${d.period}.csv`
+      `attendance_${d.period}.csv`,
     );
   };
 
@@ -136,8 +144,12 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
               <CalendarDays className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-text-primary">Attendance</h3>
-              <p className="text-xs text-text-muted">{d?.range.from ?? "Loading…"}</p>
+              <h3 className="text-sm font-semibold text-text-primary">
+                Attendance
+              </h3>
+              <p className="text-xs text-text-muted">
+                {d?.range.from ?? "Loading…"}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -166,14 +178,19 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
             <Skeleton className="h-24 rounded-xl" />
           </div>
         ) : !d ? (
-          <EmptyState title="No attendance data" description="Nothing recorded for this period yet." />
+          <EmptyState
+            title="No attendance data"
+            description="Nothing recorded for this period yet."
+          />
         ) : (
           <>
             {/* Big percentage + delta */}
             <div className="flex items-center gap-4">
               <div className="flex items-baseline gap-1">
                 <Percent className="h-5 w-5 text-action-primary" />
-                <span className="text-3xl font-bold text-text-primary tabular-nums">{d.summary.pct}%</span>
+                <span className="text-3xl font-bold text-text-primary tabular-nums">
+                  {d.summary.pct}%
+                </span>
               </div>
               <DeltaBadge
                 value={d.summary.pct}
@@ -181,14 +198,17 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
                 label="vs last month"
               />
               <div className="ml-auto text-xs text-text-muted tabular-nums">
-                {d.summary.present} present · {d.summary.absent} absent · {d.summary.unmarked} unmarked
+                {d.summary.present} present · {d.summary.absent} absent ·{" "}
+                {d.summary.unmarked} unmarked
               </div>
             </div>
 
             {/* Upcoming schedule */}
             {scheduleItems.length > 0 && (
               <div>
-                <p className="text-xs font-medium text-text-muted mb-2">Upcoming</p>
+                <p className="text-xs font-medium text-text-muted mb-2">
+                  Upcoming
+                </p>
                 <ScheduleStrip items={scheduleItems} />
               </div>
             )}
@@ -196,7 +216,9 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
             {/* Subject breakdown */}
             {d.subjects.length > 0 && (
               <div>
-                <p className="text-xs font-medium text-text-muted mb-2">By class</p>
+                <p className="text-xs font-medium text-text-muted mb-2">
+                  By class
+                </p>
                 <div className="space-y-2">
                   {d.subjects.map((s) => (
                     <div
@@ -207,9 +229,20 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
                         {s.classId ?? "General"}
                       </span>
                       <div className="flex items-center gap-3 text-xs tabular-nums">
-                        <span className="text-action-success">{s.present}p</span>
+                        <span className="text-action-success">
+                          {s.present}p
+                        </span>
                         <span className="text-action-danger">{s.absent}a</span>
-                        <span className={cn("font-medium", s.pct >= 75 ? "text-action-success" : s.pct >= 60 ? "text-action-warning" : "text-action-danger")}>
+                        <span
+                          className={cn(
+                            "font-medium",
+                            s.pct >= 75
+                              ? "text-action-success"
+                              : s.pct >= 60
+                                ? "text-action-warning"
+                                : "text-action-danger",
+                          )}
+                        >
                           {s.pct}%
                         </span>
                       </div>
@@ -222,13 +255,22 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
             {/* Open disputes */}
             {d.disputes.length > 0 && (
               <div>
-                <p className="text-xs font-medium text-text-muted mb-2">Open disputes</p>
+                <p className="text-xs font-medium text-text-muted mb-2">
+                  Open disputes
+                </p>
                 <div className="space-y-1.5">
                   {d.disputes.slice(0, 3).map((dsp) => (
-                    <div key={dsp.id} className="flex items-center gap-2 rounded-lg border border-action-danger/20 bg-action-danger/5 px-3 py-2">
+                    <div
+                      key={dsp.id}
+                      className="flex items-center gap-2 rounded-lg border border-action-danger/20 bg-action-danger/5 px-3 py-2"
+                    >
                       <AlertCircle className="h-3.5 w-3.5 text-action-danger shrink-0" />
-                      <span className="text-text-secondary truncate flex-1">{dsp.reason}</span>
-                      <span className="text-text-muted shrink-0 tabular-nums">{dsp.date}</span>
+                      <span className="text-text-secondary truncate flex-1">
+                        {dsp.reason}
+                      </span>
+                      <span className="text-text-muted shrink-0 tabular-nums">
+                        {dsp.date}
+                      </span>
                     </div>
                   ))}
                 </div>

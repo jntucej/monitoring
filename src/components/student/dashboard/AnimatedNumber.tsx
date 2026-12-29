@@ -12,8 +12,14 @@ interface AnimatedNumberProps {
   className?: string;
 }
 
-function format(value: number, decimals: number, prefix: string, suffix: string): string {
-  const rounded = decimals > 0 ? Number(value.toFixed(decimals)) : Math.round(value);
+function format(
+  value: number,
+  decimals: number,
+  prefix: string,
+  suffix: string,
+): string {
+  const rounded =
+    decimals > 0 ? Number(value.toFixed(decimals)) : Math.round(value);
   return `${prefix}${rounded.toLocaleString("en-IN")}${suffix}`;
 }
 
@@ -38,7 +44,9 @@ export function AnimatedNumber({
   const renderStatic = useCallback(() => {
     const node = ref.current;
     if (!node) return;
-    node.textContent = hasValue ? format(value, decimals, prefix, suffix) : fallback;
+    node.textContent = hasValue
+      ? format(value, decimals, prefix, suffix)
+      : fallback;
   }, [decimals, fallback, hasValue, prefix, suffix, value]);
 
   useEffect(() => {

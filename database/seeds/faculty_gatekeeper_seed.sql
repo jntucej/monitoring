@@ -190,7 +190,15 @@ VALUES
   ('attendance-take','Take Attendance',     'list',      '/faculty/attendance/take', 8),
   ('assignments','Assignments',            'clipboard', '/faculty/assignments',8),
   ('materials',  'Study Materials',        'book',      '/faculty/materials',  9),
-  ('exams',      'Internal Exam Proposals','calendar',  '/faculty/academics?tab=internal', 10)
+  ('exams',      'Internal Exam Proposals','calendar',  '/faculty/academics?tab=internal', 10),
+  ('timetable',        'Timetable',            'calendar', '/faculty/timetable',              20),
+  ('teaching-history', 'Teaching History',     'list',     '/faculty/teaching-history',       21),
+  ('spatial-map',      'Spatial Map',          'map',      '/faculty/spatial-map',            22),
+  ('attendance-import','Attendance Import',    'list',     '/faculty/attendance/import',      23),
+  ('period-review',    'Period Review',        'list',     '/faculty/attendance/period-review',24),
+  ('notifications',    'Notifications',        'list',     '/faculty/notifications',          25),
+  ('imports',          'Import Wizard',        'list',     '/faculty/imports/wizard',         26),
+  ('profile',          'Profile',              'user',     '/faculty/profile',                27)
 ON CONFLICT (item_key) DO NOTHING;
 
 SELECT 'nav:', COUNT(*) FROM public.faculty_nav_items;

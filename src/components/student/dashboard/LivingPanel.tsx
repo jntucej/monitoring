@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  DoorOpen,
-  Home,
-  Moon,
-  ShieldCheck,
-} from "lucide-react";
+import { DoorOpen, Home, Moon, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DashSurface,

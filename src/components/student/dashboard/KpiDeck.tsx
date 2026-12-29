@@ -14,17 +14,8 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MiniSparkline } from "@/components/shared/MiniSparkline";
 import { AnimatedNumber } from "./AnimatedNumber";
-import {
-  TONE_BAR,
-  TONE_SOFT,
-  type Tone,
-} from "./DashboardSurface";
-import {
-  fmtRelative,
-  inr,
-  minsUntil,
-  toneForPct,
-} from "./format";
+import { TONE_BAR, TONE_SOFT, type Tone } from "./DashboardSurface";
+import { fmtRelative, inr, minsUntil, toneForPct } from "./format";
 import type {
   DashboardData,
   FeesData,
@@ -97,19 +88,29 @@ function KpiTile({
         >
           {value}
         </div>
-        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-text-muted">{sub}</p>
+        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-text-muted">
+          {sub}
+        </p>
       </div>
       {typeof progressPct === "number" && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-elevated">
           <div
-            className={cn("h-full rounded-full transition-[width] duration-700", TONE_BAR[tone])}
+            className={cn(
+              "h-full rounded-full transition-[width] duration-700",
+              TONE_BAR[tone],
+            )}
             style={{ width: `${Math.max(0, Math.min(100, progressPct))}%` }}
           />
         </div>
       )}
       {spark && spark.length > 1 && (
         <div className="flex justify-end">
-          <MiniSparkline data={spark} width={78} height={24} color="var(--color-action-primary)" />
+          <MiniSparkline
+            data={spark}
+            width={78}
+            height={24}
+            color="var(--color-action-primary)"
+          />
         </div>
       )}
     </Link>
@@ -138,7 +139,9 @@ export function KpiDeck({
   const avgTone: Tone = avg == null ? "neutral" : toneForPct(avg, 75);
 
   const deadlines = insights?.deadlines ?? [];
-  const upcoming = deadlines.filter((d) => d.daysLeft == null || d.daysLeft >= 0);
+  const upcoming = deadlines.filter(
+    (d) => d.daysLeft == null || d.daysLeft >= 0,
+  );
   const urgent = upcoming.filter((d) => d.daysLeft != null && d.daysLeft <= 3);
   const overdue = deadlines.filter((d) => d.daysLeft != null && d.daysLeft < 0);
   const deadlineTone: Tone =
@@ -163,7 +166,11 @@ export function KpiDeck({
     : "No more classes scheduled today";
 
   const scan = dash?.lastScan ?? null;
-  const presenceTone: Tone = scan ? (scan.direction === "IN" ? "ok" : "warn") : "neutral";
+  const presenceTone: Tone = scan
+    ? scan.direction === "IN"
+      ? "ok"
+      : "warn"
+    : "neutral";
   const presenceLabel = scan
     ? scan.direction === "IN"
       ? "On campus"
@@ -179,7 +186,9 @@ export function KpiDeck({
         <h2 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">
           Command deck
         </h2>
-        <span className="text-[10px] text-text-muted">Live · self-scoped data</span>
+        <span className="text-[10px] text-text-muted">
+          Live · self-scoped data
+        </span>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <KpiTile
@@ -206,7 +215,13 @@ export function KpiDeck({
           icon={GraduationCap}
           label="Academic average"
           tone={avgTone}
-          value={avg != null ? <AnimatedNumber value={avg} decimals={1} suffix="%" /> : "—"}
+          value={
+            avg != null ? (
+              <AnimatedNumber value={avg} decimals={1} suffix="%" />
+            ) : (
+              "—"
+            )
+          }
           sub={
             marks && marks.publishedCount > 0
               ? `${marks.publishedCount} published assessments`
@@ -253,7 +268,11 @@ export function KpiDeck({
           label="Next class"
           tone={nextClass ? "info" : "neutral"}
           textValue
-          value={nextClass ? nextClass.subject ?? `Period ${nextClass.periodNo}` : "None"}
+          value={
+            nextClass
+              ? (nextClass.subject ?? `Period ${nextClass.periodNo}`)
+              : "None"
+          }
           sub={
             nextClass
               ? `${nextClass.start}–${nextClass.end} · ${nextLabel}`

@@ -99,7 +99,11 @@ export function AttendancePanel({ insights, threshold }: AttendancePanelProps) {
       : null;
   const todayStatus = attendance?.todayStatus ?? "unmarked";
   const todayTone: Tone =
-    todayStatus === "present" ? "ok" : todayStatus === "absent" ? "danger" : "neutral";
+    todayStatus === "present"
+      ? "ok"
+      : todayStatus === "absent"
+        ? "danger"
+        : "neutral";
   const todayLabel =
     todayStatus === "present"
       ? "Present"
@@ -120,8 +124,8 @@ export function AttendancePanel({ insights, threshold }: AttendancePanelProps) {
     >
       {!hasData || pct == null ? (
         <EmptyLine>
-          No attendance sessions recorded yet. Once faculty post attendance, your runway,
-          weekday pattern and streaks will appear here.
+          No attendance sessions recorded yet. Once faculty post attendance,
+          your runway, weekday pattern and streaks will appear here.
         </EmptyLine>
       ) : (
         <div className="space-y-5">
@@ -170,16 +174,24 @@ export function AttendancePanel({ insights, threshold }: AttendancePanelProps) {
                   )
                 ) : (
                   <>
-                    Attendance gate is not configured in the catalog; showing raw session
-                    totals without a policy cushion.
+                    Attendance gate is not configured in the catalog; showing
+                    raw session totals without a policy cushion.
                   </>
                 )}
               </div>
 
               <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
-                  { label: "Present", value: present, tone: "text-action-success" },
-                  { label: "Absent", value: absent, tone: "text-action-danger" },
+                  {
+                    label: "Present",
+                    value: present,
+                    tone: "text-action-success",
+                  },
+                  {
+                    label: "Absent",
+                    value: absent,
+                    tone: "text-action-danger",
+                  },
                   {
                     label: "Unmarked",
                     value: Math.max(0, total - present - absent),
@@ -193,7 +205,12 @@ export function AttendancePanel({ insights, threshold }: AttendancePanelProps) {
                     <dt className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
                       {cell.label}
                     </dt>
-                    <dd className={cn("mt-0.5 text-base font-bold tabular-nums", cell.tone)}>
+                    <dd
+                      className={cn(
+                        "mt-0.5 text-base font-bold tabular-nums",
+                        cell.tone,
+                      )}
+                    >
                       {cell.value}
                     </dd>
                   </div>
@@ -229,7 +246,9 @@ export function AttendancePanel({ insights, threshold }: AttendancePanelProps) {
                   Monthly trend
                 </h3>
                 {threshold != null && (
-                  <span className="text-[10px] text-text-muted">dashed = {threshold}% gate</span>
+                  <span className="text-[10px] text-text-muted">
+                    dashed = {threshold}% gate
+                  </span>
                 )}
               </div>
               <AttendanceTrendChart

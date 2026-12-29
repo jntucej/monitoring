@@ -79,7 +79,8 @@ export function ExtrasPanel({ insights, dash }: ExtrasPanelProps) {
                       {nextExam.label}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-text-secondary">
-                      {nextExam.subject ?? "General"} · {fmtShortDate(nextExam.date)}
+                      {nextExam.subject ?? "General"} ·{" "}
+                      {fmtShortDate(nextExam.date)}
                     </p>
                   </div>
                   <Pill tone={examTone(daysUntil(nextExam.date))}>
@@ -175,7 +176,8 @@ export function ExtrasPanel({ insights, dash }: ExtrasPanelProps) {
             {achievements && achievements.count > 0 ? (
               <>
                 <p className="text-xs text-text-secondary">
-                  {achievements.count} achievement{achievements.count === 1 ? "" : "s"} earned
+                  {achievements.count} achievement
+                  {achievements.count === 1 ? "" : "s"} earned
                 </p>
                 <ul className="space-y-1">
                   {latestAchievements.map((achievement) => (
@@ -219,7 +221,9 @@ export function ExtrasPanel({ insights, dash }: ExtrasPanelProps) {
                       <p className="truncate font-medium text-text-primary">
                         {session.subject}
                       </p>
-                      <p className="truncate text-text-muted">{session.faculty}</p>
+                      <p className="truncate text-text-muted">
+                        {session.faculty}
+                      </p>
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="tabular-nums text-text-secondary">

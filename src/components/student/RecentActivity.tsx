@@ -1,6 +1,14 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, ArrowLeft, Loader2, FileDown, EyeOff, Eye, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowLeft,
+  Loader2,
+  FileDown,
+  EyeOff,
+  Eye,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { Scan } from "@/lib/types";
 import { getAuthHeaders } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
@@ -23,15 +31,22 @@ export function RecentActivity() {
     try {
       const authRaw = sessionStorage.getItem("cejos-auth");
       const auth = authRaw ? JSON.parse(authRaw) : null;
-      const uniqueId = auth?.state?.user?.uniqueId ?? auth?.state?.user?.roll ?? auth?.user?.uniqueId ?? auth?.user?.roll;
+      const uniqueId =
+        auth?.state?.user?.uniqueId ??
+        auth?.state?.user?.roll ??
+        auth?.user?.uniqueId ??
+        auth?.user?.roll;
       if (!uniqueId) {
         setLoading(false);
         return;
       }
-      const res = await fetch(`/api/persons/${encodeURIComponent(uniqueId)}/history?limit=5`, {
-        headers: getAuthHeaders(),
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `/api/persons/${encodeURIComponent(uniqueId)}/history?limit=5`,
+        {
+          headers: getAuthHeaders(),
+          cache: "no-store",
+        },
+      );
       const json = await res.json();
       const history = json?.data?.history;
       setActivities(Array.isArray(history) ? history : []);
@@ -41,18 +56,27 @@ export function RecentActivity() {
     }
   }, []);
 
-  useEffect(() => { load().catch(() => {}); }, [load]);
+  useEffect(() => {
+    load().catch(() => {});
+  }, [load]);
   usePolling(load, { intervalMs: 30_000 });
 
   const filtered = useMemo(
-    () => activities
-      .filter((a) => dirFilter === "all" || a.direction === dirFilter)
-      .map((a) =>
-        hideSensitive
-          ? { ...a, locationName: "—", operatorName: "—", name: "—", student_photo: undefined }
-          : a
-      ),
-    [activities, dirFilter, hideSensitive]
+    () =>
+      activities
+        .filter((a) => dirFilter === "all" || a.direction === dirFilter)
+        .map((a) =>
+          hideSensitive
+            ? {
+                ...a,
+                locationName: "—",
+                operatorName: "—",
+                name: "—",
+                student_photo: undefined,
+              }
+            : a,
+        ),
+    [activities, dirFilter, hideSensitive],
   );
 
   const handleExport = () => {
@@ -69,7 +93,7 @@ export function RecentActivity() {
         { key: "timestamp", header: "Time" },
         { key: "isManual", header: "Manual?" },
       ],
-      "recent_activity.csv"
+      "recent_activity.csv",
     );
   };
 
@@ -82,7 +106,9 @@ export function RecentActivity() {
             <Loader2 className="w-4 h-4 animate-spin" /> Loading…
           </div>
         ) : activities.length === 0 ? (
-          <p className="text-sm text-text-muted text-center py-4">No activity yet.</p>
+          <p className="text-sm text-text-muted text-center py-4">
+            No activity yet.
+          </p>
         ) : (
           activities.map((a) => {
             const isIn = a.direction === "IN";
@@ -96,16 +122,30 @@ export function RecentActivity() {
                 href={actionHref}
                 className="flex items-center justify-between rounded-lg p-2 -mx-2 hover:bg-bg-elevated transition-colors"
               >
-                <div className={`flex items-center gap-2 font-medium ${isIn ? "text-action-success" : "text-action-danger"}`}>
-                  {isIn ? <ArrowRight className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}
+                <div
+                  className={`flex items-center gap-2 font-medium ${isIn ? "text-action-success" : "text-action-danger"}`}
+                >
+                  {isIn ? (
+                    <ArrowRight className="w-5 h-5" />
+                  ) : (
+                    <ArrowLeft className="w-5 h-5" />
+                  )}
                   <span className="capitalize">{isIn ? "Entry" : "Exit"}</span>
                 </div>
                 <div className="text-right">
                   <p className="text-sm">
-                    {new Date(a.timestamp).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    {new Date(a.timestamp).toLocaleString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                   </p>
                   <p className="text-xs text-text-muted">
-                    {a.locationName} · <span className="text-action-primary/70">{actionLabel}</span>
+                    {a.locationName} ·{" "}
+                    <span className="text-action-primary/70">
+                      {actionLabel}
+                    </span>
                   </p>
                 </div>
               </a>

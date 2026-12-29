@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * /student/scholarships — scholarship awards and applications.
- * Restored (was removed 2026-12). Consumes GET /api/student/scholarships.
+ * /student/scholarships — aid schemes, eligibility, and application status.
+ * Restored (was removed 2026-12). Consumes GET/POST /api/student/scholarships.
  */
 import { StudentScholarshipsPage } from "@/components/student/StudentScholarshipsPage";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -14,10 +14,10 @@ export default function ScholarshipsPage() {
       <h1 className="text-xl font-bold text-text-primary">Scholarships</h1>
       <ContextSituationBar
         roleLabel="Student"
-        purpose="View your scholarship awards, amounts, and application status"
+        purpose="View available scholarship schemes, eligibility, and application status"
         contextLabel="Scholarships & Aid"
-        statusSummary="Approved and pending scholarship awards tracked by scheme and academic year."
-        why="Awarded amounts reduce your net fee due; pending applications need follow-up documents."
+        statusSummary="Schemes you match are highlighted; applications track from submission through disbursal."
+        why="Many schemes are need- or merit-coded and auto-assess from your academic record."
         primaryAction={{ label: "Dashboard", href: "/student/dashboard" }}
         secondaryAction={{ label: "Fees", href: "/student/fees" }}
       />

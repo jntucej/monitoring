@@ -90,7 +90,9 @@ export function DashboardIdTokens({ roll }: Props) {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-action-primary" />
-          <p className="text-xs font-semibold text-text-primary">ID &amp; Tokens</p>
+          <p className="text-xs font-semibold text-text-primary">
+            ID &amp; Tokens
+          </p>
         </div>
         <button
           type="button"
@@ -125,7 +127,11 @@ export function DashboardIdTokens({ roll }: Props) {
                 !liveQr && "opacity-50",
               )}
             >
-              {copied === "live" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+              {copied === "live" ? (
+                <Check className="h-3 w-3" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
               Live
             </button>
             <button
@@ -140,7 +146,11 @@ export function DashboardIdTokens({ roll }: Props) {
                 !messQr && "opacity-50",
               )}
             >
-              {copied === "mess" ? <Check className="h-3 w-3" /> : <UtensilsCrossed className="h-3 w-3" />}
+              {copied === "mess" ? (
+                <Check className="h-3 w-3" />
+              ) : (
+                <UtensilsCrossed className="h-3 w-3" />
+              )}
               Mess
             </button>
           </div>

@@ -21,8 +21,8 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { useUrlState } from "@/hooks/useUrlState";
-import { postJson } from "@/lib/utils";
-import { CheckCircle2, Loader2, Lock, Save, Users } from "lucide-react";
+import { postJson, authFetch } from "@/lib/utils";
+import { CheckCircle2, Loader2, Lock, Save, Send, Upload, Users } from "lucide-react";
 import {
   FacultyAlert,
   FacultyCard,
@@ -102,7 +102,7 @@ function MarksInner() {
   // to the mark returned by the API. This avoids a load-effect that would
   // clobber typing on every background refresh.
   const [edits, setEdits] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<"save" | "lock" | null>(null);
+  const [busy, setBusy] = useState<"save" | "lock" | "publish" | "import" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -249,6 +249,77 @@ function MarksInner() {
       invalidateApiCache("/api/faculty/state/gatekeeper");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not lock marks");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Publish the window: lock DRAFT marks AND fan out a `marks.published`
+  // notification to every affected student (/api/faculty/marks/publish).
+  const publish = async () => {
+    if (
+      !window.confirm(
+        `Publish ${examType} marks for ${academicYear}? Students are notified and the sheet locks.`,
+      )
+    )
+      return;
+    setBusy("publish");
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await postJson("/api/faculty/marks/publish", {
+        examType,
+        academicYear,
+        term: term || undefined,
+        subjectCode: subject.trim() || undefined,
+      });
+      const published = Number(res.data?.published ?? 0);
+      const notified = Number(res.data?.notified ?? 0);
+      setMessage(
+        published > 0
+          ? `Published ${published} mark(s); notified ${notified} student(s).`
+          : "No DRAFT marks to publish for this window.",
+      );
+      await marks.refresh();
+      invalidateApiCache("/api/faculty/state/gatekeeper");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not publish marks");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // CSV bulk import (/api/faculty/marks/import). The route reads a RAW CSV
+  // body (not JSON): roll,subject,exam_type,score,max,term — upserted as DRAFT.
+  const importCsv = async (file: File) => {
+    setBusy("import");
+    setError(null);
+    setMessage(null);
+    try {
+      const text = await file.text();
+      const res = await authFetch("/api/faculty/marks/import", {
+        method: "POST",
+        body: text,
+      });
+      const json = (await res.json().catch(() => null)) as
+        | { success?: boolean; data?: { inserted?: number; skipped?: number }; error?: { message?: string } | string }
+        | null;
+      if (!res.ok || json?.success === false) {
+        const msg =
+          typeof json?.error === "string"
+            ? json.error
+            : json?.error?.message ?? `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      const inserted = Number(json?.data?.inserted ?? 0);
+      const skipped = Number(json?.data?.skipped ?? 0);
+      setMessage(
+        `Imported ${inserted} mark(s)${skipped > 0 ? `, ${skipped} skipped` : ""}.`,
+      );
+      await marks.refresh();
+      invalidateApiCache("/api/faculty/state/gatekeeper");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not import marks");
     } finally {
       setBusy(null);
     }
@@ -450,6 +521,42 @@ function MarksInner() {
                   )}
                   Lock window
                 </button>
+                <button
+                  type="button"
+                  onClick={publish}
+                  disabled={busy !== null || enteredCount === 0}
+                  className={facultyButtonClass("success", "md")}
+                  title="Lock DRAFT marks and notify every affected student"
+                >
+                  {busy === "publish" ? (
+                    <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                  ) : (
+                    <Send className="size-4" aria-hidden="true" />
+                  )}
+                  Publish
+                </button>
+                <label
+                  className={facultyButtonClass("secondary", "md")}
+                  title="Bulk import marks from a CSV (roll,subject,exam_type,score,max,term)"
+                >
+                  {busy === "import" ? (
+                    <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                  ) : (
+                    <Upload className="size-4" aria-hidden="true" />
+                  )}
+                  Import CSV
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="sr-only"
+                    disabled={busy !== null}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void importCsv(file);
+                    }}
+                  />
+                </label>
               </>
             }
           >

@@ -22,7 +22,8 @@ export function ProfileExportCard() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const sd = (user?.studentDetails ?? {}) as Record<string, unknown>;
-  const photoSrc = (sd.photo_url || user?.photoUrl || user?.avatarUrl) as string | undefined;
+  const photoSrc = (sd.photo_url || user?.photoUrl || user?.avatarUrl) as
+    string | undefined;
   const displayName = user?.name ?? "Student";
   const displayRoll = user?.uniqueId ?? (sd.roll as string | undefined);
   const displayPhone = user?.phone ?? (sd.mobile as string | undefined);
@@ -55,7 +56,11 @@ export function ProfileExportCard() {
           ctx.textAlign = "center";
           ctx.fillText("No photo on file", 256, 256);
           ctx.fillText(displayName, 256, 288);
-          canvas.toBlob((b) => b && downloadBlob(b, `photo_${displayRoll ?? "student"}.png`), "image/png");
+          canvas.toBlob(
+            (b) =>
+              b && downloadBlob(b, `photo_${displayRoll ?? "student"}.png`),
+            "image/png",
+          );
         }
       } else {
         const res = await fetch(photoSrc);
@@ -82,7 +87,10 @@ export function ProfileExportCard() {
       "",
       `Generated: ${new Date().toISOString()}`,
     ];
-    downloadBlob(new Blob([lines.join("\n")], { type: "text/plain" }), `contact_${displayRoll ?? "student"}.txt`);
+    downloadBlob(
+      new Blob([lines.join("\n")], { type: "text/plain" }),
+      `contact_${displayRoll ?? "student"}.txt`,
+    );
     setBusy(null);
   }, [displayName, displayRoll, displayPhone, user, sd]);
 
@@ -98,17 +106,31 @@ export function ProfileExportCard() {
       year: sd.year ?? null,
       status: user?.status ?? "ACTIVE",
     };
-    downloadBlob(new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" }), `session_${displayRoll ?? "student"}.json`);
+    downloadBlob(
+      new Blob([JSON.stringify(snapshot, null, 2)], {
+        type: "application/json",
+      }),
+      `session_${displayRoll ?? "student"}.json`,
+    );
     setBusy(null);
   }, [displayName, displayRoll, user, sd]);
 
-  const btn = (key: string, label: string, Icon: typeof Download, onClick: () => void) => (
+  const btn = (
+    key: string,
+    label: string,
+    Icon: typeof Download,
+    onClick: () => void,
+  ) => (
     <button
       onClick={onClick}
       disabled={busy !== null}
       className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-border bg-bg-elevated text-text-primary hover:bg-bg-surface disabled:opacity-50 min-h-11"
     >
-      {busy === key ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Icon className="w-3.5 h-3.5" />}
+      {busy === key ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+      ) : (
+        <Icon className="w-3.5 h-3.5" />
+      )}
       {label}
     </button>
   );
@@ -117,9 +139,13 @@ export function ProfileExportCard() {
     <section className="surface-card bg-bg-surface p-4 space-y-3">
       <div className="flex items-center gap-2">
         <Download className="w-4 h-4 text-action-primary" />
-        <h3 className="text-sm font-semibold text-text-primary">Export my profile</h3>
+        <h3 className="text-sm font-semibold text-text-primary">
+          Export my profile
+        </h3>
         {!hasPhoto && (
-          <span className="text-[10px] uppercase tracking-wide text-text-muted">no photo on file</span>
+          <span className="text-[10px] uppercase tracking-wide text-text-muted">
+            no photo on file
+          </span>
         )}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -128,7 +154,8 @@ export function ProfileExportCard() {
         {btn("session", "Session JSON", FileText, exportSession)}
       </div>
       <p className="text-xs text-text-muted">
-        Artifacts are generated on-device from your own record; nothing is sent to a server.
+        Artifacts are generated on-device from your own record; nothing is sent
+        to a server.
       </p>
     </section>
   );
