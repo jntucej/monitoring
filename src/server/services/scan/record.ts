@@ -463,14 +463,6 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
     //     OUT reason and current stored entry type; a mismatch is rejected
     //     with ENTRY_TYPE_MISMATCH (400).
     if (input.direction === "IN") {
-      if (!input.entryType) {
-        throw new BadRequestError(
-          "Entry type must be selected for an IN scan: choose 'hosteller' or 'day_scholar'.",
-          "ENTRY_TYPE_REQUIRED",
-          { code: "ENTRY_TYPE_REQUIRED" },
-        );
-      }
-
       // resolveEntryOptions(lastOutReason, currentType) returns an EntryOptions
       // object with a `buttons` array of button IDs (return_to_hostel / home_in /
       // day_scholar_in). Each button maps to an entry type; the chosen entry
@@ -495,19 +487,38 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
         home_in: "hosteller",
         day_scholar_in: "day_scholar",
       };
-      const allowedEntryTypes: string[] = entryOptions.buttons.map((b) => BUTTON_TO_ENTRY_TYPE[b] ?? "hosteller");
-      if (!allowedEntryTypes.includes(input.entryType)) {
-        throw new BadRequestError(
-          `Entry type "${input.entryType}" is not offered for this re-entry. ` +
-            `Allowed: ${allowedEntryTypes.join(", ")}.`,
-          "ENTRY_TYPE_MISMATCH",
-          { code: "ENTRY_TYPE_MISMATCH", entryType: input.entryType, allowed: allowedEntryTypes },
+
+      // 9a-fix: the operator UI (recommendation engine) supplies entryType, but
+      // a missing one must NOT hard-block the scan. Mirror the OUT side: fall
+      // back to the student's stored type (hosteller default) so first-time
+      // students with no stored state still scan through.
+      let effectiveInEntryType: "hosteller" | "day_scholar" =
+        input.entryType ? input.entryType : currentType ?? "hosteller";
+      if (!input.entryType) {
+        console.warn(
+          `[scan] IN scan without entryType for student ${person.id}; ` +
+            `defaulting to stored type (${currentType ?? "hosteller"}).`,
         );
       }
-
+      const allowedEntryTypes: string[] = entryOptions.buttons.map((b) => BUTTON_TO_ENTRY_TYPE[b] ?? "hosteller");
+      if (!allowedEntryTypes.includes(effectiveInEntryType)) {
+        // A pinned last-OUT reason (e.g. day_scholar_out → only day_scholar_in)
+        // means a wrong stored/guessed type must fall through to the offered
+        // button's type rather than reject the scan entirely.
+        effectiveInEntryType = (allowedEntryTypes[0] === "day_scholar" ? "day_scholar" : "hosteller");
+      }
       // 9d. IN-return duration cap for daily_outing / day_pass / home_out / special_leave (non-fatal).
       //     Flags the student as OVERDUE if returning beyond cap, but allows the scan through.
       await enforceInReturnDurationCap(person.id, input.reason, lastMoveForIn);
+      // 9a-fix: persist the resolved entry type so the next OUT scan's scope
+      // check reads the freshly stored value. Non-fatal (a failure cannot
+      // roll back the already-recorded scan).
+      await updateEntryType({
+        userId: person.id,
+        entryType: effectiveInEntryType,
+        gateId: gate.id,
+        chosenAt: new Date().toISOString(),
+      });
     }
 
     // 9b. OUT scans: read the stored entry type and enforce the scope.
