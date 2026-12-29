@@ -62,8 +62,7 @@ const api = useApi();
   useLiveRefresh(fetchFacultyAttendance, { intervalMs: POLL_INTERVALS.normal });
 
   return (
-    
-      <div className="min-h-dvh bg-[var(--bg)]">
+    <div className="min-h-dvh bg-bg-base">
       <ContextSituationBar
         roleLabel="Campus Admin"
         purpose="Manage and monitor faculty for campus operations."
@@ -74,19 +73,18 @@ const api = useApi();
         secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
       />
       <CampusStatusBar />
-      <div className="px-4 pt-3 sm:px-6"><PresenceKpiStrip candidateType="FACULTY" /></div>
       <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-text-muted">
             Real-time entry/exit logs, punctuality tracking, and department-level attendance metrics.
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="surface-card p-4 bg-rose-500/10 text-rose-400 text-sm flex items-center gap-2">
+        <div className="surface-card p-4 bg-action-danger/10 text-action-danger text-sm flex items-center gap-2">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{error}</span>
         </div>
@@ -94,7 +92,7 @@ const api = useApi();
 
       {loading && records.length === 0 ? (
         <div className="flex justify-center items-center py-20">
-          <div className="size-6 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="size-6 border-4 border-action-primary border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
         <>
@@ -109,9 +107,7 @@ const api = useApi();
         </>
       )}
     </div>
-      </div>
-    
-    
+  </div>
 
   );
 }

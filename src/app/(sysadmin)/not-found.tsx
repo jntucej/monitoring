@@ -7,7 +7,7 @@ export const metadata: Metadata = { ...NOINDEX_METADATA, title: "Page Not Found 
 
 export default function SysadminNotFound() {
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-[#070B14]">
+    <div className="fixed inset-0 z-50 overflow-hidden bg-bg-base">
       <Aquarium404 homeHref="/sysadmin" />
     </div>
   );

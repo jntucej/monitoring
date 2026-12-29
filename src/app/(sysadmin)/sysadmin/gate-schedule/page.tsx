@@ -169,7 +169,7 @@ function SysadminGateScheduleInner() {
               value={key}
               className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
                 period === key
-                  ? "bg-action-primary text-white"
+                  ? "bg-action-primary text-text-primary"
                   : "text-text-secondary hover:bg-bg-elevated"
               }`}
             >

@@ -136,7 +136,7 @@ function SysAdminAnalyticsInner() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="surface-card flex flex-wrap gap-1 p-1">
           {([7, 14, 30] as const).map((d) => (
-            <button key={d} onClick={() => setRange(d)} className={`text-xs px-3 py-1 min-h-11 rounded-lg flex items-center justify-center ${range === d ? "bg-action-primary text-white" : "text-text-muted hover:text-text-primary"}`}>
+            <button key={d} onClick={() => setRange(d)} className={`text-xs px-3 py-1 min-h-11 rounded-lg flex items-center justify-center ${range === d ? "bg-action-primary text-text-primary" : "text-text-muted hover:text-text-primary"}`}>
               {d}d
             </button>
           ))}

@@ -102,7 +102,7 @@ function RedisWorkerInner() {
           {/* Redis card */}
           <div className="rounded-xl border border-border bg-bg-base overflow-hidden min-w-0">
             <div className="surface-card px-4 py-3 flex items-center justify-between">
-              <span className="text-sm font-semibold text-white">Redis (cache layer)</span>
+              <span className="text-sm font-semibold text-text-primary">Redis (cache layer)</span>
               <StatusPill status={d?.redis?.status} />
             </div>
             {busy ? (
@@ -144,7 +144,7 @@ function RedisWorkerInner() {
           {/* Worker card */}
           <div className="rounded-xl border border-border bg-bg-base overflow-hidden min-w-0">
             <div className="surface-card px-4 py-3 flex items-center justify-between">
-              <span className="text-sm font-semibold text-white">Background Worker</span>
+              <span className="text-sm font-semibold text-text-primary">Background Worker</span>
               <StatusPill status={d?.worker?.status} />
             </div>
             <div className="p-4 space-y-3 min-w-0">

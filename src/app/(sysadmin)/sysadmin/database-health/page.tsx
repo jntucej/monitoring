@@ -99,7 +99,7 @@ function DatabaseHealthInner() {
               </div>
               <div className="surface-card bg-bg-base p-4 min-w-0">
                 <p className="text-xs text-text-muted uppercase">Connections</p>
-                <p className="mt-1 text-xl font-bold text-white">
+                <p className="mt-1 text-xl font-bold text-text-primary">
                   {d?.connections ? `${d.connections.active} / ${d.connections.total}` : "N/A"}
                 </p>
                 <p className="text-xs text-text-muted">active / total sessions</p>

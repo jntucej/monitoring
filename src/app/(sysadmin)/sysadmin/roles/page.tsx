@@ -8,22 +8,24 @@ import { SysAdminControlPanel } from "@/components/sysadmin/SysAdminControlPanel
  */
 export default function SysadminRolesPage() {
   return (
-    <div className="min-h-screen bg-[#F6F7F9] p-4 text-slate-900 md:p-6">
+    <div className="space-y-4 p-4 md:p-6">
       <div className="mx-auto max-w-[1440px] space-y-4">
         <div>
-          <h1 className="text-base sm:text-xl font-bold tracking-tight">Role Hierarchy</h1>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <h1 className="text-base sm:text-xl font-bold tracking-tight text-text-primary">
+            Role Hierarchy
+          </h1>
+          <p className="text-xs text-text-muted mt-0.5">
             Sequential 6-hierarchy Role DAG (polar / tree) + governance modules grid.
           </p>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="space-y-4">
             <a
-              href="/sysadmin/roles-hierarchy"
-              className="block p-4 rounded-xl border border-zinc-500/25 bg-white hover:border-[var(--accent)] hover:bg-zinc-50 transition-all"
+              href="/sysadmin/roles"
+              className="surface-card block p-4 hover:bg-bg-elevated transition-colors"
             >
-              <div className="text-sm font-semibold">Role Hierarchy Map →</div>
-              <div className="text-xs text-zinc-500 mt-0.5">
+              <div className="text-sm font-semibold text-text-primary">Role Hierarchy Map →</div>
+              <div className="text-xs text-text-muted mt-0.5">
                 Open the full 6-hierarchy Role DAG on its own page.
               </div>
             </a>
@@ -31,15 +33,17 @@ export default function SysadminRolesPage() {
           </div>
           <SysAdminControlPanel />
         </div>
-      </div>      <DrillDownNav links={ [
-  { href: "/sysadmin", label: "Home" },
-  { href: "/sysadmin/center", label: "Center" },
-  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
-  { href: "/sysadmin/security", label: "Security" },
-  { href: "/sysadmin/gates", label: "Gates" },
-  { href: "/sysadmin/settings", label: "Settings" },
-] } />
-
+      </div>
+      <DrillDownNav
+        links={[
+          { href: "/sysadmin", label: "Home" },
+          { href: "/sysadmin/center", label: "Center" },
+          { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+          { href: "/sysadmin/security", label: "Security" },
+          { href: "/sysadmin/gates", label: "Gates" },
+          { href: "/sysadmin/settings", label: "Settings" },
+        ]}
+      />
     </div>
   );
 }

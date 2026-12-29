@@ -226,7 +226,7 @@ export default function SysAdminAccessKeysPage() {
             <button
               onClick={handleGenerate}
               disabled={generating}
-              className="surface-card inline-flex items-center gap-2 px-4 py-2 bg-action-success hover:bg-action-success text-white text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
+              className="surface-card inline-flex items-center gap-2 px-4 py-2 bg-action-success hover:bg-action-success text-text-primary text-sm font-semibold disabled:opacity-50 whitespace-nowrap"
             >
               {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
               {generating ? "Generating…" : "Generate"}

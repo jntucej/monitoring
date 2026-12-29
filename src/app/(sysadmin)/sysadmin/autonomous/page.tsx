@@ -260,7 +260,7 @@ function AutonomousInner() {
             type="button"
             disabled={sweeping}
             onClick={() => void runSweep()}
-            className="min-h-11 rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+            className="min-h-11 rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-text-primary disabled:opacity-50"
           >
             {sweeping ? "Running Sweep…" : "Run Health Sweep"}
           </button>

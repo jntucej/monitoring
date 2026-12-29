@@ -14,8 +14,6 @@ interface ProgramDbRow {
   name: string;
   duration_years: number;
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
 }
 
 function toProgram(r: ProgramDbRow): AcademicProgram {
@@ -24,8 +22,8 @@ function toProgram(r: ProgramDbRow): AcademicProgram {
     name: r.name,
     durationYears: r.duration_years,
     isActive: r.is_active,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
+    createdAt: "",
+    updatedAt: "",
   };
 }
 
@@ -45,9 +43,9 @@ export const PATCH = withMutationGuard(async (req) => {
 
   const { rows } = await query<ProgramDbRow>(
     `UPDATE public.academic_programs
-     SET ${sets.join(", ")}, updated_at = NOW()
+     SET ${sets.join(", ")}
      WHERE code = $${params.length}
-     RETURNING code, name, duration_years, is_active, created_at, updated_at`,
+     RETURNING code, name, duration_years, is_active`,
     params
   );
 

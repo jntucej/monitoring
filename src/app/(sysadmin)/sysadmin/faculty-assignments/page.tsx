@@ -215,7 +215,7 @@ function AdminFacultyAssignmentsInner() {
             </select>
           </label>
           <button type="submit" disabled={saving}
-            className="surface-card inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 bg-action-primary text-white text-xs font-semibold disabled:opacity-50">
+            className="surface-card inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 bg-action-primary text-text-primary text-xs font-semibold disabled:opacity-50">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Assign
           </button>
         </form>

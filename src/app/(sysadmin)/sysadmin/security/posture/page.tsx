@@ -35,7 +35,7 @@ const tone: Record<Check["status"], string> = {
   ok: "text-action-success bg-emerald-500/10 border-emerald-500/30",
   warn: "text-action-warning bg-amber-500/10 border-amber-500/30",
   fail: "text-action-danger bg-rose-500/10 border-rose-500/30",
-  unknown: "text-text-muted bg-slate-500/10 border-slate-500/30",
+  unknown: "text-text-muted bg-bg-elevated border-border",
 };
 
 function IconFor({ s }: { s: Check["status"] }) {

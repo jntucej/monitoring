@@ -272,7 +272,7 @@ export default function BackupMaintenancePage() {
           <button
             disabled={busy}
             onClick={() => void post("/api/sysadmin/backup-repo", { action: "backup_now" })}
-            className="bg-action-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="bg-action-primary px-4 py-2 text-sm font-medium text-text-primary hover:opacity-90 disabled:opacity-50"
           >
             ▶ Backup Now
           </button>
@@ -383,7 +383,7 @@ export default function BackupMaintenancePage() {
                   });
                   setShowRegister(false);
                 }}
-                className="bg-action-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
+                className="bg-action-primary px-3 py-1.5 text-xs font-medium text-text-primary hover:opacity-90 disabled:opacity-50"
               >
                 Register
               </button>
@@ -402,7 +402,7 @@ export default function BackupMaintenancePage() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-text-primary">{d.device_name}</span>
                     {d.is_primary_backup && (
-                      <span className="bg-action-primary px-1.5 py-0.5 text-[10px] font-bold text-white">PRIMARY</span>
+                      <span className="bg-action-primary px-1.5 py-0.5 text-[10px] font-bold text-text-primary">PRIMARY</span>
                     )}
                     <span className={`text-xs ${healthColor(d.health_status)}`}>● {d.health_status}</span>
                   </div>
@@ -636,7 +636,7 @@ export default function BackupMaintenancePage() {
                   <span className="font-mono text-xs text-text-primary">{rp.snapshot_id}</span>
                   {rp.tag && <span className="text-xs text-text-primary">{rp.tag}</span>}
                   {rp.is_protected && (
-                    <span className="bg-action-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="bg-action-primary px-1.5 py-0.5 text-[10px] font-bold text-text-primary">
                       PROTECTED
                     </span>
                   )}
@@ -690,7 +690,7 @@ export default function BackupMaintenancePage() {
                 snapshot_id: snapshots[0]?.snapshot_id,
                 target: "staging",
               })}
-              className="bg-action-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
+              className="bg-action-primary px-3 py-1.5 text-xs font-medium text-text-primary hover:opacity-90 disabled:opacity-50"
             >
               Restore Latest to Staging
             </button>

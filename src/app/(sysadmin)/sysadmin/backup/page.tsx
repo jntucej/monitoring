@@ -92,7 +92,7 @@ function BackupReinforcedInner() {
       <WidgetBoundary title="Cron Backup Freshness">
         <div className="rounded-xl border border-border bg-bg-base overflow-hidden min-w-0">
           <div className="surface-card px-4 py-3 flex items-center justify-between">
-            <span className="text-sm font-semibold text-white flex items-center gap-2">
+            <span className="text-sm font-semibold text-text-primary flex items-center gap-2">
               <HardDrive className="w-4 h-4 text-action-success" /> Host Backup Directory
             </span>
             <span className="text-xs text-text-muted">source: {d?.source ?? "loading"}</span>

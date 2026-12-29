@@ -129,7 +129,7 @@ const api = useApi();
                 order: navItems.length + 1,
               })
             }
-            className="surface-card px-4 py-2 min-h-11 bg-action-primary hover:bg-blue-600 text-white font-semibold text-xs flex items-center gap-2 transition"
+            className="surface-card px-4 py-2 min-h-11 bg-action-primary hover:bg-blue-600 text-text-primary font-semibold text-xs flex items-center gap-2 transition"
           >
             <Plus className="w-4 h-4" /> Add Nav Item
           </button>
@@ -157,8 +157,8 @@ const api = useApi();
               onClick={() => setSelectedRole(role)}
               className={`px-4 py-2 min-h-11 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
                 selectedRole === role
-                  ? "bg-action-primary text-white shadow-lg shadow-blue-500/20"
-                  : "bg-bg-surface border border-border text-text-muted hover:text-white"
+                  ? "bg-action-primary text-text-primary shadow-lg shadow-blue-500/20"
+                  : "bg-bg-surface border border-border text-text-muted hover:text-text-primary"
               }`}
             >
               {role}
@@ -307,7 +307,7 @@ const api = useApi();
                   </button>
                   <button
                     type="submit"
-                    className="surface-card px-4 py-2 min-h-11 bg-action-primary text-white text-xs font-semibold hover:bg-blue-600 transition"
+                    className="surface-card px-4 py-2 min-h-11 bg-action-primary text-text-primary text-xs font-semibold hover:bg-blue-600 transition"
                   >
                     Save Item
                   </button>

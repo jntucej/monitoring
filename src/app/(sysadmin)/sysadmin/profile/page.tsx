@@ -324,9 +324,9 @@ const api = useApi();
       {/* Hero Administrator Card */}
       <div className="surface-card bg-bg-surface p-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-6 h-6 bg-rose-500/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="flex flex-col md:flex-row items-start md:items-center gap-6 relative z-10">
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-6 relative z-10 w-full min-w-0">
           <div className="relative">
-            <div className="w-6 h-6 rounded-card bg-action-warning flex items-center justify-center text-white text-2xl font-black overflow-hidden">
+            <div className="size-12 sm:size-14 rounded-card bg-action-warning flex items-center justify-center text-white text-lg sm:text-2xl font-black overflow-hidden">
               {profile?.photoUrl ? (
                 <img src={profile.photoUrl} alt={profile.name} className="w-full h-full object-cover" />
               ) : (
@@ -334,11 +334,11 @@ const api = useApi();
               )}
             </div>
             <div className="surface-card absolute -bottom-1 -right-1 p-1 bg-action-success" title="Active Root Session">
-              <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+              <CheckCircle2 className="size-3.5 text-white" />
             </div>
           </div>
 
-          <div className="flex-1 min-w-4 space-y-1.5">
+          <div className="flex flex-1 min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-xl font-bold text-text-primary truncate">
                 {profile?.name || authUser?.name || "System Administrator"}
@@ -371,13 +371,13 @@ const api = useApi();
 
           {/* Quick Metrics */}
           <div className="flex flex-wrap sm:flex-nowrap gap-3 pt-2 md:pt-0 w-full md:w-auto">
-            <div className="surface-card px-4 py-2.5 bg-bg-elevated text-center min-w25 flex-1 sm:flex-initial">
+            <div className="surface-card px-4 py-2.5 bg-bg-elevated text-center min-w-25 flex-1 sm:flex-initial">
               <div className="text-xs uppercase font-bold text-text-muted tracking-wider">Credential Guard</div>
               <div className="text-xs font-bold text-action-success mt-0.5 flex items-center justify-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> Active
               </div>
             </div>
-            <div className="surface-card px-4 py-2.5 bg-bg-elevated text-center min-w25 flex-1 sm:flex-initial">
+            <div className="surface-card px-4 py-2.5 bg-bg-elevated text-center min-w-25 flex-1 sm:flex-initial">
               <div className="text-xs uppercase font-bold text-text-muted tracking-wider">Active Sessions</div>
               <div className="text-xs font-bold text-action-info mt-0.5">
                 {activeSessionsCount !== null ? activeSessionsCount : "1 Online"}
@@ -480,7 +480,7 @@ const api = useApi();
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="surface-card px-5 py-2.5 bg-sky-600 hover:bg-action-info text-white text-xs font-bold transition-all disabled:opacity-50 flex items-center gap-2"
+                className="surface-card px-5 py-2.5 bg-action-info text-white text-xs font-bold transition-all disabled:opacity-50 flex items-center gap-2"
               >
                 {savingProfile ? (
                   <>

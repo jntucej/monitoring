@@ -50,7 +50,7 @@ export const PATCH = withMutationGuard(async (req) => {
 
   const { rows } = await query<BranchDbRow>(
     `UPDATE public.academic_branches
-     SET ${sets.join(", ")}, updated_at = NOW()
+     SET ${sets.join(", ")}
      WHERE code = $${params.length}
      RETURNING code, short_name, full_name, merged_into, effective_from, effective_to, is_active`,
     params

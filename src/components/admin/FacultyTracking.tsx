@@ -46,7 +46,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div
           onClick={() => { setSelectedStatus("ALL"); setSelectedDept("ALL"); }}
-          className="surface-card p-4 bg-bg-surface hover: cursor-pointer transition-all space-y-1 group"
+          className="surface-card p-4 bg-bg-surface hover:bg-bg-elevated cursor-pointer transition-all space-y-1 group"
           title="Click to show all faculty records"
         >
           <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
@@ -61,7 +61,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
 
         <div
           onClick={() => setSelectedStatus("INSIDE")}
-          className="surface-card p-4 bg-bg-surface hover: cursor-pointer transition-all space-y-1 group"
+          className="surface-card p-4 bg-bg-surface hover:bg-bg-elevated cursor-pointer transition-all space-y-1 group"
           title="Click to filter present faculty"
         >
           <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
@@ -76,7 +76,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
 
         <div
           onClick={() => setSelectedStatus("INSIDE")}
-          className="surface-card p-4 bg-bg-surface hover: cursor-pointer transition-all space-y-1 group"
+          className="surface-card p-4 bg-bg-surface hover:bg-bg-elevated cursor-pointer transition-all space-y-1 group"
           title="Click to filter faculty inside campus"
         >
           <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
@@ -91,7 +91,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
 
         <div
           onClick={() => setSelectedStatus("OUTSIDE")}
-          className="surface-card p-4 bg-bg-surface hover: cursor-pointer transition-all space-y-1 group"
+          className="surface-card p-4 bg-bg-surface hover:bg-bg-elevated cursor-pointer transition-all space-y-1 group"
           title="Click to filter faculty currently outside"
         >
           <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
@@ -106,7 +106,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
 
         <div
           onClick={() => setSelectedStatus("LATE")}
-          className="surface-card p-4 bg-bg-surface hover: cursor-pointer transition-all space-y-1 group"
+          className="surface-card p-4 bg-bg-surface hover:bg-bg-elevated cursor-pointer transition-all space-y-1 group"
           title="Click to filter late arrivals"
         >
           <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
@@ -148,7 +148,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
             <div
               key={dept.department}
               onClick={() => setSelectedDept(selectedDept === dept.department ? "ALL" : dept.department)}
-              className={`p-3.5 transition cursor-pointer "" "hover:bg-[var(--background)]" "" "hover:bg-[var(--background)]"`}
+              className="p-3.5 transition cursor-pointer hover:bg-bg-elevated rounded-lg"
             >
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-xs font-bold text-text-primary truncate max-w-[170px]">
@@ -185,7 +185,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
             placeholder="Search faculty by name, ID, title..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="surface-card w-full pl-9 pr-4 py-2 bg-[var(--background)] text-xs text-text-primary placeholder-[var(--text-muted)] focus:outline-none focus:"
+            className="surface-card w-full pl-9 pr-4 py-2 bg-bg-base text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
           />
         </div>
 
@@ -197,7 +197,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
           <select
             value={selectedDept}
             onChange={(e) => setSelectedDept(e.target.value)}
-            className="surface-card px-3 py-2 bg-[var(--background)] text-xs text-text-primary focus:outline-none focus:"
+            className="surface-card px-3 py-2 bg-bg-base text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
           >
             <option value="ALL">All Departments</option>
             {departmentSummaries.map((d) => (
@@ -210,7 +210,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="surface-card px-3 py-2 bg-[var(--background)] text-xs text-text-primary focus:outline-none focus:"
+            className="surface-card px-3 py-2 bg-bg-base text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
           >
             <option value="ALL">All Statuses</option>
             <option value="INSIDE">Currently Inside</option>
@@ -266,11 +266,11 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                       setSelectedFaculty(fac);
                       setActiveHeatmapDay(null);
                     }}
-                    className="hover:bg-indigo-500/10 cursor-pointer transition group"
+                    className="hover:bg-bg-elevated cursor-pointer transition group"
                   >
                     <td className="py-3.5 px-3">
                       <div className="flex items-center gap-3">
-                        <div className="size-4 bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center font-bold text-action-primary text-xs">
+                        <div className="size-6 rounded-md bg-action-primary/10 border border-action-primary/30 flex items-center justify-center font-bold text-action-primary text-xs">
                           {fac.fullName.replace("Dr. ", "").replace("Prof. ", "").charAt(0)}
                         </div>
                         <div>
@@ -290,7 +290,13 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                     <td className="py-3.5 px-3">
                       <div className="flex flex-col gap-1 items-start">
                         <span
-                          className={`px-2 py-0.5 text-xs font-bold "INSIDE" "text-action-success" "OUTSIDE" "text-action-warning" "text-text-muted" "INSIDE" "text-action-success" "OUTSIDE" "text-action-warning" "text-text-muted"`}
+                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                            fac.status === "INSIDE"
+                              ? "bg-action-success/10 text-action-success"
+                              : fac.status === "OUTSIDE"
+                                ? "bg-action-warning/10 text-action-warning"
+                                : "bg-bg-elevated text-text-muted"
+                          }`}
                         >
                           {fac.status}
                         </span>
@@ -378,17 +384,23 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
             <div className="surface-card p-4 bg-bg-surface flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <div className="size-4 bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center font-bold text-action-primary text-lg">
+                  <div className="size-10 rounded-full bg-action-primary/20 border border-action-primary/40 flex items-center justify-center font-bold text-action-primary text-lg">
                     {selectedFaculty.fullName.replace("Dr. ", "").replace("Prof. ", "").charAt(0)}
                   </div>
                   <span
-                    className={`absolute bottom-0 right-0 w-3.5 h-3.5 borderbg-surface "INSIDE" "bg-action-success" "OUTSIDE" "bg-action-warning" "bg-bg-elevated"`}
+                    className={`absolute bottom-0 right-0 size-3.5 rounded-full border-2 border-bg-surface ${
+                    selectedFaculty.status === "INSIDE"
+                      ? "bg-action-success"
+                      : selectedFaculty.status === "OUTSIDE"
+                        ? "bg-action-warning"
+                        : "bg-bg-elevated"
+                  }`}
                   />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-base font-bold text-text-primary">{selectedFaculty.fullName}</h3>
-                    <span className="surface-card px-2 py-0.5 bg-indigo-500/10 text-action-primary text-xs font-mono font-bold">
+                    <span className="surface-card px-2 py-0.5 bg-action-primary/10 text-action-primary text-xs font-mono font-bold">
                       {selectedFaculty.uniqueId}
                     </span>
                     <span className="surface-card px-2 py-0.5 bg-bg-elevated/10 text-text-primary text-xs font-bold">
@@ -422,7 +434,13 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
 
               <div className="surface-card flex sm:flex-col items-end gap-2 w-full sm:w-auto justify-between sm: pt-2 sm:pt-0">
                 <span
-                  className={`px-3 py-1 text-xs font-bold "INSIDE" "text-action-success" "OUTSIDE" "text-action-warning" "text-text-muted" "INSIDE" "text-action-success" "OUTSIDE" "text-action-warning" "text-text-muted"`}
+                  className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    selectedFaculty.status === "INSIDE"
+                      ? "bg-action-success/10 text-action-success"
+                      : selectedFaculty.status === "OUTSIDE"
+                        ? "bg-action-warning/10 text-action-warning"
+                        : "bg-bg-elevated text-text-muted"
+                  }`}
                 >
                   {selectedFaculty.status === "INSIDE"
                     ? "● CURRENTLY ON CAMPUS"
@@ -449,7 +467,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                   <CheckCircle2 className="w-3.5 h-3.5 text-action-success" /> Attendance Rate
                 </span>
                 <div className="text-xl font-black text-action-success">
-                  {selectedFaculty.attendanceRate ?? 92}%
+                  {selectedFaculty.attendanceRate != null ? `${selectedFaculty.attendanceRate}%` : "—"}
                 </div>
                 <p className="text-xs text-text-muted">30-day average</p>
               </div>
@@ -471,7 +489,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                   <Calendar className="w-3.5 h-3.5 text-action-primary" /> Days Present
                 </span>
                 <div className="text-xl font-black text-text-primary">
-                  {selectedFaculty.monthlyStats?.presentDays ?? 20} <span className="text-xs font-normal text-text-muted">/ 22</span>
+                  {selectedFaculty.monthlyStats?.presentDays ?? "—"} <span className="text-xs font-normal text-text-muted">/ 22</span>
                 </div>
                 <p className="text-xs text-text-muted">Working days present</p>
               </div>
@@ -481,7 +499,7 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                   <AlertTriangle className="w-3.5 h-3.5 text-action-warning" /> Late Arrivals
                 </span>
                 <div className="text-xl font-black text-action-warning">
-                  {selectedFaculty.monthlyStats?.lateDays ?? 2}
+                  {selectedFaculty.monthlyStats?.lateDays ?? "—"}
                 </div>
                 <p className="text-xs text-text-muted">Check-ins after 10:00 AM</p>
               </div>
@@ -500,16 +518,16 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                 </div>
                 <div className="flex items-center gap-2 flex-wrap text-xs">
                   <span className="flex items-center gap-1">
-                    <span className="size-2 bg-action-success inline-block" /> On Time (&lt;10:00 AM)
+                    <span className="size-2 bg-action-success inline-block rounded-full" /> On Time (&lt;10:00 AM)
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="size-2 bg-action-warning inline-block" /> Late (&gt;10:00 AM)
+                    <span className="size-2 bg-action-warning inline-block rounded-full" /> Late (&gt;10:00 AM)
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="size-2 bg-action-primary inline-block" /> Inside Today
+                    <span className="size-2 bg-action-primary inline-block rounded-full" /> Inside Today
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="size-2 bg-rose-500/40 inline-block" /> Absent
+                    <span className="size-2 bg-action-danger/40 inline-block rounded-full" /> Absent
                   </span>
                   <span className="flex items-center gap-1">
                     <span className="size-2 bg-bg-elevated/50 inline-block" /> Weekend
@@ -522,17 +540,18 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                   const dayNum = day.date.slice(8);
                   const isSelected = activeHeatmapDay?.date === day.date;
 
-                  let colorClass = "bg-bg-elevated/40 text-text-muted border-border/30";
+                  let colorClass = "border border-border/30 bg-bg-elevated/40 text-text-muted";
+                  if (isSelected) colorClass = "ring-2 ring-action-primary scale-105 " + colorClass;
                   if (day.status === "ON_TIME") {
-                    colorClass = "bg-emerald-500/20 text-action-success border-emerald-500/40 hover:bg-action-success hover:text-white";
+                    colorClass = "border border-action-success/30 bg-action-success/15 text-action-success hover:bg-action-success hover:text-bg-surface";
                   } else if (day.status === "LATE") {
-                    colorClass = "bg-amber-500/20 text-action-warning border-amber-500/40 hover:bg-action-warning hover:text-white";
+                    colorClass = "border border-action-warning/30 bg-action-warning/15 text-action-warning hover:bg-action-warning hover:text-bg-surface";
                   } else if (day.status === "INSIDE") {
-                    colorClass = "bg-indigo-500/30 text-indigo-300 border-indigo-500/60 font-bold hover:bg-action-primary hover:text-white animate-pulse";
+                    colorClass = "border border-action-primary/50 bg-action-primary/25 text-action-primary font-bold hover:bg-action-primary hover:text-bg-surface animate-pulse";
                   } else if (day.status === "ABSENT") {
-                    colorClass = "bg-rose-500/10 text-action-danger border-rose-500/20 hover:bg-rose-500/30";
+                    colorClass = "border border-action-danger/20 bg-action-danger/10 text-action-danger hover:bg-action-danger/30";
                   } else if (day.status === "WEEKEND") {
-                    colorClass = "bg-bg-elevated/30 text-text-muted border-border/20 opacity-60";
+                    colorClass = "border border-border/20 bg-bg-elevated/30 text-text-muted opacity-60";
                   }
 
                   return (
@@ -540,7 +559,8 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                       key={day.date + idx}
                       onClick={() => setActiveHeatmapDay(day)}
                       onMouseEnter={() => setActiveHeatmapDay(day)}
-                      className={`p-2 text-center transition flex flex-col items-center justify-center min-h13 "ring-2 ring-indigo-400 scale-105" "" "ring-2 ring-indigo-400 scale-105" ""`}
+                      aria-pressed={isSelected}
+                      className={`p-2 text-center transition flex flex-col items-center justify-center min-h-13 rounded-lg ${colorClass}`}
                     >
                       <span className="text-xs font-bold">{dayNum}</span>
                       <span className="text-xs opacity-80 uppercase">{day.dayLabel.split(",")[0]}</span>
@@ -553,11 +573,21 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
               </div>
               {/* Active Day Detail Card */}
               {activeHeatmapDay && (
-                <div className="surface-card p-3 bg-[var(--background)] flex items-center justify-between text-xs transition mt-3">
+                <div className="surface-card p-3 bg-bg-base flex items-center justify-between text-xs transition mt-3">
                   <div className="flex items-center gap-3">
                     <div className="font-bold text-text-primary">{activeHeatmapDay.dayLabel}</div>
                     <span
-                      className={`px-2 py-0.5 text-xs font-bold uppercase "ON_TIME" "text-action-success" "LATE" "text-action-warning" "INSIDE" "text-action-primary" "ABSENT" "text-action-danger" "text-text-muted" "ON_TIME" "text-action-success" "LATE" "text-action-warning" "INSIDE" "text-action-primary" "ABSENT" "text-action-danger" "text-text-muted"`}
+                      className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${
+                        activeHeatmapDay.status === "ON_TIME"
+                          ? "text-action-success"
+                          : activeHeatmapDay.status === "LATE"
+                            ? "text-action-warning"
+                            : activeHeatmapDay.status === "INSIDE"
+                              ? "text-action-primary"
+                              : activeHeatmapDay.status === "ABSENT"
+                                ? "text-action-danger"
+                                : "text-text-muted"
+                      }`}
                     >
                       {activeHeatmapDay.status === "LATE" ? "LATE ARRIVAL (>10:00 AM)" : activeHeatmapDay.status}
                     </span>
@@ -588,11 +618,13 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
                   {selectedFaculty.recentLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="surface-card p-2.5 bg-[var(--background)] flex items-center justify-between text-xs"
+                      className="surface-card p-2.5 bg-bg-base flex items-center justify-between text-xs"
                     >
                       <div className="flex items-center gap-2.5">
                         <span
-                          className={`px-2 py-0.5 text-xs font-bold "IN" "text-action-success" "text-action-warning" "IN" "text-action-success" "text-action-warning"`}
+                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                            log.direction === "IN" ? "text-action-success" : "text-action-warning"
+                          }`}
                         >
                           {log.direction === "IN" ? "GATE ENTRY (IN)" : "GATE EXIT (OUT)"}
                         </span>

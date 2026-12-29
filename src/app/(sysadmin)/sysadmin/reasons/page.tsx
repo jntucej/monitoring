@@ -223,7 +223,7 @@ const api = useApi();
             value="all"
             className={cn(
               "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2",
-              activeTab === "all" ? "bg-action-primary text-white" : "bg-bg-surface text-text-secondary border border-border"
+              activeTab === "all" ? "bg-action-primary text-text-primary" : "bg-bg-surface text-text-secondary border border-border"
             )}
           >
             All Workflows ({reasons.length})
@@ -234,7 +234,7 @@ const api = useApi();
               value={opt.value}
               className={cn(
                 "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2",
-                activeTab === opt.value ? "bg-action-primary text-white" : "bg-bg-surface text-text-secondary border border-border"
+                activeTab === opt.value ? "bg-action-primary text-text-primary" : "bg-bg-surface text-text-secondary border border-border"
               )}
             >
               <opt.icon className="w-3.5 h-3.5" />

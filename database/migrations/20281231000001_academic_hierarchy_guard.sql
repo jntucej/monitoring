@@ -58,8 +58,8 @@ WHERE c.is_active = TRUE;
 CREATE OR REPLACE VIEW public.vw_dependency_subjects AS
 SELECT
   'subject' AS dependent_type,
-  s.id::text AS dependent_id,
-  s.name AS dependent_name,
+  s.code AS dependent_id,
+  s.label AS dependent_name,
   'branch' AS depends_on_type,
   s.department_id AS depends_on_id,
   'Will be deactivated (is_active = false)' AS impact
@@ -120,22 +120,27 @@ LANGUAGE plpgsql
 AS $function$
 DECLARE
   v_row JSONB;
+  v_table_name TEXT;
   v_impacts JSONB := '[]'::jsonb;
   v_snapshot_id UUID;
   v_protected INTEGER := 0;
 BEGIN
-  -- 1. Fetch the row to back up
+  -- 1. Fetch the row to back up.
+  --    Map the logical entity_type to the real table name.
+  --    %I in format() requires a constant; resolve the table name first.
+  v_table_name := CASE p_entity_type
+    WHEN 'program' THEN 'academic_programs'
+    WHEN 'branch' THEN 'academic_branches'
+    WHEN 'regulation' THEN 'academic_regulations'
+    WHEN 'entry_mode' THEN 'entry_modes'
+    WHEN 'year' THEN 'academic_years'
+    WHEN 'course' THEN 'academic_courses'
+    ELSE p_entity_type
+  END;
+
   EXECUTE format(
-    'SELECT to_jsonb(t) FROM public.%I t WHERE %L = $1',
-    p_entity_type,
-    CASE p_entity_type
-      WHEN 'program' THEN 'code'
-      WHEN 'branch' THEN 'code'
-      WHEN 'regulation' THEN 'code'
-      WHEN 'entry_mode' THEN 'code'
-      WHEN 'year' THEN 'code'
-      ELSE 'id'
-    END
+    'SELECT to_jsonb(t) FROM public.%I t WHERE code = $1',
+    v_table_name
   ) INTO v_row USING p_entity_id;
 
   IF v_row IS NULL THEN
@@ -208,13 +213,13 @@ BEGIN
   VALUES (p_entity_type, p_entity_id, v_row, p_deleted_by, p_reason)
   RETURNING id INTO v_snapshot_id;
 
-  -- 5. Return impact report
+  -- 5. Emit the impact report as exactly one table row
   can_delete := TRUE;
   impact_count := COALESCE(jsonb_array_length(v_impacts), 0);
   impacts := v_impacts;
   snapshot_id := v_snapshot_id;
 
-  RETURN;
+  RETURN NEXT;
 END;
 $function$;
 
@@ -259,9 +264,9 @@ BEGIN
   END IF;
 
   -- Run generic delete guard
-  SELECT can_delete, impact_count, impacts, snapshot_id
+  SELECT dg.can_delete, dg.impact_count, dg.impacts, dg.snapshot_id
   INTO v_can_delete, v_impact_count, v_impacts, v_snapshot_id
-  FROM public.delete_guard('program', p_code, p_deleted_by, p_reason);
+  FROM public.delete_guard('program', p_code, p_deleted_by, p_reason) AS dg;
 
   -- Actually delete
   DELETE FROM public.academic_programs WHERE code = p_code;
@@ -296,9 +301,25 @@ DECLARE
   v_impacts JSONB;
   v_snapshot_id UUID;
 BEGIN
-  SELECT can_delete, impact_count, impacts, snapshot_id
+  SELECT dg.can_delete, dg.impact_count, dg.impacts, dg.snapshot_id
   INTO v_can_delete, v_impact_count, v_impacts, v_snapshot_id
-  FROM public.delete_guard('branch', p_code, p_deleted_by, p_reason);
+  FROM public.delete_guard('branch', p_code, p_deleted_by, p_reason) AS dg;
+
+  -- Deactivate dependent classes, subjects, faculty assignments, and courses
+  UPDATE public.classes SET is_active = FALSE
+   WHERE department_id = p_code AND is_active = TRUE;
+
+  UPDATE public.subjects SET is_active = FALSE
+   WHERE department_id = p_code AND is_active = TRUE;
+
+  UPDATE public.academic_courses SET is_active = FALSE
+   WHERE branch_code = p_code AND is_active = TRUE;
+
+  UPDATE public.faculty_assignments fa SET is_active = FALSE
+   FROM public.classes c
+   WHERE fa.class_id = c.id
+     AND c.department_id = p_code
+     AND fa.is_active = TRUE;
 
   DELETE FROM public.academic_branches WHERE code = p_code;
 
@@ -332,9 +353,13 @@ DECLARE
   v_impacts JSONB;
   v_snapshot_id UUID;
 BEGIN
-  SELECT can_delete, impact_count, impacts, snapshot_id
+  SELECT dg.can_delete, dg.impact_count, dg.impacts, dg.snapshot_id
   INTO v_can_delete, v_impact_count, v_impacts, v_snapshot_id
-  FROM public.delete_guard('regulation', p_code, p_deleted_by, p_reason);
+  FROM public.delete_guard('regulation', p_code, p_deleted_by, p_reason) AS dg;
+
+  -- Deactivate courses under this regulation
+  UPDATE public.academic_courses SET is_active = FALSE
+   WHERE regulation_code = p_code AND is_active = TRUE;
 
   DELETE FROM public.academic_regulations WHERE code = p_code;
 
@@ -368,9 +393,15 @@ DECLARE
   v_impacts JSONB;
   v_snapshot_id UUID;
 BEGIN
-  SELECT can_delete, impact_count, impacts, snapshot_id
+  SELECT dg.can_delete, dg.impact_count, dg.impacts, dg.snapshot_id
   INTO v_can_delete, v_impact_count, v_impacts, v_snapshot_id
-  FROM public.delete_guard('entry_mode', p_code, p_deleted_by, p_reason);
+  FROM public.delete_guard('entry_mode', p_code, p_deleted_by, p_reason) AS dg;
+
+  -- Deactivate student history rows using this entry mode
+  UPDATE public.student_academic_history
+   SET academic_status = 'detained'
+   WHERE entry_mode_code = p_code
+     AND academic_status = 'active';
 
   DELETE FROM public.entry_modes WHERE code = p_code;
 
@@ -404,9 +435,13 @@ DECLARE
   v_impacts JSONB;
   v_snapshot_id UUID;
 BEGIN
-  SELECT can_delete, impact_count, impacts, snapshot_id
+  SELECT dg.can_delete, dg.impact_count, dg.impacts, dg.snapshot_id
   INTO v_can_delete, v_impact_count, v_impacts, v_snapshot_id
-  FROM public.delete_guard('year', p_code, p_deleted_by, p_reason);
+  FROM public.delete_guard('year', p_code, p_deleted_by, p_reason) AS dg;
+
+  -- Deactivate active semesters and student history for this year
+  UPDATE public.academic_semesters SET status = 'archived'
+   WHERE academic_year_code = p_code AND status IN ('upcoming', 'active');
 
   DELETE FROM public.academic_years WHERE code = p_code;
 
@@ -442,9 +477,9 @@ DECLARE
   v_impacts JSONB;
   v_snapshot_id UUID;
 BEGIN
-  SELECT can_delete, impact_count, impacts, snapshot_id
+  SELECT dg.can_delete, dg.impact_count, dg.impacts, dg.snapshot_id
   INTO v_can_delete, v_impact_count, v_impacts, v_snapshot_id
-  FROM public.delete_guard('course', p_code, p_deleted_by, p_reason);
+  FROM public.delete_guard('course', p_code, p_deleted_by, p_reason) AS dg;
 
   DELETE FROM public.academic_courses WHERE code = p_code;
 

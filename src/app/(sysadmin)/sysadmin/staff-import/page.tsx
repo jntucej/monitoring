@@ -439,16 +439,16 @@ export default function StaffImportWorkbenchPage() {
   }
 
   const inputClass =
-    "w-full rounded border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none";
-  const labelClass = "mb-1 block text-xs font-medium text-zinc-400";
-  const selectClass = inputClass + " bg-zinc-800";
+    "w-full rounded border border-border bg-bg-elevated px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-emerald-500 focus:outline-none";
+  const labelClass = "mb-1 block text-xs font-medium text-text-muted";
+  const selectClass = inputClass + " bg-bg-elevated";
 
   return (
     <AuthGuard allowedRoles={["sysadmin", "admin", "hod", "principal"]}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Staff Bulk Import</h1>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-text-muted">
             Onboard non-student employees. Use the form for single entries or upload
             CSV/JSON for bulk imports. emp_code is auto-generated when missing.
             OUTSOURCED rows require vendor contract fields.
@@ -456,15 +456,15 @@ export default function StaffImportWorkbenchPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 border-b border-zinc-800">
+        <div className="flex gap-2 border-b border-border">
           {(["form", "upload"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
                 tab === t
-                  ? "bg-zinc-800 text-emerald-400 border-b-2 border-emerald-500"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-bg-elevated text-emerald-400 border-b-2 border-emerald-500"
+                  : "text-text-muted hover:text-text-primary"
               }`}
             >
               {t === "form" ? "Manual Form" : "File Upload"}
@@ -474,10 +474,10 @@ export default function StaffImportWorkbenchPage() {
 
         {/* ── Form Tab ─────────────────────────────────────────────── */}
         {tab === "form" && (
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-5 space-y-4">
+          <div className="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
             <div>
               <h2 className="text-lg font-semibold">Employee Details</h2>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-text-muted">
                 Fields marked * are required. Role must be from the active role
                 registry. emp_code is optional — auto-generated when blank.
               </p>
@@ -770,7 +770,7 @@ export default function StaffImportWorkbenchPage() {
               <button
                 onClick={handleFormValidate}
                 disabled={busy}
-                className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-text-primary disabled:opacity-50"
               >
                 Validate &amp; Stage
               </button>
@@ -780,7 +780,7 @@ export default function StaffImportWorkbenchPage() {
                   setFormErrors([]);
                   setFormWarnings([]);
                 }}
-                className="rounded border border-zinc-700 px-4 py-2 text-sm text-zinc-300"
+                className="rounded border border-border px-4 py-2 text-sm text-text-secondary"
               >
                 Clear
               </button>
@@ -790,7 +790,7 @@ export default function StaffImportWorkbenchPage() {
 
         {/* ── Upload Tab ─────────────────────────────────────────────── */}
         {tab === "upload" && (
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
+          <div className="rounded-lg border border-border bg-bg-surface p-4">
             <div className="flex flex-wrap items-center gap-3">
               <input
                 ref={fileRef}
@@ -806,21 +806,21 @@ export default function StaffImportWorkbenchPage() {
               <button
                 onClick={() => fileRef.current?.click()}
                 disabled={busy}
-                className="rounded bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 disabled:opacity-50"
+                className="rounded bg-bg-elevated px-4 py-2 text-sm font-medium text-text-primary disabled:opacity-50"
               >
                 Upload CSV / JSON
               </button>
-              <a href="/staff_import_sample.csv" className="text-sm text-zinc-500 underline">
+              <a href="/staff_import_sample.csv" className="text-sm text-text-muted underline">
                 Sample CSV
               </a>
-              <a href="/staff_import_sample.json" className="text-sm text-zinc-500 underline">
+              <a href="/staff_import_sample.json" className="text-sm text-text-muted underline">
                 Sample JSON
               </a>
               {batchCode && !commitResult && (
                 <button
                   onClick={() => void commit()}
                   disabled={busy}
-                  className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                  className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-text-primary disabled:opacity-50"
                 >
                   Commit {counts.valid + counts.warning} valid/warning rows
                 </button>
@@ -828,7 +828,7 @@ export default function StaffImportWorkbenchPage() {
               {rows.some((r) => r.status === "ERROR" || r.status === "WARNING") && !commitResult && (
                 <button
                   onClick={downloadInvalidRows}
-                  className="rounded border border-zinc-600 px-3 py-2 text-sm text-zinc-300"
+                  className="rounded border border-border-strong px-3 py-2 text-sm text-text-secondary"
                   title="Download invalid/valid-with-warnings rows as CSV for fixing and re-uploading"
                 >
                   Export invalid rows
@@ -841,14 +841,14 @@ export default function StaffImportWorkbenchPage() {
 
         {/* ── Batch review (shared) ──────────────────────────────────── */}
         {batchCode && !commitResult && (
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
+          <div className="rounded-lg border border-border bg-bg-surface p-4">
             <h2 className="text-lg font-semibold">
               Batch {batchCode} — {counts.total} rows (
               {counts.valid} valid · {counts.warning} warn · {counts.error} error)
             </h2>
             <div className="mt-3 space-y-1 max-h-64 overflow-auto">
               {validRows.map((r) => (
-                <div key={r.row} className="text-sm text-zinc-300">
+                <div key={r.row} className="text-sm text-text-secondary">
                   <div className="flex justify-between">
                     <span>
                       {r.emp_code || "(auto)"} · {r.name} · {r.role}
@@ -861,7 +861,7 @@ export default function StaffImportWorkbenchPage() {
                 </div>
               ))}
               {warnRows.map((r) => (
-                <div key={r.row} className="text-sm text-zinc-300">
+                <div key={r.row} className="text-sm text-text-secondary">
                   <div className="flex justify-between">
                     <span>
                       {r.emp_code || "(auto)"} · {r.name} · {r.role}
@@ -876,7 +876,7 @@ export default function StaffImportWorkbenchPage() {
                 </div>
               ))}
               {errorRows.map((r) => (
-                <div key={r.row} className="text-sm text-zinc-300">
+                <div key={r.row} className="text-sm text-text-secondary">
                   <div className="flex justify-between">
                     <span>
                       {r.emp_code || "(auto)"} · {r.name} · {r.role}
@@ -893,7 +893,7 @@ export default function StaffImportWorkbenchPage() {
               <button
                 onClick={() => void commit()}
                 disabled={busy}
-                className="mt-3 rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="mt-3 rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-text-primary disabled:opacity-50"
               >
                 Commit {counts.valid + counts.warning} rows
               </button>
@@ -903,31 +903,31 @@ export default function StaffImportWorkbenchPage() {
 
         {/* ── Commit result ──────────────────────────────────────────── */}
         {commitResult && (
-          <div className="rounded-lg border border-emerald-800 bg-zinc-900 p-4">
+          <div className="rounded-lg border border-emerald-800 bg-bg-surface p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-emerald-400">Import Report</h2>
               <div className="flex gap-2">
                 <button
                   onClick={downloadFullReport}
-                  className="rounded bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-900"
+                  className="rounded bg-bg-elevated px-3 py-1.5 text-xs font-medium text-text-primary"
                 >
                   Export CSV report
                 </button>
                 <button
                   onClick={downloadCompletedJson}
-                  className="rounded bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-900"
+                  className="rounded bg-bg-elevated px-3 py-1.5 text-xs font-medium text-text-primary"
                 >
                   Export JSON
                 </button>
               </div>
             </div>
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-text-secondary">
               {commitResult.committed} committed · {commitResult.skippedDuplicates}{" "}
               duplicates skipped · {commitResult.quarantined} quarantined
             </p>
 
             {/* Report filter tabs */}
-            <div className="mt-3 flex gap-1 border-b border-zinc-800">
+            <div className="mt-3 flex gap-1 border-b border-border">
               {([
                 ["all", "All"],
                 ["committed", "Committed"],
@@ -939,8 +939,8 @@ export default function StaffImportWorkbenchPage() {
                   onClick={() => setReportTab(key)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-t ${
                     reportTab === key
-                      ? "bg-zinc-800 text-emerald-400 border-b border-emerald-500"
-                      : "text-zinc-400 hover:text-zinc-200"
+                      ? "bg-bg-elevated text-emerald-400 border-b border-emerald-500"
+                      : "text-text-muted hover:text-text-primary"
                   }`}
                 >
                   {label}
@@ -951,8 +951,8 @@ export default function StaffImportWorkbenchPage() {
             {/* Report table */}
             <div className="mt-3 overflow-x-auto max-h-64 overflow-y-auto">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-zinc-900">
-                  <tr className="text-zinc-500">
+                <thead className="sticky top-0 bg-bg-surface">
+                  <tr className="text-text-muted">
                     <th className="px-2 py-1.5">Row</th>
                     <th className="px-2 py-1.5">Emp Code</th>
                     <th className="px-2 py-1.5">Name</th>
@@ -964,8 +964,8 @@ export default function StaffImportWorkbenchPage() {
                 </thead>
                 <tbody>
                   {filteredReport().map((r) => (
-                    <tr key={r.rowNo} className="border-t border-zinc-800 text-zinc-300">
-                      <td className="px-2 py-1.5 text-zinc-500">{r.rowNo}</td>
+                    <tr key={r.rowNo} className="border-t border-border text-text-secondary">
+                      <td className="px-2 py-1.5 text-text-muted">{r.rowNo}</td>
                       <td className="px-2 py-1.5 font-mono">{r.code}</td>
                       <td className="px-2 py-1.5">{r.name}</td>
                       <td className="px-2 py-1.5">{r.email}</td>
@@ -986,7 +986,7 @@ export default function StaffImportWorkbenchPage() {
                   ))}
                   {filteredReport().length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-2 py-3 text-zinc-500">
+                      <td colSpan={7} className="px-2 py-3 text-text-muted">
                         No rows in this view.
                       </td>
                     </tr>
@@ -1000,20 +1000,20 @@ export default function StaffImportWorkbenchPage() {
               <>
                 <button
                   onClick={() => setShowCreds((s) => !s)}
-                  className="mt-3 text-sm text-zinc-400 underline"
+                  className="mt-3 text-sm text-text-muted underline"
                 >
                   {showCreds ? "Hide" : "Show"} auto-generated credentials (one-time)
                 </button>
                 {showCreds && (
                   <div className="mt-2 space-y-1">
                     {commitResult.generatedCredentials.map((c) => (
-                      <div key={c.empCode} className="text-sm text-zinc-300">
+                      <div key={c.empCode} className="text-sm text-text-secondary">
                         <span className="font-mono">{c.empCode}</span>: password{" "}
                         <span className="font-mono text-emerald-400">{c.password}</span> · PIN{" "}
                         <span className="font-mono text-emerald-400">{c.pin}</span>
                       </div>
                     ))}
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-text-muted">
                       Hand these to the employee. They must change their password on
                       first login. Credentials are not re-served by any other endpoint.
                     </p>

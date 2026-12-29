@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { NOINDEX_METADATA } from "@/lib/seo";
 import { SysAdminShell } from "./SysAdminShell";
-import { Sidebar } from "@/components/sysadmin/Sidebar";
 
 export const metadata: Metadata = NOINDEX_METADATA;
 
@@ -10,14 +9,9 @@ export default function SysAdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <SysAdminShell>
-      <div className="flex h-screen overflow-hidden">
-        <Sidebar overview={null} />
-        <main className="flex-1 overflow-y-auto bg-sys-bg relative z-0">
-          <div className="px-6 pb-8">{children}</div>
-        </main>
-      </div>
-    </SysAdminShell>
-  );
+  // NOTE: no sidebar/h-screen shell here. The console chrome (Sidebar + main
+  // scroll region + mobile drawer) is owned by (sysadmin)/sysadmin/layout.tsx
+  // so sub-pages render inside that shell instead of nesting a second,
+  // duplicated sidebar. Pages own their own vertical spacing.
+  return <SysAdminShell>{children}</SysAdminShell>;
 }

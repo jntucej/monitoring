@@ -9,8 +9,6 @@ interface ProgramDbRow {
   name: string;
   duration_years: number;
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
 }
 
 function toProgram(r: ProgramDbRow): AcademicProgram {
@@ -19,14 +17,16 @@ function toProgram(r: ProgramDbRow): AcademicProgram {
     name: r.name,
     durationYears: r.duration_years,
     isActive: r.is_active,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
+    // academic_programs has no created_at/updated_at columns; use empty strings
+    // so the AcademicProgram contract shape is preserved.
+    createdAt: "",
+    updatedAt: "",
   };
 }
 
 export const GET = withMutationGuard(async () => {
   const res = await query<ProgramDbRow>(
-    `SELECT code, name, duration_years, is_active, created_at, updated_at
+    `SELECT code, name, duration_years, is_active
      FROM public.academic_programs
      ORDER BY code`
   );
@@ -40,10 +40,11 @@ export const POST = withMutationGuard(async (req) => {
     return fail("VALIDATION_ERROR", "code, name, and durationYears are required", 400);
   }
 
-  const { rows } = await query<AcademicProgram>(
+  const { rows } = await query<ProgramDbRow>(
     `INSERT INTO public.academic_programs (code, name, duration_years)
      VALUES ($1, $2, $3)
-     RETURNING code, name, duration_years, is_active, created_at, updated_at`,
+     ON CONFLICT (code) DO NOTHING
+     RETURNING code, name, duration_years, is_active`,
     [body.code.toUpperCase(), body.name, body.durationYears]
   );
 

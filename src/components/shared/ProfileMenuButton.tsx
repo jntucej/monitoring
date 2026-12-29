@@ -42,8 +42,8 @@ type AccentId = "emerald" | "rose" | "sky" | "amber" | "violet";
 const ACCENTS: Record<AccentId, { label: string; swatch: string; ring: string }> = {
   emerald: { label: "Emerald", swatch: "bg-action-success", ring: "ring-action-success" },
   rose:    { label: "Rose",    swatch: "bg-action-danger",    ring: "ring-action-danger" },
-  sky:     { label: "Sky",     swatch: "bg-action-info",     ring: "ringaction-info" },
-  amber:   { label: "Amber",   swatch: "bg-action-warning",   ring: "ringaction-warning" },
+  sky:     { label: "Sky",     swatch: "bg-action-info",     ring: "ring-action-info" },
+  amber:   { label: "Amber",   swatch: "bg-action-warning",   ring: "ring-action-warning" },
   violet:  { label: "Violet",  swatch: "bg-unit-c",  ring: "ring-unit-c" },
 };
 
@@ -140,7 +140,9 @@ export function ProfileMenuButton({
         className={cn(
           "group relative inline-flex items-center gap-2 rounded-full border border-border bg-bg-surface p-1 transition-all hover:bg-bg-elevated",
           "focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary",
-          compact ? "size-6 justify-center" : "size-6 sm:w-auto sm:pr-3 sm:pl-1"
+          compact
+            ? "shrink-0 size-8 justify-center"
+            : "w-full sm:w-auto sm:shrink-0 sm:w-fit sm:pr-3 sm:pl-1.5"
         )}
       >
         {user?.photoUrl || user?.avatarUrl ? (
@@ -231,7 +233,7 @@ export function ProfileMenuButton({
               hint="Sessions & access"
               onClick={() => nav(securityHref)}
             />
-            <div className="h-px bgborder my-1.5" />
+            <div className="h-px bg-border my-1.5" />
             <button
               type="button"
               onClick={signOut}

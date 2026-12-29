@@ -566,7 +566,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
                                       {hasLive && (
                                         <span
                                           className={cn(
-                                            "ml-auto inline-flex items-center justify-center text-xs font-medium min-w4 h4 px-1",
+                                            "ml-auto inline-flex items-center justify-center text-xs font-medium min-w-[18px] h-[18px] px-1",
                                             isChildActive
                                               ? "text-text-primary"
                                               : "text-text-muted"
@@ -664,7 +664,9 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
 
       {/* Account footer: profile button + appearance + sign out */}
       <div className="shrink-0 p-2 space-y-1.5">
-        <ProfileMenuButton consoleRoot="/sysadmin" compact={collapsed} />
+        <div className="flex flex-col items-stretch sm:items-end">
+          <ProfileMenuButton consoleRoot="/sysadmin" compact={collapsed} />
+        </div>
         {!collapsed && (
           <RoleLogoutButton variant="compact" className="w-full justify-center" />
         )}

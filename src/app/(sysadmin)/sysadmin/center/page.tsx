@@ -80,7 +80,7 @@ export default function SysadminCenterPage() {
               type="button"
               onClick={() => setTab(k)}
               className={`px-2.5 py-1 text-xs font-medium ${
-                tab === k ? "bg-action-primary text-white" : "bg-bg-surface text-text-primary"
+                tab === k ? "bg-action-primary text-text-primary" : "bg-bg-surface text-text-primary"
               }`}
             >
               {k}

@@ -175,7 +175,7 @@ function AppMapInner() {
             <button
               type="button"
               onClick={handleRegen}
-              className="ml-auto rounded-md border border-border bg-action-primary px-3 py-1 text-sm text-white hover:bg-action-primary-hover"
+              className="ml-auto rounded-md border border-border bg-action-primary px-3 py-1 text-sm text-text-primary hover:bg-action-primary-hover"
             >
               Re-read map
             </button>

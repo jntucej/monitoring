@@ -282,7 +282,7 @@ const api = useApi();
             <p className="text-sm text-text-muted mt-1">{gates.length} gates · add / edit / assign operators · all DB-driven</p>
           </div>
           <button onClick={() => { setEditing(null); setForm({ locationCode: "", name: "", location: "", type: "main", audience: "all" }); setShowAdd(true); }}
-            className="surface-card flex items-center gap-2 px-4 py-2.5 min-h-11 bg-action-success text-white text-sm font-semibold hover:bg-action-success self-start">
+            className="surface-card flex items-center gap-2 px-4 py-2.5 min-h-11 bg-action-success text-text-primary text-sm font-semibold hover:bg-action-success self-start">
             <Plus className="w-4 h-4" /> Add Gate
           </button>
         </div>
@@ -362,7 +362,7 @@ const api = useApi();
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowAdd(false)} className="surface-card px-4 py-2 min-h-11 hover:bg-bg-elevated text-text-secondary text-xs font-semibold">Cancel</button>
-                <button type="submit" className="surface-card px-4 py-2 min-h-11 bg-action-success hover:bg-action-success text-white text-xs font-bold">Save Gate</button>
+                <button type="submit" className="surface-card px-4 py-2 min-h-11 bg-action-success hover:bg-action-success text-text-primary text-xs font-bold">Save Gate</button>
               </div>
             </form>
           </div>
@@ -387,7 +387,7 @@ const api = useApi();
                       placeholder="Type at least 2 chars..." className="surface-card w-full min-h-11 pl-9 pr-3 py-2 bg-bg-surface text-text-primary focus:outline-none focus:" />
                   </div>
                 </div>
-                <div className="max-h-5 overflow-y-auto space-y-1.5 divide-y divide-slate-800/50">
+                <div className="max-h-5 overflow-y-auto space-y-1.5 divide-y divide-border/50">
                   {userResults.map((u) => (
                     <div key={u.id} className="pt-2 first:pt-0 flex items-center justify-between gap-2">
                       <div>
@@ -395,7 +395,7 @@ const api = useApi();
                         <div className="text-xs text-text-muted">{u.role} · {u.uniqueId || u.email}</div>
                       </div>
                       <button type="button" onClick={() => assignUserToGate(u)}
-                        className="surface-card px-3 py-1.5 min-h-11 bg-action-success hover:bg-action-success text-white font-bold shrink-0 flex items-center justify-center">
+                        className="surface-card px-3 py-1.5 min-h-11 bg-action-success hover:bg-action-success text-text-primary font-bold shrink-0 flex items-center justify-center">
                         Assign
                       </button>
                     </div>
@@ -464,7 +464,7 @@ const api = useApi();
                     {gates.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                   </select>
                   <button type="button" onClick={() => setKioskDefault(kioskOperator.id, kioskGate || null)} disabled={kioskBusy || !kioskGate}
-                    className="surface-card px-3 py-1.5 min-h-11 bg-action-success hover:bg-action-success text-white font-bold disabled:opacity-50">
+                    className="surface-card px-3 py-1.5 min-h-11 bg-action-success hover:bg-action-success text-text-primary font-bold disabled:opacity-50">
                     Save Gate Bind
                   </button>
                 </div>
@@ -481,7 +481,7 @@ const api = useApi();
                   <button type="button" onClick={() => {
                     const sel = (document.getElementById("kiosk-select") as HTMLSelectElement)?.value;
                     if (sel) setKioskDefault(sel, gates[0]?.id || null);
-                  }} disabled={kioskBusy} className="surface-card px-4 py-2 min-h-11 bg-action-success hover:bg-action-success text-white text-xs font-bold">
+                  }} disabled={kioskBusy} className="surface-card px-4 py-2 min-h-11 bg-action-success hover:bg-action-success text-text-primary text-xs font-bold">
                     Designate as Kiosk Default
                   </button>
                 </div>

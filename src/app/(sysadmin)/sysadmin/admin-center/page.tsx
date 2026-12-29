@@ -138,7 +138,7 @@ export default function SysadminAdminCenterPage() {
               type="button"
               onClick={() => setTab(k)}
               className={`px-2.5 py-1 text-xs font-medium ${
-                tab === k ? "bg-action-primary text-white" : "bg-bg-surface text-text-primary"
+                tab === k ? "bg-action-primary text-text-primary" : "bg-bg-surface text-text-primary"
               }`}
             >
               {k}
@@ -364,7 +364,7 @@ export default function SysadminAdminCenterPage() {
               <button
                 type="button"
                 onClick={() => runOp("verify_latest_backup")}
-                className="bg-action-primary px-3 py-1 text-xs font-medium text-white"
+                className="bg-action-primary px-3 py-1 text-xs font-medium text-text-primary"
               >
                 Verify Latest Backup
               </button>
@@ -436,7 +436,7 @@ export default function SysadminAdminCenterPage() {
             </p>
             {opsAgent?.reachable && (
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" onClick={() => runOp("retry_failed_notifications")} className="bg-action-primary px-3 py-1 text-xs font-medium text-white">
+                <button type="button" onClick={() => runOp("retry_failed_notifications")} className="bg-action-primary px-3 py-1 text-xs font-medium text-text-primary">
                   Retry Failed Notifications
                 </button>
                 <button type="button" onClick={() => runOp("refresh_infra_snapshot")} className="px-3 py-1 text-xs underline">

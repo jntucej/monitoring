@@ -637,17 +637,17 @@ const api = useApi();
       />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
+            <p className="text-2xl font-bold tracking-tight text-text-primary flex items-center gap-2.5">
               <GraduationCap className="size-5 text-action-success" />
               Student Management
             </p>
             <p className="text-sm text-text-muted mt-1">Manage student roster. {students.length} records.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => setShowBulkModal(true)} className="surface-card flex items-center gap-2 px-4 py-2.5 min-h-[2.75rem] bg-action-info text-white text-sm font-semibold hover:bg-action-primary-hover">
+            <button onClick={() => setShowBulkModal(true)} className="surface-card flex items-center gap-2 px-4 py-2.5 min-h-[2.75rem] bg-action-info text-text-primary text-sm font-semibold hover:bg-action-primary-hover">
               <Upload className="w-4 h-4" /> Bulk Import
             </button>
-            <button onClick={() => setShowCreateModal(true)} className="surface-card flex items-center gap-2 px-4 py-2.5 min-h-11 bg-action-success text-white text-sm font-semibold hover:bg-action-success">
+            <button onClick={() => setShowCreateModal(true)} className="surface-card flex items-center gap-2 px-4 py-2.5 min-h-11 bg-action-success text-text-primary text-sm font-semibold hover:bg-action-success">
               <UserPlus className="w-4 h-4" /> Add Student
             </button>
           </div>
@@ -657,7 +657,7 @@ const api = useApi();
           <div className="relative flex-1 min-w55">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
             <input type="text" placeholder="Search by name, roll, email..." value={search} onChange={(e) => setSearch(e.target.value)}
-              className="surface-card w-full min-h-11 pl-10 pr-4 py-2.5 bg-bg-elevated text-sm text-white placeholder-slate-500 focus:outline-none focus:" />
+              className="surface-card w-full min-h-11 pl-10 pr-4 py-2.5 bg-bg-elevated text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:" />
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <SlidersHorizontal className="w-3.5 h-3.5 text-text-muted" />
@@ -685,7 +685,7 @@ const api = useApi();
             {/* KPI strip */}
             <div className="surface-card bg-bg-elevated p-4 flex flex-col justify-between">
               <div className="text-xs text-text-muted font-semibold uppercase tracking-wider">Total Students</div>
-              <div className="mt-2 text-3xl font-bold text-white">{totalStudents.toLocaleString()}</div>
+              <div className="mt-2 text-3xl font-bold text-text-primary">{totalStudents.toLocaleString()}</div>
               <div className="mt-1 text-xs text-action-success">{activeCount.toLocaleString()} active ({totalStudents ? Math.round((activeCount / totalStudents) * 100) : 0}%)</div>
             </div>
             <div className="surface-card bg-bg-elevated p-4 flex flex-col justify-between">
@@ -775,7 +775,7 @@ const api = useApi();
                         </td>
                         <td className="pr-3 py-1 text-right">{c.regular}</td>
                         <td className="pr-3 py-1 text-right text-unit-c">{c.lateral}</td>
-                        <td className="pr-3 py-1 text-right font-semibold text-white">{c.total}</td>
+                        <td className="pr-3 py-1 text-right font-semibold text-text-primary">{c.total}</td>
                         <td className="pr-3 py-1 text-center text-action-success">{c.liveYearRegular || "—"}</td>
                         <td className="pr-3 py-1 text-center text-unit-c">{c.liveYearLateral || "—"}</td>
                         <td className="py-1 text-right font-mono text-action-warning">{c.graduationYear}</td>
@@ -795,7 +795,7 @@ const api = useApi();
         {loadError && (
           <div className="surface-card flex items-center justify-between gap-3 px-4 py-3 bg-action-danger/10 text-sm text-action-danger">
             <span><strong className="font-semibold">Failed to load roster:</strong> {loadError}</span>
-            <button onClick={() => loadStudents()} className="surface-card px-3 py-1.5 bg-action-danger text-white text-xs font-semibold hover:bg-action-danger/80 whitespace-nowrap">Retry</button>
+            <button onClick={() => loadStudents()} className="surface-card px-3 py-1.5 bg-action-danger text-text-primary text-xs font-semibold hover:bg-action-danger/80 whitespace-nowrap">Retry</button>
           </div>
         )}
 
@@ -809,7 +809,7 @@ const api = useApi();
               {recentStudents.map((s) => (
                 <div key={s.id} className="surface-card flex items-center gap-2 pl-3 pr-1.5 py-1.5 bg-bg-elevated">
                   <div className="text-xs">
-                    <span className="font-semibold text-white">{s.name}</span>
+                    <span className="font-semibold text-text-primary">{s.name}</span>
                     <span className="ml-2 font-mono text-action-success">{s.roll || s.uniqueId}</span>
                   </div>
                   <button onClick={() => setEnrollmentModalUser({ id: s.id, name: s.name })} className="surface-card p-1.5 hover:bg-bg-elevated text-action-success" title={`Enrollment ${s.name}`}><KeyRound className="w-3.5 h-3.5" /></button>
@@ -837,7 +837,7 @@ const api = useApi();
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-border/50">
                 {loading ? (
                   <tr><td colSpan={7} className="px-4 py-12 text-center text-text-muted"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2" />Loading...</td></tr>
                 ) : filteredStudents.length === 0 ? (
@@ -855,7 +855,7 @@ const api = useApi();
                   filteredStudents.map((s) => (
                     <tr key={s.id} className="cursor-pointer transition-colors" onClick={() => inspect(buildStudentInspection(s))}>
                       <td className="px-4 py-3 font-mono text-xs text-action-success">{s.roll || s.uniqueId || "—"}</td>
-                      <td className="px-4 py-3 font-medium text-white">{s.name}</td>
+                      <td className="px-4 py-3 font-medium text-text-primary">{s.name}</td>
                       <td className="px-4 py-3 text-xs">
                         <span className={`px-2 py-0.5 rounded-md font-medium ${courseOf(s) === "M.Tech" ? "bg-unit-c/15 text-unit-c border border-unit-c/30" : "bg-action-info/15 text-action-info border border-action-info/30"}`}>
                           {courseOf(s)}
@@ -906,37 +906,37 @@ const api = useApi();
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
             <div className="bg-bg-elevated border border-border rounded-2xl w-full max-w-lg shadow-2xl">
               <div className="surface-card flex items-center justify-between px-5 py-4">
-                <h2 className="text-lg font-bold text-white">Add New Student</h2>
+                <h2 className="text-lg font-bold text-text-primary">Add New Student</h2>
                 <button onClick={() => setShowCreateModal(false)} className="surface-card p-1 hover:bg-bg-elevated text-text-muted"><X className="w-5 h-5" /></button>
               </div>
               <form onSubmit={handleCreateStudent} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-text-muted block mb-1">Roll Number <span className="text-text-muted font-normal">(legacy — optional if Custom Unique ID set)</span></label>
-                    <input type="text" value={createForm.roll} onChange={(e) => setCreateForm({ ...createForm, roll: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" placeholder="22CS101" />
+                    <input type="text" value={createForm.roll} onChange={(e) => setCreateForm({ ...createForm, roll: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" placeholder="22CS101" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-text-muted block mb-1">Custom Unique ID <span className="text-text-muted font-normal">(optional — auto ucej-s-NNNN if blank)</span></label>
-                    <input type="text" value={createForm.customUniqueId} onChange={(e) => setCreateForm({ ...createForm, customUniqueId: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" placeholder="e.g. ucej-s-0042 (overrides auto)" />
+                    <input type="text" value={createForm.customUniqueId} onChange={(e) => setCreateForm({ ...createForm, customUniqueId: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" placeholder="e.g. ucej-s-0042 (overrides auto)" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-text-muted block mb-1">Full Name *</label>
-                    <input type="text" required value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" />
+                    <input type="text" required value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-text-muted block mb-1">Email</label>
-                    <input type="email" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" />
+                    <input type="email" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-text-muted block mb-1">Phone</label>
-                    <input type="text" value={createForm.phone} onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" />
+                    <input type="text" value={createForm.phone} onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" />
                   </div>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-text-muted block mb-1">Branch <span className="text-text-muted font-normal">(optional — auto-detected from roll when blank)</span></label>
-                  <input type="text" value={createForm.branch} onChange={(e) => setCreateForm({ ...createForm, branch: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" placeholder="Auto from roll (e.g. CSE)" />
+                  <input type="text" value={createForm.branch} onChange={(e) => setCreateForm({ ...createForm, branch: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" placeholder="Auto from roll (e.g. CSE)" />
                   {createForm.roll && getDepartmentFromRoll(createForm.roll) && (
                     <div className="mt-1 text-xs text-action-success">Detected: {getDepartmentFromRoll(createForm.roll)}</div>
                   )}
@@ -947,7 +947,7 @@ const api = useApi();
                 </div>
                 <div className="pt-2 flex justify-end gap-2">
                   <button type="button" onClick={() => setShowCreateModal(false)} className="surface-card px-4 py-2 bg-bg-elevated text-text-secondary text-xs font-semibold hover:bg-bg-elevated">Cancel</button>
-                  <button type="submit" disabled={busy} className="surface-card px-4 py-2 bg-action-success text-white text-xs font-semibold hover:bg-action-success disabled:opacity-50">{busy ? "Creating..." : "Create Student"}</button>
+                  <button type="submit" disabled={busy} className="surface-card px-4 py-2 bg-action-success text-text-primary text-xs font-semibold hover:bg-action-success disabled:opacity-50">{busy ? "Creating..." : "Create Student"}</button>
                 </div>
               </form>
             </div>
@@ -960,37 +960,37 @@ const api = useApi();
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
             <div className="bg-bg-elevated border border-border rounded-2xl w-full max-w-lg shadow-2xl">
               <div className="surface-card flex items-center justify-between px-5 py-4">
-                <h2 className="text-lg font-bold text-white">Edit Student — {editingStudent.roll || editingStudent.uniqueId}</h2>
+                <h2 className="text-lg font-bold text-text-primary">Edit Student — {editingStudent.roll || editingStudent.uniqueId}</h2>
                 <button onClick={() => setEditingStudent(null)} className="surface-card p-1 hover:bg-bg-elevated text-text-muted"><X className="w-5 h-5" /></button>
               </div>
               <form onSubmit={handleEditStudent} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
               <UserRolesPanel userId={editingStudent.id} />
                 <div>
                   <label className="text-xs font-semibold text-text-muted block mb-1">Full Name</label>
-                  <input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" />
+                  <input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-text-muted block mb-1">Email</label>
-                    <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" />
+                    <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-text-muted block mb-1">Phone</label>
-                    <input type="text" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" />
+                    <input type="text" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" />
                   </div>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-text-muted block mb-1">Branch</label>
-                  <input type="text" value={editForm.branch} onChange={(e) => setEditForm({ ...editForm, branch: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:" />
+                  <input type="text" value={editForm.branch} onChange={(e) => setEditForm({ ...editForm, branch: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:" />
                 </div>
                 <div className="surface-card grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-bg-surface/60">
                   <div>
                     <label className="text-xs font-semibold text-action-warning block mb-1">Reset Password (Optional)</label>
-                    <input type="password" placeholder="New Auth Password" value={editForm.newPassword} onChange={(e) => setEditForm({ ...editForm, newPassword: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-xs text-white focus:outline-none focus:" />
+                    <input type="password" placeholder="New Auth Password" value={editForm.newPassword} onChange={(e) => setEditForm({ ...editForm, newPassword: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-xs text-text-primary focus:outline-none focus:" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-action-warning block mb-1">Reset Kiosk PIN (Optional)</label>
-                    <input type="text" placeholder="4-8 digit PIN" value={editForm.newPin} onChange={(e) => setEditForm({ ...editForm, newPin: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-xs text-white focus:outline-none focus:" />
+                    <input type="text" placeholder="4-8 digit PIN" value={editForm.newPin} onChange={(e) => setEditForm({ ...editForm, newPin: e.target.value })} className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-xs text-text-primary focus:outline-none focus:" />
                   </div>
                 </div>
                 <div>
@@ -999,7 +999,7 @@ const api = useApi();
                 </div>
                 <div className="pt-2 flex justify-end gap-2">
                   <button type="button" onClick={() => setEditingStudent(null)} className="surface-card px-4 py-2 min-h-11 bg-bg-elevated text-text-secondary text-xs font-semibold hover:bg-bg-elevated">Cancel</button>
-                  <button type="submit" disabled={busy} className="surface-card px-4 py-2 min-h-11 bg-action-success text-white text-xs font-semibold hover:bg-action-success disabled:opacity-50">{busy ? "Saving..." : "Update Student"}</button>
+                  <button type="submit" disabled={busy} className="surface-card px-4 py-2 min-h-11 bg-action-success text-text-primary text-xs font-semibold hover:bg-action-success disabled:opacity-50">{busy ? "Saving..." : "Update Student"}</button>
                 </div>
               </form>
             </div>
@@ -1011,7 +1011,7 @@ const api = useApi();
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
             <div className="bg-bg-elevated border border-border rounded-2xl w-full max-w-sm shadow-2xl">
               <div className="surface-card flex items-center justify-between px-5 py-4">
-                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <h2 className="text-sm font-bold text-text-primary flex items-center gap-2">
                   <LinkIcon className="w-4 h-4 text-unit-c" />
                   Link Guardian — {linkStudent.roll || linkStudent.uniqueId || linkStudent.name}
                 </h2>
@@ -1019,7 +1019,7 @@ const api = useApi();
               </div>
               <div className="p-5 space-y-4">
                 <p className="text-xs text-text-muted">
-                  Link a guardian to <strong className="text-white">{linkStudent.name}</strong>.
+                  Link a guardian to <strong className="text-text-primary">{linkStudent.name}</strong>.
                   No guardians yet? Create one from the <Link href="/sysadmin/parents" className="text-unit-c hover:text-unit-c">Parents &amp; Guardians</Link> page.
                 </p>
                 <div>
@@ -1027,7 +1027,7 @@ const api = useApi();
                   <select id="guardian"
                     value={selectedParentId}
                     onChange={(e) => setSelectedParentId(e.target.value)}
-                    className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-white focus:outline-none focus:"
+                    className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-sm text-text-primary focus:outline-none focus:"
                   >
                     <option value="">Select guardian…</option>
                     {parents.map((p) => (
@@ -1042,7 +1042,7 @@ const api = useApi();
                   <button
                     onClick={handleLinkParent}
                     disabled={linkBusy || !selectedParentId}
-                    className="surface-card px-4 py-2 min-h-11 bg-unit-c text-white text-xs font-semibold hover:bg-unit-c disabled:opacity-50 flex items-center gap-2"
+                    className="surface-card px-4 py-2 min-h-11 bg-unit-c text-text-primary text-xs font-semibold hover:bg-unit-c disabled:opacity-50 flex items-center gap-2"
                   >
                     {linkBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LinkIcon className="w-3.5 h-3.5" />}
                     Link

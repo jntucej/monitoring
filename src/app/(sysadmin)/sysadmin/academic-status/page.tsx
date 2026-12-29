@@ -294,7 +294,7 @@ function AcademicStatusInner() {
                     type="button"
                     disabled={pendingBusy === pf.user_id}
                     onClick={() => void decidePending(pf.user_id, "approve")}
-                    className="min-h-11 bg-action-primary px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+                    className="min-h-11 bg-action-primary px-3 py-1.5 font-semibold text-text-primary disabled:opacity-50"
                   >
                     Approve
                   </button>
@@ -302,7 +302,7 @@ function AcademicStatusInner() {
                     type="button"
                     disabled={pendingBusy === pf.user_id}
                     onClick={() => void decidePending(pf.user_id, "reject")}
-                    className="min-h-11 bg-action-danger px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+                    className="min-h-11 bg-action-danger px-3 py-1.5 font-semibold text-text-primary disabled:opacity-50"
                   >
                     Reject
                   </button>
@@ -505,7 +505,7 @@ function AcademicStatusInner() {
               <button
                 onClick={save}
                 disabled={saving}
-                className="bg-action-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 flex items-center gap-1.5"
+                className="bg-action-primary px-4 py-2 text-xs font-semibold text-text-primary disabled:opacity-50 flex items-center gap-1.5"
               >
                 {saving ? (
                   <>

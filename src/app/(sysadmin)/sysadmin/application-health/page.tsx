@@ -102,7 +102,7 @@ function ApplicationHealthInner() {
         ) : (
           <div className="rounded-xl border border-border bg-bg-base overflow-hidden min-w-0">
             <div className="surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-white">Process &amp; Request Metrics</span>
+              <span className="text-sm font-semibold text-text-primary">Process &amp; Request Metrics</span>
               <span
                 className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                   health?.status === "healthy"
@@ -136,7 +136,7 @@ function ApplicationHealthInner() {
                   </div>
                   <div className="surface-card bg-bg-surface/40 p-3 min-w-0">
                     <p className="text-xs text-text-muted uppercase">Req/min</p>
-                    <p className="text-lg font-bold text-white">{safeHealth.metrics.requestsPerMinute}</p>
+                    <p className="text-lg font-bold text-text-primary">{safeHealth.metrics.requestsPerMinute}</p>
                   </div>
                   <div className="surface-card bg-bg-surface/40 p-3 min-w-0">
                     <p className="text-xs text-text-muted uppercase">Error Rate</p>
@@ -146,7 +146,7 @@ function ApplicationHealthInner() {
                   </div>
                   <div className="surface-card bg-bg-surface/40 p-3 min-w-0">
                     <p className="text-xs text-text-muted uppercase">Avg Response</p>
-                    <p className="text-lg font-bold text-white">{safeHealth.metrics.avgResponseTime}ms</p>
+                    <p className="text-lg font-bold text-text-primary">{safeHealth.metrics.avgResponseTime}ms</p>
                   </div>
                 </>
               )}
