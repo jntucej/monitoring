@@ -411,7 +411,9 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       targetRole: s.target_role,
       status: s.status,
       dueAt: s.due_at,
-      escalated: s.escalation_chain.toLowerCase().includes("hod") || s.escalation_chain.toLowerCase().includes("oie"),
+      escalated: Array.isArray(s.escalation_chain)
+        ? s.escalation_chain.some((r) => r === "hod" || r === "oie")
+        : String(s.escalation_chain ?? "").toLowerCase().includes("hod") || String(s.escalation_chain ?? "").toLowerCase().includes("oie"),
     })),
     knowledgeGaps: gaps.rows.map((g) => ({
       clusterId: g.cluster_id,
