@@ -142,30 +142,30 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
     }));
     const totalStudents = students.length;
 
-    // 4) Today's attendance for this class's students. attendance_records has
-    // no class_id; we count today's records for the class's student person_ids.
-    // If the table is missing / the query fails, fall back to 0/0 without error.
+    // 4) Today's attendance for this class's students. Class-scoped so a
+    // student's mark in another class/period on the same day does not bleed
+    // into this class's counts. One student = one count (dedupe by person).
     let todayPresent = 0;
     let todayAbsent = 0;
     if (totalStudents > 0) {
       const ids = rosterRes.rows.map((r) => r.id);
       const today = todayYmd();
       try {
-        const attRes = await query<{ status: string | null }>(
-          `SELECT status
+        const attRes = await query<{ person_id: string; status: string | null }>(
+          `SELECT DISTINCT ON (person_id) person_id, status
              FROM public.attendance_records
             WHERE person_id = ANY($1::uuid[])
-              AND date = $2::date`,
-          [ids, today]
+              AND class_id = $3::uuid
+              AND date = $2::date
+            ORDER BY person_id, period_no NULLS LAST, updated_at DESC`,
+          [ids, today, classRowRaw.id]
         );
-        const PRESENT = new Set(["PRESENT", "IN", "present"]);
-        const ABSENT = new Set(["ABSENT", "OUT", "absent"]);
         for (const r of attRes.rows) {
           const s = r.status;
           if (s == null) continue;
           const up = s.toUpperCase();
-          if (PRESENT.has(up) || s === "present") todayPresent++;
-          else if (ABSENT.has(up) || s === "absent") todayAbsent++;
+          if (["PRESENT", "IN"].includes(up) || s === "present") todayPresent++;
+          else if (["ABSENT", "OUT"].includes(up) || s === "absent") todayAbsent++;
         }
       } catch {
         // attendance_records may not exist in every environment — degrade to 0/0.
@@ -174,25 +174,30 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
       }
     }
 
-    // ── This-week attendance (last 7 days) ──
+    // ── This-week attendance (last 7 days), class-scoped, one row per person ──
     let weekPresent = 0;
     let weekAbsent = 0;
     if (totalStudents > 0) {
       try {
         const weekRes = await query<{ status: string | null }>(
           `SELECT status
-             FROM public.attendance_records
-            WHERE person_id = ANY($1::uuid[])
-              AND date >= ($2::date - interval '6 days')
-              AND date <= $2::date`,
-          [rosterRes.rows.map((r) => r.id), todayYmd()]
+             FROM (
+               SELECT DISTINCT ON (person_id) person_id, status
+                  FROM public.attendance_records
+                 WHERE person_id = ANY($1::uuid[])
+                   AND class_id = $3::uuid
+                   AND date >= ($2::date - interval '6 days')
+                   AND date <= $2::date
+                 ORDER BY person_id, date DESC
+             ) w`,
+          [rosterRes.rows.map((r) => r.id), todayYmd(), classRowRaw.id]
         );
         for (const r of weekRes.rows) {
           const s = r.status;
           if (s == null) continue;
           const up = s.toUpperCase();
-          if (["PRESENT", "IN", "present"].includes(up) || s === "present") weekPresent++;
-          else if (["ABSENT", "OUT", "absent"].includes(up) || s === "absent") weekAbsent++;
+          if (["PRESENT", "IN"].includes(up) || s === "present") weekPresent++;
+          else if (["ABSENT", "OUT"].includes(up) || s === "absent") weekAbsent++;
         }
       } catch {
         weekPresent = 0;

@@ -133,6 +133,7 @@ function TakeAttendance() {
         credentials: "include",
         body: JSON.stringify({
           classId,
+          periodNo: periodNo === "" ? undefined : periodNo,
           records: students
             .filter((s) => marks[s.id])
             .map((s) => ({ personId: s.id, status: marks[s.id] as Mark })),
