@@ -14,6 +14,7 @@ export interface ResourceRowData {
   content_type: string | null;
   uploaded_at: string;
   uploaded_by?: string | null;
+  category?: string;
 }
 
 export function ResourceCard({ resource, onDownload, onEdit, onDelete, canEdit = false, canDelete = false }: { resource: ResourceRowData; onDownload?: () => void; onEdit?: () => void; onDelete?: () => void; canEdit?: boolean; canDelete?: boolean }) {
@@ -50,12 +51,12 @@ export function ResourceCard({ resource, onDownload, onEdit, onDelete, canEdit =
             </Button>
           )}
           {onEdit && canEdit && (
-            <Button size="sm" variant="light" onPress={onEdit} className="size-8" aria-label={`Edit ${resource.title}`}>
+            <Button size="sm" variant="secondary" onPress={onEdit} className="size-8" aria-label={`Edit ${resource.title}`}>
               <Edit2 className="size-4" aria-hidden="true" />
             </Button>
           )}
           {onDelete && canDelete && (
-            <Button size="sm" variant="light" variant="danger" onPress={onDelete} className="size-8" aria-label={`Delete ${resource.title}`}>
+            <Button size="sm" variant="danger" onPress={onDelete} className="size-8" aria-label={`Delete ${resource.title}`}>
               <Trash2 className="size-4" aria-hidden="true" />
             </Button>
           )}
@@ -83,17 +84,17 @@ export function ResourceRow({ resource, onDownload, onEdit, onDelete, canEdit = 
       <div className="hidden sm:block text-[11px] text-text-muted whitespace-nowrap">{formattedSize}</div>
       <div className="flex items-center gap-1">
         {onDownload && (
-          <Button size="sm" variant="light" onPress={onDownload} className="size-7" aria-label="Download" isDisabled={false}>
+          <Button size="sm" variant="secondary" onPress={onDownload} className="size-7" aria-label="Download" isDisabled={false}>
             <Download className="size-4" aria-hidden="true" />
           </Button>
         )}
         {onEdit && canEdit && (
-          <Button size="sm" variant="light" onPress={onEdit} className="size-7" aria-label="Edit">
+          <Button size="sm" variant="secondary" onPress={onEdit} className="size-7" aria-label="Edit">
             <Edit2 className="size-4" aria-hidden="true" />
           </Button>
         )}
         {onDelete && canDelete && (
-          <Button size="sm" variant="light" variant="danger" onPress={onDelete} className="size-7" aria-label="Delete">
+          <Button size="sm" variant="danger" onPress={onDelete} className="size-7" aria-label="Delete">
             <Trash2 className="size-4" aria-hidden="true" />
           </Button>
         )}

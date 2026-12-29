@@ -521,7 +521,7 @@ function MessageRow({
           variant="ghost"
           size="sm"
           type="button"
-          onClick={openEmojiPicker}
+          onClick={() => openEmojiPicker("")}
           title="Open emoji picker"
           className="h-7 w-7"
           aria-haspopup="dialog"

@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar } from "@heroui/react";
-import type { HubGroup } from "@/hooks/useChatHub";
+import type { HubGroup, NotificationMode } from "@/hooks/useChatHub";
 import { GroupNotificationSettings } from "@/components/chat-hub/GroupNotificationSettings";
 
 const CATEGORY_META: Record<

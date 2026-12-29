@@ -72,7 +72,7 @@ export async function requireEnabled(name: string): Promise<void> {
  */
 export async function isFeatureEnabled(name: string): Promise<boolean> {
   const hit = cache.get(name);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.enabled && hit.known;
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.enabled && (hit.known ?? false);
 
   let enabled = false;
   let known = false;

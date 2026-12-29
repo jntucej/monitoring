@@ -20,7 +20,7 @@ export function ResultsStep({ commit, onReset }: ResultsStepProps): ReactElement
     written !== null
       ? Object.values(written).reduce<number>((sum, value) => sum + (Number(value) || 0), 0)
       : null;
-  const auditRef = commit.auditRef ?? commit.transactionId;
+  const auditRef = commit.auditRef ?? null;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">

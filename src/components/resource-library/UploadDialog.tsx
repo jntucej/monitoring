@@ -1,7 +1,8 @@
 "use client";
 import { useState, useRef, useCallback } from "react";
-import { Button, Input, Select, SelectItem, Textarea, Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { Modal } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
 import { Upload, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 
@@ -118,7 +119,7 @@ export function UploadDialog({ isOpen, onClose, spaceId, units, topics, defaultU
             <p className="text-sm font-semibold">Upload successful.</p>
           </div>
           {warning && <p className="text-xs text-action-warning">{warning}</p>}
-          <Button color="primary" onPress={() => { reset(); onClose(); }}>Done</Button>
+          <Button variant="primary" onPress={() => { reset(); onClose(); }}>Done</Button>
         </div>
       ) : (
         <div className="space-y-4">
@@ -145,7 +146,7 @@ export function UploadDialog({ isOpen, onClose, spaceId, units, topics, defaultU
                 <li key={`${f.name}-${i}`} className="flex items-center gap-2 text-sm bg-bg-elevated rounded px-2 py-1">
                   <span className="flex-1 truncate">{f.name}</span>
                   <span className="text-xs text-text-muted">{(f.size / 1024).toFixed(0)} KB</span>
-                  <Button size="sm" variant="light" color="danger" className="size-6 p-0" onPress={() => removeFile(i)} aria-label="Remove file">
+                  <Button size="sm" variant="danger" className="size-6 p-0" onPress={() => removeFile(i)} aria-label="Remove file">
                     <X className="size-3.5" aria-hidden="true" />
                   </Button>
                 </li>
@@ -153,17 +154,45 @@ export function UploadDialog({ isOpen, onClose, spaceId, units, topics, defaultU
             </ul>
           )}
 
-          <Input label="Title" value={title} onValueChange={setTitle} isRequired />
-          <Select label="Category" selectedKeys={new Set([category])} onSelectionChange={(k) => setCategory(String(Array.from(k)[0]))}>
-            {CATEGORIES.map((c) => <SelectItem key={c}>{c}</SelectItem>)}
-          </Select>
-          <Select label="Unit (optional)" selectedKeys={unitId ? new Set([unitId]) : new Set()} onSelectionChange={(k) => { setUnitId(String(Array.from(k)[0] ?? "")); setTopicId(""); }}>
-            {units.map((u) => <SelectItem key={u.id}>{u.name}</SelectItem>)}
-          </Select>
-          <Select label="Topic (optional)" selectedKeys={topicId ? new Set([topicId]) : new Set()} onSelectionChange={(k) => setTopicId(String(Array.from(k)[0] ?? ""))}>
-            {availableTopics.map((t) => <SelectItem key={t.id}>{t.name}</SelectItem>)}
-          </Select>
-          <Textarea label="Description (optional)" value={description} onValueChange={setDescription} />
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-text-secondary">Title *</span>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              className="w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            />
+          </label>
+          <Select
+            options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+            value={category}
+            onChange={setCategory}
+            placeholder="Category"
+            aria-label="Category"
+          />
+          <Select
+            options={[{ value: "", label: "None" }, ...units.map((u) => ({ value: u.id, label: u.name }))]}
+            value={unitId}
+            onChange={(v) => { setUnitId(v); setTopicId(""); }}
+            placeholder="Unit (optional)"
+            aria-label="Unit (optional)"
+          />
+          <Select
+            options={[{ value: "", label: "None" }, ...availableTopics.map((t) => ({ value: t.id, label: t.name }))]}
+            value={topicId}
+            onChange={setTopicId}
+            placeholder="Topic (optional)"
+            aria-label="Topic (optional)"
+          />
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-text-secondary">Description (optional)</span>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              className="w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            />
+          </label>
 
           {uploading && (
             <div className="flex items-center gap-2">
@@ -178,8 +207,8 @@ export function UploadDialog({ isOpen, onClose, spaceId, units, topics, defaultU
           {warning && <p className="text-xs text-action-warning">{warning}</p>}
 
           <div className="flex gap-2">
-            <Button color="primary" onPress={submit} isLoading={uploading} isDisabled={files.length === 0 || !title}>Upload</Button>
-            <Button variant="flat" onPress={() => { reset(); onClose(); }}>Cancel</Button>
+            <Button variant="primary" onPress={submit} isDisabled={uploading || files.length === 0 || !title}>{uploading ? "Uploading…" : "Upload"}</Button>
+            <Button variant="secondary" onPress={() => { reset(); onClose(); }}>Cancel</Button>
           </div>
         </div>
       )}

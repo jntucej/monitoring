@@ -1,5 +1,6 @@
 import { RowImportAdapter } from "./RowImportAdapter";
 import type { CanonicalField } from "../mapping";
+import type { JsonClient } from "./http";
 
 const STUDENT_FIELDS: CanonicalField[] = [
   { key: "ht_no", label: "Roll / HT No", required: true, aliases: ["roll", "roll_no", "roll_number", "htno"] },
@@ -14,7 +15,7 @@ const STUDENT_FIELDS: CanonicalField[] = [
 /** System C — Students. CSV/JSON → /api/admin/imports/students/{validate,commit}. */
 export class StudentImportAdapter extends RowImportAdapter {
   readonly source = "students" as const;
-  constructor(http?: Parameters<RowImportAdapter>[1]) {
+  constructor(http?: JsonClient) {
     super(
       { kind: "students", canonicalFields: STUDENT_FIELDS, idField: "roll", nameField: "name" },
       http,

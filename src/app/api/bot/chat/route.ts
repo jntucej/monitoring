@@ -28,7 +28,6 @@ function inferAgentTool(_message: string, explicitTool?: AgentToolName): AgentTo
 
 import { runAgentPipeline } from "@/lib/agent/request-pipeline";
 import { isFeatureEnabled } from "@/lib/kill-switch";
-import type { AgentToolName } from "@/lib/agent/toolGateway";
 
 // runAgentPipeline's `converse` seam: the SINGLE model invocation, serialized
 // through the global inference gate (concurrency = 1). It exposes only the

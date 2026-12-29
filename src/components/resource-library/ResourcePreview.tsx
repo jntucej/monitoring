@@ -40,7 +40,7 @@ export function ResourcePreview({ resource, onDownload, onEdit, onDelete, canEdi
         </div>
         <div className="flex items-center gap-2">
           {onDownload && (
-            <Button size="sm" onPress={onDownload} color="primary" className="flex items-center gap-1.5">
+            <Button size="sm" onPress={onDownload} variant="primary" className="flex items-center gap-1.5">
               <Download className="size-4" aria-hidden="true" /> Download
             </Button>
           )}
@@ -50,7 +50,7 @@ export function ResourcePreview({ resource, onDownload, onEdit, onDelete, canEdi
       <div className="border border-border rounded-lg bg-canvas h-64 flex items-center justify-center overflow-hidden relative">
         <div className="text-center">
           <ResourceTypeIcon contentType={resource.content_type} name={resource.original_name} className="size-16 mx-auto mb-3" />
-          <Chip variant="flat" size="sm">{type.toUpperCase()}</Chip>
+          <Chip size="sm">{type.toUpperCase()}</Chip>
         </div>
       </div>
 
@@ -75,12 +75,12 @@ export function ResourcePreview({ resource, onDownload, onEdit, onDelete, canEdi
 
       <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
         {onEdit && canEdit && (
-          <Button size="sm" variant="light" onPress={onEdit}>
+          <Button size="sm" variant="secondary" onPress={onEdit}>
             <Edit2 className="size-4" aria-hidden="true" /> Edit metadata
           </Button>
         )}
         {onDelete && canDelete && (
-          <Button size="sm" variant="light" color="danger" onPress={onDelete}>
+          <Button size="sm" variant="danger" onPress={onDelete}>
             <Trash2 className="size-4" aria-hidden="true" /> Delete
           </Button>
         )}

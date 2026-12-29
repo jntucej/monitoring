@@ -30,6 +30,16 @@ function pkcePair() {
   return { verifier, challenge };
 }
 
+interface SsoUserRow {
+  id: string;
+  role: Role;
+  status: string;
+  unique_id?: string;
+  name?: string;
+  email?: string;
+  has_password?: boolean;
+}
+
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
@@ -181,33 +191,34 @@ export async function GET(req: NextRequest) {
     });
     return NextResponse.redirect(`${url.origin}/login?sso_error=invalid_id_token`);
   }
-  let user: {
-    id: string;
-    role: Role;
-    status: string;
-    unique_id?: string;
-    name?: string;
-    email?: string;
-    has_password?: boolean;
-  } | null = null;
 
-  // Security: never pull the raw hash into the handler — the first-login
-  // check below only needs a boolean (a hash in handler memory is
-  // sensitive data one log line away).
+  let user: SsoUserRow | null = null;
+
+  // Security: the first-login check below only needs a boolean. PostgREST
+  // cannot compute `password_hash IS NOT NULL` in a select (the old
+  // `has_password=cast(...)` syntax was invalid and 400'd at runtime), so we
+  // select the hash and derive the boolean here — the raw value is never
+  // logged or persisted, only the derived flag is kept on `user`.
+  const toUserRow = (row: Record<string, unknown> | null): SsoUserRow | null => {
+    if (!row) return null;
+    const { password_hash, ...rest } = row;
+    return { ...(rest as Omit<SsoUserRow, "has_password">), has_password: password_hash != null };
+  };
+
   const { data: bySubject } = await service
     .from("users")
-    .select("id, role, status, unique_id, name, email, has_password=cast(password_hash is not null), sso_provider, sso_subject")
+    .select("id, role, status, unique_id, name, email, password_hash, sso_provider, sso_subject")
     .eq("sso_provider", stateRow.provider_id)
     .eq("sso_subject", ssoSubject)
     .maybeSingle();
 
   if (bySubject) {
-    user = bySubject;
+    user = toUserRow(bySubject) as typeof user;
   } else {
     // Fallback: match by email only if the account is not already SSO-bound.
     const { data: byEmail } = await service
       .from("users")
-      .select("id, role, status, unique_id, name, email, has_password=cast(password_hash is not null), sso_subject, sso_provider")
+      .select("id, role, status, unique_id, name, email, password_hash, sso_subject, sso_provider")
       .eq("email", email)
       .maybeSingle();
 
@@ -217,7 +228,7 @@ export async function GET(req: NextRequest) {
         .from("users")
         .update({ sso_provider: stateRow.provider_id, sso_subject: ssoSubject })
         .eq("id", byEmail.id);
-      user = byEmail;
+      user = toUserRow(byEmail) as typeof user;
     } else if (byEmail && byEmail.sso_subject && byEmail.sso_subject !== ssoSubject) {
       // Same email, different subject — account is bound to a different IdP identity.
       return NextResponse.redirect(`${url.origin}/login?sso_error=identity_conflict`);
@@ -244,19 +255,19 @@ export async function GET(req: NextRequest) {
         sso_subject: ssoSubject,
         created_at: new Date().toISOString(),
       })
-      .select("id, role, status, unique_id, name, email, has_password=cast(password_hash is not null), sso_provider, sso_subject")
+      .select("id, role, status, unique_id, name, email, password_hash, sso_provider, sso_subject")
       .single();
 
     if (createErr || !created) {
       console.error("[sso] JIT provision failed:", createErr);
       return NextResponse.redirect(`${url.origin}/login?sso_error=provision_failed`);
     }
-    user = created;
+    user = toUserRow(created) as typeof user;
 
     await addAudit({
       action: "SSO_USER_PROVISIONED",
-      userId: user.id,
-      userName: user.name,
+      userId: created.id,
+      userName: created.name,
       role: role as Role,
       details: { email, provider: stateRow.provider_id, sub: ssoSubject, status: jitStatus },
     });

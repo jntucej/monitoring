@@ -1,6 +1,3 @@
-import type {
-  CanonicalField,
-} from "../mapping";
 import type { CanonicalField } from "../mapping";
 import type {
   CommitResult,
@@ -182,7 +179,7 @@ export abstract class RowImportAdapter implements ImportLifecycle {
   }
 
   /** Resolve a header→canonical mapping against this source's canonical fields. */
-  protected canonicalFields(): CanonicalField[] {
+  protected resolveCanonicalFields(): CanonicalField[] {
     return this.cfg.canonicalFields;
   }
 }

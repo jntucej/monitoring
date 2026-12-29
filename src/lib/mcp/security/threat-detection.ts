@@ -175,7 +175,6 @@ export function recordDataAccess(input: {
   const s = state(input.clientId);
   const now = Date.now();
   s.requestTimestamps.push(now);
-  prune({ at: now } as TimestampedEvent, 0); // no-op; pruning done inline
   const cutoff = now - DEFAULT_THRESHOLDS.rateWindowMs;
   s.requestTimestamps = s.requestTimestamps.filter((t) => t >= cutoff);
   s.totalRecords += input.recordsReturned;

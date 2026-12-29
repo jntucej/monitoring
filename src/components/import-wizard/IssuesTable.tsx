@@ -2,8 +2,8 @@
 "use client";
 
 import { useMemo, useState, type ReactElement } from "react";
-import type { ReviewRow, ValidationSummary } from "../shared/types";
-import { SummaryCards, StatusPill } from "../ui-utils";
+import type { ReviewRow, ValidationSummary } from "./shared/types";
+import { SummaryCards, StatusPill } from "./ui-utils";
 import { Badge } from "@/components/ui/badge";
 
 export type RowFilter = "all" | "valid" | "warning" | "invalid";

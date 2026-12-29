@@ -6,6 +6,10 @@
  * placed at the bottom on mobile, per PART 4.
  */
 
+import { Copy, Trash2 } from "lucide-react";
+import { Drawer } from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
+
 interface MobileMessageMenuProps {
   isOpen: boolean;
   onClose: () => void;

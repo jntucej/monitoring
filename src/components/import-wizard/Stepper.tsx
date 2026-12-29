@@ -1,6 +1,6 @@
 // Stepper: the seven decisions + context/results, URL-free but keyboard-accessible.
-import type { ImportStage } from "../shared/types";
-import { STAGE_ORDER } from "../importWizardState";
+import type { ImportStage } from "./shared/types";
+import { STAGE_ORDER } from "./importWizardState";
 
 const LABEL: Record<ImportStage, string> = {
   context: "Context",

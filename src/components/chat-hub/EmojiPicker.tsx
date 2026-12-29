@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Search, X, Clock, Smile, Heart, ThumbsUp, Sad, Flame } from "lucide-react";
+import { Search, X, Clock, Smile, Heart, ThumbsUp, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type CategoryId = "frequent" | "people" | "objects" | "activities" | "symbols";

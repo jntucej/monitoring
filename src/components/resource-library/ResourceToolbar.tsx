@@ -1,7 +1,8 @@
 "use client";
 import React from "react";
-import { Button, Select, SelectItem, Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { List, Grid, Search, Cpu } from "lucide-react";
+import { Select } from "@/components/ui/select";
 
 export interface ResourceToolbarProps {
   viewMode: "list" | "grid";
@@ -18,6 +19,13 @@ export interface ResourceToolbarProps {
   canUpload?: boolean;
 }
 
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "name", label: "Name (A–Z)" },
+  { value: "size", label: "Size" },
+];
+
 export function ResourceToolbar({
   viewMode,
   onViewChange,
@@ -32,6 +40,11 @@ export function ResourceToolbar({
   count,
   canUpload,
 }: ResourceToolbarProps) {
+  const categoryOptions = [
+    { value: "all", label: "All" },
+    ...categories.map((c) => ({ value: c, label: c })),
+  ];
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap border-b border-border pb-3 mb-4">
       <div className="flex items-center gap-3">
@@ -48,7 +61,7 @@ export function ResourceToolbar({
         {canUpload !== false && (
           <Button
             size="sm"
-            color="primary"
+            variant="primary"
             onPress={onUpload}
             className="flex items-center gap-1.5"
           >
@@ -59,35 +72,25 @@ export function ResourceToolbar({
 
       <div className="flex items-center gap-3">
         <Select
-          label="Category"
-          size="sm"
-          selectedKeys={new Set(activeCategory ? [activeCategory] : [])}
-          onSelectionChange={(k) => onCategoryChange(Array.from(k)[0] ?? null)}
+          options={categoryOptions}
+          value={activeCategory ?? "all"}
+          onChange={(v) => onCategoryChange(v === "all" ? null : v)}
           placeholder="Category"
-        >
-          <SelectItem key="all">All</SelectItem>
-          {categories.map((c) => (
-            <SelectItem key={c}>{c}</SelectItem>
-          ))}
-        </Select>
+          aria-label="Category"
+        />
 
         <Select
-          label="Sort"
-          size="sm"
-          selectedKeys={new Set([sort])}
-          onSelectionChange={(k) => onSortChange(Array.from(k)[0] ?? "newest")}
+          options={SORT_OPTIONS}
+          value={sort}
+          onChange={onSortChange}
           placeholder="Sort"
-        >
-          <SelectItem key="newest">Newest first</SelectItem>
-          <SelectItem key="oldest">Oldest first</SelectItem>
-          <SelectItem key="name">Name (A–Z)</SelectItem>
-          <SelectItem key="size">Size</SelectItem>
-        </Select>
+          aria-label="Sort"
+        />
 
         <div className="flex items-center gap-1 border border-border rounded-lg p-1 bg-bg-surface">
           <Button
             size="sm"
-            variant={viewMode === "list" ? "solid" : "flat"}
+            variant={viewMode === "list" ? "primary" : "ghost"}
             className="size-6 p-0"
             onPress={() => onViewChange("list")}
             aria-label="List view"
@@ -96,7 +99,7 @@ export function ResourceToolbar({
           </Button>
           <Button
             size="sm"
-            variant={viewMode === "grid" ? "solid" : "flat"}
+            variant={viewMode === "grid" ? "primary" : "ghost"}
             className="size-6 p-0"
             onPress={() => onViewChange("grid")}
             aria-label="Grid view"
@@ -106,7 +109,7 @@ export function ResourceToolbar({
         </div>
 
         {count !== undefined && (
-          <Chip size="sm" variant="flat" className="text-[11px]">
+          <Chip size="sm" className="text-[11px]">
             {count} {count === 1 ? "resource" : "resources"}
           </Chip>
         )}

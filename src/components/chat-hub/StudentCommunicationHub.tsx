@@ -16,6 +16,7 @@ import { ArrowLeft, Bell, ChevronRight, Info, Search } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { useChatHub, type HubMessage } from "@/hooks/useChatHub";
+import { useAuthStore } from "@/stores/authStore";
 import { STICKERS, type Sticker } from "@/components/chat/stickers";
 import { ConversationSidebar, GroupAvatar } from "./ConversationSidebar";
 import { MessageList } from "./MessageList";
@@ -26,6 +27,7 @@ import { NotificationCenter } from "@/components/shared/NotificationCenter";
 
 export function StudentCommunicationHub() {
   const hub = useChatHub();
+  const currentUserId = useAuthStore((s) => s.user?.id ?? null);
   const [search, setSearch] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
   const [replyTo, setReplyTo] = useState<HubMessage | null>(null);
@@ -167,6 +169,7 @@ export function StudentCommunicationHub() {
                 onReact={(id, emoji) => void hub.toggleReaction(id, emoji)}
                 onReply={(m) => setReplyTo(m)}
                 onJumpTo={jumpTo}
+                currentUserId={currentUserId}
               />
 
               <MessageComposer
