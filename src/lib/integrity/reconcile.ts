@@ -227,7 +227,8 @@ export async function reconcileIntegrity(opts?: {
 function extractEntityId(issue: IntegrityIssue): string | null {
   const a = issue.affected ?? {};
   const cand =
-    a.userId ?? a.studentId ?? a.student ?? a.facultyId ?? a.faculty ?? a.classId ?? a.class;
+    a.userId ?? a.studentId ?? a.student ?? a.facultyId ?? a.faculty ?? a.classId ?? a.class ??
+    a.slotId ?? a.recordId ?? a.assignmentId ?? a.allotment;
   return typeof cand === "string" && cand.length > 0 ? cand : null;
 }
 

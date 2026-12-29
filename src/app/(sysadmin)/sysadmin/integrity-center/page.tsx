@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
+import { IntegrityDomainGrid } from "@/components/sysadmin/IntegrityDomainGrid";
 
 type Severity = "critical" | "high" | "medium" | "low";
 

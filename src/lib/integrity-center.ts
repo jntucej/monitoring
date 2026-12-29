@@ -416,6 +416,209 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
     }
   }
 
+  // ── I-11 (high) active faculty with no subject AND no class assignment ───
+  // "Floating faculty": neither subject wirings nor active class assignments.
+  // (Subject-only-missing is I-12; cross-department is I-13.)
+  {
+    const r = await query<{ faculty_id: string; name: string | null }>(
+      `SELECT u.id::text AS faculty_id, u.name
+         FROM public.users u
+        WHERE u.role = 'faculty'
+          AND u.status = 'ACTIVE'
+          AND u.deleted_at IS NULL
+          AND NOT EXISTS (
+               SELECT 1 FROM public.subject_faculty_wirings sfw
+                WHERE sfw.faculty_id = u.id AND sfw.is_active
+          )
+          AND NOT EXISTS (
+               SELECT 1 FROM public.faculty_assignments fa
+                WHERE fa.faculty_id = u.id AND fa.is_active
+          )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-11-faculty-unassigned",
+        rule: "every active faculty must have a subject wiring or an active class assignment",
+        severity: "high",
+        entity: "user/faculty",
+        affected: { facultyId: row.faculty_id, name: row.name },
+        expected: "active subject_faculty_wirings row OR active faculty_assignments row",
+        actual: "no subject assignment and no class assignment",
+        evidence:
+          "Floating faculty cannot be resolved for attendance, timetables or class rosters; a config issue per the attendance-integrity contract (owner: HOD/Admin).",
+        affectedModules: ["attendance", "timetables", "class rosters", "faculty dashboard"],
+        recommendedCorrection:
+          "Assign the faculty a subject (subject_faculty_wirings) and/or class (faculty_assignments) from the import source of record. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-12 (medium) faculty has subjects but no active class assignment ────
+  {
+    const r = await query<{ faculty_id: string; name: string | null }>(
+      `SELECT u.id::text AS faculty_id, u.name
+         FROM public.users u
+        WHERE u.role = 'faculty'
+          AND u.status = 'ACTIVE'
+          AND u.deleted_at IS NULL
+          AND EXISTS (
+               SELECT 1 FROM public.subject_faculty_wirings sfw
+                WHERE sfw.faculty_id = u.id AND sfw.is_active
+          )
+          AND NOT EXISTS (
+               SELECT 1 FROM public.faculty_assignments fa
+                WHERE fa.faculty_id = u.id AND fa.is_active
+          )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-12-faculty-subject-no-class",
+        rule: "faculty with a subject assignment must have at least one active class assignment",
+        severity: "medium",
+        entity: "user/faculty",
+        affected: { facultyId: row.faculty_id, name: row.name },
+        expected: "≥1 active faculty_assignments row (class + subject)",
+        actual: "subject wired but no class to teach",
+        evidence:
+          "A subject without a class leaves the timetable and attendance sourceless for that faculty (attendance-integrity contract: HOD/Admin owns the missing link).",
+        affectedModules: ["timetables", "attendance", "class rosters"],
+        recommendedCorrection:
+          "Bind the faculty's subject to a class via faculty_assignments (HOD), then schedule the timetable slot. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-13 (high) faculty subject assignment outside the faculty's department ─
+  {
+    const r = await query<{
+      assignment: string;
+      faculty: string;
+      subject: string;
+      faculty_dept: string;
+      subject_dept: string;
+    }>(
+      `SELECT fa.id::text AS assignment,
+              fa.faculty_id::text AS faculty,
+              fa.subject_code,
+              u.department_id::text AS faculty_dept,
+              s.department_id::text AS subject_dept
+         FROM public.faculty_assignments fa
+         JOIN public.users u ON u.id = fa.faculty_id AND u.deleted_at IS NULL
+         JOIN public.subjects s ON s.code = fa.subject_code AND s.is_active
+        WHERE fa.is_active
+          AND fa.subject_code IS NOT NULL
+          AND u.department_id IS NOT NULL
+          AND s.department_id IS NOT NULL
+          AND u.department_id <> s.department_id`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-13-faculty-subject-mismatch",
+        rule: "active faculty subject assignments must stay within the faculty's department",
+        severity: "high",
+        entity: "faculty_assignments",
+        affected: {
+          assignmentId: row.assignment,
+          facultyId: row.faculty,
+          subject: row.subject,
+          facultyDept: row.faculty_dept,
+          subjectDept: row.subject_dept,
+        },
+        expected: `subject ${row.subject} owned by department ${row.subject_dept} matches faculty department ${row.faculty_dept}`,
+        actual: "cross-department subject assignment",
+        evidence:
+          "Cross-department subject wiring breaks attendance attribution and timetable ownership for both departments.",
+        affectedModules: ["attendance", "timetables", "department dashboards"],
+        recommendedCorrection:
+          "Confirm the correct department mapping (or correct the subject's ownership) with the HODs of both departments. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-14 (high) duplicate active timetable slots ─────────────────────────
+  {
+    const r = await query<{ slot: string; section: string; day: string; period: string }>(
+      `SELECT ts1.id::text AS slot, ts1.section_id::text AS section,
+              ts1.day_of_week::text AS day, ts1.period_no::text AS period
+         FROM public.timetable_slots ts1
+        WHERE ts1.is_active
+          AND EXISTS (
+               SELECT 1 FROM public.timetable_slots ts2
+                WHERE ts2.is_active
+                  AND ts2.section_id = ts1.section_id
+                  AND ts2.day_of_week = ts1.day_of_week
+                  AND ts2.period_no = ts1.period_no
+                  AND ts2.id > ts1.id
+          )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-14-duplicate-active-slot",
+        rule: "one section may have at most one active slot per (day, period)",
+        severity: "high",
+        entity: "timetable_slots",
+        affected: { slotId: row.slot, sectionId: row.section, day: row.day, period: row.period },
+        expected: "a single active slot for section/day/period",
+        actual: "multiple active slots compete for the same period",
+        evidence:
+          "Duplicate active slots make the attendance period ambiguous: the session source is no longer unique (attendance-integrity contract).",
+        affectedModules: ["timetables", "attendance"],
+        recommendedCorrection:
+          "Deactivate the stale duplicate slot (keep the authoritative one) via the HOD timetable workbench. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-15 (medium) attendance records without a timetable source ──────────
+  {
+    const r = await query<{ record: string; class_id: string; period: string; day: string }>(
+      `SELECT ar.id::text AS record,
+              ar.class_id::text AS class_id,
+              ar.period_no::text AS period,
+              extract(isodow FROM ar.date)::int::text AS day
+         FROM public.attendance_records ar
+        WHERE ar.class_id IS NOT NULL
+          AND ar.period_no IS NOT NULL
+          AND NOT EXISTS (
+               SELECT 1 FROM public.class_periods cp
+                WHERE cp.class_id = ar.class_id
+                  AND cp.period_no = ar.period_no
+                  AND cp.day_of_week = extract(isodow FROM ar.date)::int
+          )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-15-attendance-session-no-timetable-source",
+        rule: "an attendance record with a period must resolve to a class_periods timetable entry",
+        severity: "medium",
+        entity: "attendance_records",
+        affected: { recordId: row.record, classId: row.class_id, period: row.period, day: row.day },
+        expected: "class_periods row for (class, period_no, day_of_week)",
+        actual: "no timetable source for the recorded period",
+        evidence:
+          "The session cannot be validated against an authoritative timetable entry; attendance integrity requires the period to resolve to a scheduled slot.",
+        affectedModules: ["attendance", "timetables", "class_periods"],
+        recommendedCorrection:
+          "Schedule the missing class_periods entry (HOD) or correct the recorded period/class. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
   const order = { critical: 0, high: 1, medium: 2, low: 3 } as const;
   issues.sort((a, b) => order[a.severity] - order[b.severity] || a.issueId.localeCompare(b.issueId));
   return issues;

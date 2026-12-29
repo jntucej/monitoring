@@ -98,9 +98,9 @@ export async function resolveIssueOwner(issue: IntegrityIssue): Promise<IssueOwn
       const student = (issue.affected.studentId as string | undefined) ?? undefined;
       const block = student ? await scopeHostelBlock(student) : null;
       return {
-        ownerRole: block ? "warden" : "admin",
+        ownerRole: block ? "hostel_manager" : "admin",
         ownerScope: block,
-        rationale: "Stale hostel allocation is an optional hostel relationship; the authorized warden (or admin fallback) corrects it. Academic visibility is unaffected.",
+        rationale: "Stale hostel allocation is an optional hostel relationship; the authorized hostel manager (or admin fallback) corrects it. Academic visibility is unaffected.",
       };
     }
     case "I-10-missing-department-workplace": {
@@ -112,6 +112,50 @@ export async function resolveIssueOwner(issue: IntegrityIssue): Promise<IssueOwn
         ownerRole: "admin",
         ownerScope: null,
         rationale: `Person ${u ?? "(unknown)"} has no resolvable department/workplace; admin owns the department master-data mapping.`,
+      };
+    }
+    case "I-11-faculty-unassigned":
+    case "I-12-faculty-subject-no-class": {
+      // Floating faculty (no subject wiring / no class) → the faculty's HOD
+      // owns academic wiring within their department; admin when the
+      // department cannot be resolved.
+      const u = issue.affected.facultyId as string | undefined;
+      const dept = u ? await scopeDepartment(u) : null;
+      return {
+        ownerRole: dept ? "hod" : "admin",
+        ownerScope: dept,
+        rationale: "Missing subject/class wiring is a department-level academic relationship; the faculty's HOD wires it (admin when no department resolves).",
+      };
+    }
+    case "I-13-faculty-subject-mismatch": {
+      // Cross-department subject assignment → HOD of the SUBJECT's
+      // department (the owning department of the mis-wired subject).
+      const subjectDept = (issue.affected.subjectDept as string | undefined) ?? null;
+      return {
+        ownerRole: subjectDept ? "hod" : "admin",
+        ownerScope: subjectDept,
+        rationale: "The subject's owning HOD confirms the department mapping; cross-department wiring needs that department's decision.",
+      };
+    }
+    case "I-14-duplicate-active-slot": {
+      // Competing slots → HOD of the section's department.
+      const section = issue.affected.sectionId as string | undefined;
+      const dept = section ? await scopeSectionDepartment(section) : null;
+      return {
+        ownerRole: dept ? "hod" : "admin",
+        ownerScope: dept,
+        rationale: "Slot ownership is departmental (section → department); the HOD keeps exactly one authoritative slot per period.",
+      };
+    }
+    case "I-15-attendance-session-no-timetable-source": {
+      // Sourceless attendance session → HOD of the class's department
+      // schedules the missing class_periods entry.
+      const cls = issue.affected.classId as string | undefined;
+      const dept = cls ? await scopeClassDepartment(cls) : null;
+      return {
+        ownerRole: dept ? "hod" : "admin",
+        ownerScope: dept,
+        rationale: "The missing timetable source is scheduled by the class's HOD; attendance cannot be validated without it.",
       };
     }
     default: {
@@ -150,6 +194,32 @@ async function scopeHostelBlock(userId: string | undefined): Promise<string | nu
   return b && b.length > 0 ? b : null;
 }
 
+/** Canonical department for a section (sections.department_id → code via departments). */
+async function scopeSectionDepartment(sectionId: string | undefined): Promise<string | null> {
+  if (!sectionId) return null;
+  const r = await query<{ dept: string | null }>(
+    `SELECT NULLIF(s.department_id::text, '') AS dept
+       FROM public.sections s
+      WHERE s.id = $1::uuid`,
+    [sectionId],
+  );
+  const d = r.rows[0]?.dept?.trim();
+  return d && d.length > 0 ? d : null;
+}
+
+/** Canonical department for a class (classes.department_id → code via departments). */
+async function scopeClassDepartment(classId: string | undefined): Promise<string | null> {
+  if (!classId) return null;
+  const r = await query<{ dept: string | null }>(
+    `SELECT NULLIF(c.department_id::text, '') AS dept
+       FROM public.classes c
+      WHERE c.id = $1::uuid`,
+    [classId],
+  );
+  const d = r.rows[0]?.dept?.trim();
+  return d && d.length > 0 ? d : null;
+}
+
 /**
  * The set of issues that represent a missing REQUIRED relationship for a
  * freshly-inserted person (the acceptance-condition case): identity exists but
@@ -159,4 +229,5 @@ export const REQUIRED_RELATIONSHIP_RULES: ReadonlySet<string> = new Set([
   "I-01-student-without-details",
   "I-03-missing-current-enrollment",
   "I-10-missing-department-workplace",
+  "I-11-faculty-unassigned",
 ]);
