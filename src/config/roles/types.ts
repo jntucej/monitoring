@@ -82,6 +82,10 @@ export interface WorkspaceContext {
 export interface NavEntry {
   key: string;
   label: string;
+  /** Icon slug resolved by the consuming shell (e.g. faculty rail). */
+  icon?: string;
+  /** Link target for plain route registries (faculty console, etc.). */
+  href?: string;
   /** "security" (fail closed on error) | "ux" (fail open on error). */
   kind?: "security" | "ux";
   /** pure predicate: true = show this nav item for this context. */

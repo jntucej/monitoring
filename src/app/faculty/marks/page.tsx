@@ -273,8 +273,9 @@ function MarksInner() {
         term: term || undefined,
         subjectCode: subject.trim() || undefined,
       });
-      const published = Number(res.data?.published ?? 0);
-      const notified = Number(res.data?.notified ?? 0);
+      const data = (res.data ?? {}) as { published?: number; notified?: number };
+      const published = Number(data.published ?? 0);
+      const notified = Number(data.notified ?? 0);
       setMessage(
         published > 0
           ? `Published ${published} mark(s); notified ${notified} student(s).`
