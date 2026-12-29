@@ -824,41 +824,17 @@ export function Scanner({
             )}
           </div>
 
-          {/* Actions — a clearly-separated "if the camera can't read it" row,
-              distinct from the page's IN/OUT decision bar. */}
-          <div className="surface-card border-t border-border bg-bg-surface p-4 pt-3">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-text-muted">
-              Can&#39;t see the code?
-            </p>
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageFileChange}
-            />
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 text-xs font-semibold text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:flex-1"
-                >
-                  <Upload className="size-4 shrink-0 text-text-muted" aria-hidden />
-                  <span className="truncate">Upload QR Image</span>
-                </button>
-                {onManualEntryClick && (
-                  <button
-                    type="button"
-                    onClick={() => { stopCamera(); onManualEntryClick(); }}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 text-xs font-semibold text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:flex-1"
-                  >
-                    <KeyRound className="size-4 shrink-0 text-text-muted" aria-hidden />
-                    <span className="truncate">Enter Roll Manually</span>
-                  </button>
-                )}
-              </div>
-            </div>
+          {/* No-code fallback — one button. Upload-QR lives inside the manual
+              sheet, so the scanner surface stays a single clear action. */}
+          <div className="border-t border-border bg-bg-surface p-3 pt-2.5">
+            <button
+              type="button"
+              onClick={() => { stopCamera(); onManualEntryClick?.(); }}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <KeyRound className="size-4 shrink-0 text-text-muted" aria-hidden />
+              <span>Can&apos;t read the code? Enter manually</span>
+            </button>
           </div>
         </motion.div>
       </div>
