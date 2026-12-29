@@ -162,4 +162,12 @@ if (process.env.BUILD_NO_PERSIST_CACHE === "1") {
   };
 }
 
+// RangeError: Invalid string length during `next build` on a 1108-route app.
+// Next offloads the build to a child worker process; the success-report payload
+// exceeds the V8 512MB string-serialization limit and throws in
+// worker-process-child.js reportSuccess -> target.send.
+// The webpack persistent-cache workaround above (config.cache = false, gated on
+// BUILD_NO_PERSIST_CACHE) keeps that serialized payload small. Dockerfile now
+// defaults BUILD_NO_PERSIST_CACHE=1 so the gate actually activates in builds.
+
 export default nextConfig;

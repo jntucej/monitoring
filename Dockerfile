@@ -40,7 +40,7 @@ ENV NODE_OPTIONS=--max-old-space-size=${NODE_MAX_HEAP_MB}
 # BUILD_NO_PERSIST_CACHE=1 disables webpack persistent cache (set in
 # next.config.mjs when this env is present) to avoid the RangeError:
 # "Invalid string length" on large builds.
-ARG BUILD_NO_PERSIST_CACHE
+ARG BUILD_NO_PERSIST_CACHE=1
 ENV BUILD_NO_PERSIST_CACHE=${BUILD_NO_PERSIST_CACHE}
 RUN npx tsx scripts/build-app-map.ts && npx next build --webpack
 
@@ -185,7 +185,7 @@ CMD ["node", "worker/index.mjs"]
 FROM node:20-alpine AS dev
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY package.json ./
+COPY . .
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 --home /app nextjs
 USER nextjs
 ENV NODE_ENV development
