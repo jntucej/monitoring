@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
-import { diBase } from "./base";
+import { diBase, diSessionToken } from "./base";
 
 /**
  * /api/sysadmin/intelligence — BFF proxy to the UniversityOS Document

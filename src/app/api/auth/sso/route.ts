@@ -213,7 +213,7 @@ export async function GET(req: NextRequest) {
     .maybeSingle();
 
   if (bySubject) {
-    user = toUserRow(bySubject) as typeof user;
+    user = toUserRow(bySubject);
   } else {
     // Fallback: match by email only if the account is not already SSO-bound.
     const { data: byEmail } = await service
@@ -228,7 +228,7 @@ export async function GET(req: NextRequest) {
         .from("users")
         .update({ sso_provider: stateRow.provider_id, sso_subject: ssoSubject })
         .eq("id", byEmail.id);
-      user = toUserRow(byEmail) as typeof user;
+      user = toUserRow(byEmail);
     } else if (byEmail && byEmail.sso_subject && byEmail.sso_subject !== ssoSubject) {
       // Same email, different subject — account is bound to a different IdP identity.
       return NextResponse.redirect(`${url.origin}/login?sso_error=identity_conflict`);
@@ -262,7 +262,7 @@ export async function GET(req: NextRequest) {
       console.error("[sso] JIT provision failed:", createErr);
       return NextResponse.redirect(`${url.origin}/login?sso_error=provision_failed`);
     }
-    user = toUserRow(created) as typeof user;
+    user = toUserRow(created);
 
     await addAudit({
       action: "SSO_USER_PROVISIONED",

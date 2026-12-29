@@ -132,7 +132,7 @@ async function resolveDelegationDepth(parentExecutionId: string | null | undefin
   while (cursor && !seen.has(cursor)) {
     seen.add(cursor);
     depth += 1;
-    const res = await query<{ parent_execution_id: string | null }>(
+    const res: { rows: Array<{ parent_execution_id: string | null }> } = await query<{ parent_execution_id: string | null }>(
       `SELECT parent_execution_id FROM public.agent_executions WHERE id = $1`,
       [cursor],
     );

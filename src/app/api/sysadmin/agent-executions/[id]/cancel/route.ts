@@ -68,7 +68,7 @@ async function handlePost(
   }
 }
 
-export const POST = withMutationGuard(handlePost, {
+export const POST = withMutationGuard(handlePost as unknown as (req: NextRequest, ctx: { auth: AuthContext }) => Promise<Response>, {
   requiredRole: ["sysadmin", "admin"],
   requiresStepUp: true,
   rateLimit: { keyPrefix: "sysadmin_agent_executions_cancel", maxRequests: 30 },

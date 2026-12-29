@@ -18,6 +18,7 @@ import {
   type RoleContext,
 } from "./capability-manifest";
 import { AGENT_TOOL_IDENTITIES } from "./tool-identities";
+import type { AgentToolIdentity } from "../../../model-runtime/permission-engine";
 import { routeTools, type ToolCandidate } from "./tool-router";
 import { computeEligibleTools, discoverTools } from "./eligibility";
 import type { CapabilityRegistry } from "./capability-registry";
@@ -119,7 +120,7 @@ export async function runAgentPipeline(
     const now = g.now ?? new Date().toISOString();
     const exceptionPool = g.individual.exceptions.filter(
       (e) => e.userId === g.userId && e.authorizedBy && e.until && e.until > now && g.registry.records.has(e.capabilityId),
-    ).map((e) => e.capabilityId);
+    ).map((e) => e.capabilityId as AgentToolIdentity);
     const pool = [...new Set([...manifest.tools, ...exceptionPool])];
     const eligible = computeEligibleTools({
       userId: g.userId,

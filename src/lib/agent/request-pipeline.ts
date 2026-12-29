@@ -18,6 +18,7 @@ import { getGovernanceConfig } from "./governance-config";
 import { buildDefaultWorkflowCatalog, orchestrate, type WorkflowCatalog } from "./task-orchestrator";
 import { routeRequest, type RoutingDecision } from "./request-routing";
 import { buildMinimalManifest, isToolInManifest } from "./minimal-manifest";
+import type { IndividualRestriction, IndividualException } from "./policy-engine";
 import { inferenceGate } from "./inference-serial";
 import { requestAccounting } from "./request-accounting";
 import { executeAgentTool, type AgentToolName, type AgentToolResult } from "./toolGateway";
@@ -116,7 +117,10 @@ export async function runAgentPipeline(input: PipelineInput): Promise<PipelineOu
     registry,
     global: { agentEnabled: !gov.enforced }, // compat = discovery not lifecycle-gated
     institution: { denyAll: false, domainEnabled: () => true },
-    individual: { restrictions: context.individual.restrictions, exceptions: context.individual.exceptions },
+    individual: {
+      restrictions: context.individual.restrictions as IndividualRestriction[],
+      exceptions: context.individual.exceptions as IndividualException[],
+    },
     scope: context.scope,
     now: new Date().toISOString(),
   });
@@ -133,7 +137,7 @@ export async function runAgentPipeline(input: PipelineInput): Promise<PipelineOu
       message,
       context.scope,
       {
-        execute: input.executeOverride ?? ((a, t, args) => executeAgentTool(a, t, args)),
+        execute: input.executeOverride ?? ((a: AuthContext, t: AgentToolName, args: Record<string, unknown>) => executeAgentTool(a, t, args)),
         workflows: catalog,
         record: () => undefined,
       } as never,
@@ -166,13 +170,15 @@ export async function runAgentPipeline(input: PipelineInput): Promise<PipelineOu
   await inferenceGate.run(async () => {
     modelOut = await input.converse(message, manifest.map((m) => m.name), context);
   });
-  if ("action" in modelOut) {
+  if ("action" in modelOut && "args" in modelOut) {
+    const action = modelOut.action as AgentToolName;
+    const args = modelOut.args as Record<string, unknown>;
     // Reject a tool ID that is not in this request's exact manifest.
-    if (isToolInManifest(manifest, modelOut.action)) {
-      selected = modelOut.action;
+    if (isToolInManifest(manifest, action)) {
+      selected = action;
       // Execute through the gateway (revalidates role/individual/governance/scope).
-      const exec = input.executeOverride ?? ((a: AuthContext, t: AgentToolName, args: Record<string, unknown>) => executeAgentTool(a, t, args));
-      toolResult = await exec(auth, selected, modelOut.args);
+      const exec = input.executeOverride ?? ((a: AuthContext, t: AgentToolName, aargs: Record<string, unknown>) => executeAgentTool(a, t, aargs));
+      toolResult = await exec(auth, selected, args);
     }
   }
   recordAccounting(auth, activeRole, "model_read", authorizedCount, decision.exposure.length, manifest.length, selected ? 1 : 0, selected ? 1 : 0, 0, 0, 1, false, "m1");

@@ -157,7 +157,7 @@ export async function createResource(input: CreateResourceInput): Promise<Resour
 
     const saved = await saveResource({
       buffer: input.buffer,
-      mimeType: input.mimeType,
+      mimeType: input.mimeType ?? undefined,
       filename: input.originalName,
     });
 

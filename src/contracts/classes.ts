@@ -370,9 +370,9 @@ export interface CreateClassInput {
 
 export interface UpdateClassInput {
   classTeacherId?: string | null;
-  name?: string;
-  roomNumber?: string;
-  capacity?: number;
+  name?: string | null;
+  roomNumber?: string | null;
+  capacity?: number | null;
   isActive?: boolean;
 
   // ── Rich academic configuration ──

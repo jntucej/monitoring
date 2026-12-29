@@ -355,7 +355,12 @@ export async function requestCancellation(
 
 /** Append one redacted event to the execution's log. */
 export async function appendEvent(
-  client: { query: (sql: string, params?: unknown[]) => Promise<{ rowCount: number | null }> },
+  client: {
+    query: {
+      <R extends { [column: string]: any }>(sql: string, params?: unknown[]): Promise<{ rows: R[]; rowCount: number | null }>;
+      (sql: string, params?: unknown[]): Promise<{ rowCount: number | null }>;
+    };
+  },
   executionId: string,
   event: {
     eventType: string;
@@ -399,7 +404,7 @@ export async function recordToolCall(
   await withTransaction(async (client) => {
     await appendEvent(client, executionId, {
       eventType: status === "denied" ? "tool_denied" : "tool_call",
-      payload: { tool: toolName, status, ...redact(detail ?? {}) },
+      payload: { tool: toolName, status, ...(redact(detail ?? {}) as Record<string, unknown>) },
     });
     if (status !== "denied") {
       await client.query(

@@ -13,6 +13,8 @@ interface McpTool {
   domain: string;
 }
 
+export type { McpTool };
+
 interface McpToolVisibilityProps {
   tools: McpTool[];
   roleContext: {

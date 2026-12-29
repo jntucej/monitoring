@@ -15,6 +15,8 @@ interface McpClient {
   lastUsed: string;
 }
 
+export type { McpClient };
+
 interface ExternalMcpManagementProps {
   clients: McpClient[];
   onRevoke: (clientId: string) => void;

@@ -24,6 +24,7 @@ export function ThroughputChart({
     () => computeThroughputGeometry(series, height),
     [series, height],
   );
+  const width = 600;
 
   if (series.length < 2) {
     return (

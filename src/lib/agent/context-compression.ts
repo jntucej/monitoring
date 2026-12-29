@@ -41,6 +41,8 @@ export function buildUserContextRef(input: {
 export interface CompressionOptions {
   /** Max raw list length to include before collapsing to a count. */
   maxItems?: number;
+  /** Max recursion depth for nested objects before collapsing to a shallow view. */
+  maxDepth?: number;
 }
 
 /**
@@ -76,7 +78,7 @@ export function compactResult(
       out[key] = compactResult(value as Record<string, unknown>, opts, depth + 1);
     } else if (value && typeof value === "object") {
       // Beyond max depth: expose only a shallow, bounded view.
-      out[key] = { ..._boundedObject(value, maxItems) };
+      out[key] = { ..._boundedObject(value as Record<string, unknown>, maxItems) };
     } else {
       out[key] = value;
     }

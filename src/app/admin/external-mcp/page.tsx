@@ -10,14 +10,20 @@
 "use client";
 
 import { AuthGuard } from "@/components/shared/AuthGuard";
-import { ExternalMcpManagement } from "@/components/mcp/ExternalMcpManagement";
-import { McpToolVisibility } from "@/components/mcp/McpToolVisibility";
+import { ExternalMcpManagement, type McpClient } from "@/components/mcp/ExternalMcpManagement";
+import { McpToolVisibility, type McpTool } from "@/components/mcp/McpToolVisibility";
+
+interface RoleContext {
+  activeRoles: string[];
+  assignments: string[];
+  authorizedDepartments: string[];
+}
 import { useApiResource } from "@/hooks/useApiResource";
 
 export default function ExternalMcpAdminPage() {
-  const { data: clients } = useApiResource("/api/admin/external-mcp/clients");
-  const { data: tools } = useApiResource("/api/admin/external-mcp/tools");
-  const { data: roleContext } = useApiResource("/api/admin/external-mcp/context");
+  const { data: clients } = useApiResource<McpClient[]>("/api/admin/external-mcp/clients");
+  const { data: tools } = useApiResource<McpTool[]>("/api/admin/external-mcp/tools");
+  const { data: roleContext } = useApiResource<RoleContext>("/api/admin/external-mcp/context");
 
   return (
     <AuthGuard allowedRoles={["admin", "sysadmin"]}>

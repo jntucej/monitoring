@@ -18,6 +18,8 @@ export interface BudgetCounters {
   toolCallsUsed: number;
   /** Milliseconds elapsed since the execution started (0 when not started). */
   runtimeMs: number;
+  /** Cost consumed so far (NUMERIC → number at the boundary). */
+  costUsed?: number;
 }
 
 export interface BudgetLimits {

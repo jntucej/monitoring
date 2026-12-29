@@ -226,7 +226,7 @@ export function ImportHistoryPanel() {
               </button>
               <button
                 onClick={() => setOffset((o) => o + PAGE_SIZE)}
-                disabled={offset + batches.length >= total}
+                disabled={offset + batches.length >= (total ?? 0)}
                 className="rounded border border-zinc-700 px-3 py-1 disabled:opacity-40"
               >
                 Next

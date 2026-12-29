@@ -11,7 +11,7 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
   if (!result) return fail("NOT_FOUND", "Resource not found", 404);
   const { row, bytes } = result;
   if (!bytes) return fail("NOT_FOUND", "File not available", 404);
-  return new Response(bytes, {
+  return new Response(new Uint8Array(bytes), {
     headers: {
       "Content-Type": row.content_type,
       "Content-Disposition": `attachment; filename="${encodeURIComponent(row.original_name)}"`,

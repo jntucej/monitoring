@@ -1,6 +1,8 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
-import { Button, Card, CardContent, CardHeader, Chip, Input, Select, Spinner, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@heroui/react";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, Chip, Input, Spinner, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@heroui/react";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -86,21 +88,33 @@ export default function AdminPermissionMatrixPage() {
         <CardContent className="grid gap-3 sm:grid-cols-4 md:grid-cols-6">
           <div className="flex flex-col gap-1">
             <label className="text-[11px] uppercase tracking-wider text-text-muted">Subject (space)</label>
-            <Select selectedKey={spaceId} onSelectionChange={(k) => setSpaceId(String(k))}>
-              <Select value="">Select subject</Select>
-              {spaces.map((s) => <Select key={s.id} value={s.id}>{s.subject_code} — {s.subject_label ?? ""}</Select>)}
-            </Select>
+            <Select
+              options={[
+                { value: "", label: "Select subject" },
+                ...spaces.map((s) => ({ value: s.id, label: `${s.subject_code} — ${s.subject_label ?? ""}` })),
+              ]}
+              value={spaceId}
+              onChange={setSpaceId}
+              placeholder="Select subject"
+              aria-label="Subject (space)"
+            />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[11px] uppercase tracking-wider text-text-muted">User</label>
-            <Select selectedKey={userId} onSelectionChange={(k) => setUserId(String(k))}>
-              <Select value="">Select user</Select>
-              {users.map((u) => <Select key={u.id} value={u.id}>{u.name} ({u.role})</Select>)}
-            </Select>
+            <Select
+              options={[
+                { value: "", label: "Select user" },
+                ...users.map((u) => ({ value: u.id, label: `${u.name} (${u.role})` })),
+              ]}
+              value={userId}
+              onChange={setUserId}
+              placeholder="Select user"
+              aria-label="User"
+            />
           </div>
           {selectedSpace && selectedUser && (
             <div className="col-span-full flex items-end gap-2">
-              <Button variant="primary" onPress={loadOverrides} isLoading={loading} disabled={!spaceId || !userId}>Load permissions</Button>
+              <Button variant="primary" onPress={loadOverrides} loading={loading} isDisabled={!spaceId || !userId}>Load permissions</Button>
             </div>
           )}
         </CardContent>
@@ -127,8 +141,21 @@ export default function AdminPermissionMatrixPage() {
                           onChange={(e) => {
                             setOverrides((prev) => {
                               const existing = prev.find((o) => o.scope_type === "user" && o.user_id === userId);
-                              const next = { ...existing!, [p.key]: e.target.checked };
-                              return existing ? prev.map((o) => o.scope_type === "user" && o.user_id === userId ? next : o) : [...prev, { scope_type: "user", scope_id: spaceId, user_id: userId, can_view: existing?.can_view ?? false, can_upload: existing?.can_upload ?? false, can_edit: existing?.can_edit ?? false, can_move: existing?.can_move ?? false, can_delete: existing?.can_delete ?? false, can_manage_structure: existing?.can_manage_structure ?? false, [p.key]: e.target.checked }];
+                              const base: OverrideRow = existing ?? {
+                                scope_type: "user",
+                                scope_id: spaceId,
+                                user_id: userId,
+                                can_view: false,
+                                can_upload: false,
+                                can_edit: false,
+                                can_move: false,
+                                can_delete: false,
+                                can_manage_structure: false,
+                              };
+                              const next: OverrideRow = { ...base, [p.key]: e.target.checked };
+                              return existing
+                                ? prev.map((o) => (o.scope_type === "user" && o.user_id === userId ? next : o))
+                                : [...prev, next];
                             });
                           }}
                           className="accent-[var(--action-primary)] size-3.5"
@@ -140,8 +167,8 @@ export default function AdminPermissionMatrixPage() {
               </Table>
               <p className="text-xs text-text-muted">Changes apply to this user for this subject only. Institution defaults and class/subject policies still apply unless explicitly overridden.</p>
               <div className="flex gap-2">
-                <Button variant="primary" type="submit" isLoading={saving}>Save overrides</Button>
-                <Button variant="soft" type="button" disabled={saving} onPress={() => setOverrides([])}>Reset</Button>
+                <Button variant="primary" type="submit" loading={saving}>Save overrides</Button>
+                <Button variant="secondary" type="button" isDisabled={saving} onPress={() => setOverrides([])}>Reset</Button>
               </div>
               {error && <p className="text-xs text-action-danger">{error}</p>}
             </form>

@@ -16,6 +16,7 @@
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
+import type { QueryResultRow } from "pg";
 import { ok } from "@/server/http/response";
 import { log } from "@/lib/log";
 import type { AuthContext } from "@/lib/authContext";
@@ -27,7 +28,7 @@ const GAPS_CAP = 100;
 
 type Section = "knowledge" | "documents" | "gaps" | "activity";
 
-async function safeQuery<T>(
+async function safeQuery<T extends QueryResultRow>(
   section: Section,
   errors: Partial<Record<Section, string>>,
   sql: string,

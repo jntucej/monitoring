@@ -27,6 +27,8 @@ import {
 } from "./capability-registry";
 import { AGENT_TOOL_IDENTITIES } from "./tool-identities";
 
+export type { LifecycleState };
+
 export interface GovernanceConfig {
   /** Level 1-3: is gateway-level capability governance enforcement ON? */
   enforced: boolean;
@@ -59,6 +61,7 @@ const DEFAULT_CONFIG: GovernanceConfig = {
   enforced: false,
   enabledCapabilities: new Set<string>(),
   individualSource: null,
+  capabilityStates: defaultCapabilityStates(),
 };
 
 let config: GovernanceConfig = {
@@ -122,7 +125,7 @@ export function transitionCapabilityState(
   try {
     assertValidTransition(from, to as LifecycleState);
   } catch (err) {
-    return { ok: false, capabilityId, from, to, error: (err as Error).message };
+    return { ok: false, capabilityId, from, to: to as LifecycleState, error: (err as Error).message };
   }
   config.capabilityStates.set(capabilityId, to as LifecycleState);
   // Keep the derived enabled set in sync.

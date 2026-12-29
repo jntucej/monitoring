@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { z } from "zod";
-import { listResources, createResource, checkDuplicates, updateResource, deleteResourcePermanent } from "@/lib/resource-library/items";
+import { listResources, createResource, checkDuplicates, updateResource, deleteResourcePermanent, type ResourceRow } from "@/lib/resource-library/items";
 import { resolveResourcePermissions, assertPermission, type ResourceOperation } from "@/lib/resource-library/permissions";
 import { getSpace } from "@/lib/resource-library/sync";
 

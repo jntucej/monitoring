@@ -134,7 +134,9 @@ export function discoverTools(
     risk: e.capability.risk === "write" ? "write" : e.capability.risk === "sensitive_read" ? "sensitive_read" : "read",
     enabled: true,
   }));
-  return routeTools({ query, candidates, maxTools });
+  // routeTools returns ToolSpec[] (M1 contract); callers here only read
+  // name/description, which both shapes carry.
+  return routeTools({ query, candidates, maxTools }) as unknown as ToolCandidate[];
 }
 
 // Export for tests.

@@ -453,8 +453,9 @@ export function MessScanner({
       <div className="relative min-h-0 flex-1">
         <Scanner
           isOpen={scannerOpen}
-          onCode={(payload) => {
-            const raw = payload.trim();
+          onClose={() => setScannerOpen(false)}
+          onScan={(roll) => {
+            const raw = roll.trim();
             if (!raw) return;
             busyRef.current = true;
             setState("scanning");

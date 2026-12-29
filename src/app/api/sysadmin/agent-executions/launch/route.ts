@@ -61,7 +61,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
       agentCategory: body.agentCategory as AgentCategory,
       initiatedByUserId: auth.userId,
       initiatedByRole: auth.role,
-      departmentId: auth.department_id ?? null,
+      departmentId: auth.departmentId ?? null,
       scopeFilter: body.scopeFilter ?? {},
       taskId: body.taskId ?? null,
       correlationId: body.correlationId ?? null,

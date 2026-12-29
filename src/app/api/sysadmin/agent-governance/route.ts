@@ -115,7 +115,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     if (!result.ok) {
       return NextResponse.json({ ok: false, error: result.error, from: result.from, to: result.to }, { status: 409 });
     }
-    return NextResponse.json({ ok: true, ...result, by: auth.userId, reason });
+    return NextResponse.json({ ...result, ok: true, by: auth.userId, reason });
   }
 
   if (action === "restrict" || action === "exception") {
@@ -141,7 +141,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
       }
       return NextResponse.json({ ok: true, action, userId, by: auth.userId, reason });
     } catch (err) {
-      log.error?.("agent-governance: individual policy write failed", err);
+      log.error({ msg: "agent-governance: individual policy write failed", err: err instanceof Error ? { name: err.name, message: err.message } : String(err) });
       return NextResponse.json(
         { ok: false, error: "GOVERNANCE_STORE_UNAVAILABLE", detail: "agent_individual_* tables are not yet migrated" },
         { status: 503 },
