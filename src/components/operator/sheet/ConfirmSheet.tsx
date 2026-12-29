@@ -30,6 +30,19 @@ interface PersonPayload {
   history?: Array<{ direction: "IN" | "OUT"; timestamp: string; locationName?: string; reason?: string | null }>;
 }
 
+/** One approved gate pass as returned by /api/permissions/approved. */
+interface PassRow {
+  id: string;
+  ticket_number?: string;
+  reason?: string | null;
+  description?: string | null;
+  from_date?: string | null;
+  to_date?: string | null;
+  status?: string;
+  used_at?: string | null;
+  allowed_location_ids?: string[] | null;
+}
+
 const EXIT_REASONS: Record<string, { label: string; reason: ExitReason }> = {
   daily_outing: { label: "Daily Outing", reason: "daily_outing" },
   day_pass: { label: "Day Pass", reason: "day_pass" },
@@ -82,7 +95,40 @@ export function ConfirmSheet({
     return () => { cancelled = true; };
   }, [student, isOpen]);
 
-  // ── Auto-confirm countdown ───────────────────────────────────────────
+  // ── Pass details: fetch approved gate passes for the scanned person ─────
+  const [passes, setPasses] = useState<PassRow[]>([]);
+  const [passLoading, setPassLoading] = useState(false);
+  const [passOpen, setPassOpen] = useState(false);
+
+  useEffect(() => {
+    if (!student || !isOpen) return;
+    let cancelled = false;
+    const load = async () => {
+      setPassLoading(true);
+      try {
+        const auth = useAuthStore.getState();
+        const headers: Record<string, string> = {};
+        if (auth.token) headers.Authorization = `Bearer ${auth.token}`;
+        if (auth.user?.currentSessionToken) headers["X-Session-Token"] = auth.user.currentSessionToken;
+        const idParam = encodeURIComponent((student as Person).uniqueId || student.roll || "");
+        const res = await fetch(`/api/permissions/approved?roll=${encodeURIComponent(idParam)}`, { headers, cache: "no-store" });
+        const json = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (res.ok && json?.success) setPasses(json.data as PassRow[]);
+      } catch {
+        // Non-fatal — pass view is advisory, never blocks the scan.
+      } finally {
+        if (!cancelled) setPassLoading(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, [student, isOpen]);
+
+  // Pass state summary used by the pass-status banner.
+  const activePass =
+    passes.find((p) => p.to_date && new Date(p.to_date).getTime() >= Date.now()) ?? null;
+  const expiredPass = !activePass && passes.length > 0;
   const [countdown, setCountdown] = useState<number | null>(null);
   useEffect(() => {
     if (!autoConfirmMs || autoConfirmMs <= 0 || !student || !recommendation) return;
@@ -197,25 +243,103 @@ export function ConfirmSheet({
           )}
 
           {/* Gate-pass availability for pass-gated exits (home_out etc.) */}
-          {rec && rec.passStatus !== "not_required" && rec.passNote && (
+          {(rec && rec.passStatus !== "not_required" && rec.passNote) || passes.length > 0 ? (
             <div
-              className={`flex items-start gap-2 rounded-lg border border-l-2 px-3 py-2 ${
-                rec.passStatus === "available"
+              className={`rounded-lg border border-l-2 px-3 py-2 ${
+                activePass
                   ? "border-action-success/30 border-l-action-success bg-action-success/10 text-action-success"
                   : "border-action-danger/30 border-l-action-danger bg-action-danger/10 text-action-danger"
               }`}
             >
-              {rec.passStatus === "available" ? (
-                <ShieldCheck className="size-4 shrink-0 mt-0.5" aria-hidden />
-              ) : (
-                <ShieldAlert className="size-4 shrink-0 mt-0.5" aria-hidden />
+              <div className="flex items-start gap-2">
+                {activePass ? (
+                  <ShieldCheck className="size-4 shrink-0 mt-0.5" aria-hidden />
+                ) : (
+                  <ShieldAlert className="size-4 shrink-0 mt-0.5" aria-hidden />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs leading-snug">
+                    <span className="font-bold">
+                      {activePass
+                        ? "Approved pass on file"
+                        : expiredPass
+                          ? "Pass on file is expired"
+                          : "No approved gate pass on file"}
+                    </span>
+                    {rec && rec.passStatus !== "not_required" && rec.passNote ? <> — {rec.passNote}</> : null}
+                  </p>
+                  {/* Pass details toggle */}
+                  {passes.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setPassOpen((v) => !v)}
+                      className="mt-1 text-xs font-semibold underline underline-offset-2 hover:opacity-80"
+                    >
+                      {passOpen ? "Hide pass details" : `View pass details (${passes.length})`}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Pass detail rows — ticket, reason, validity window, status */}
+              {passOpen && (
+                <div className="mt-2 space-y-2 border-t border-current/10 pt-2">
+                  {passes.map((p) => {
+                    const from = p.from_date ? new Date(p.from_date) : null;
+                    const to = p.to_date ? new Date(p.to_date) : null;
+                    const hoursLeft = to ? Math.max(0, Math.round((to.getTime() - Date.now()) / 3_600_000)) : null;
+                    const passExpired = to ? to.getTime() < Date.now() : false;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`rounded-lg border px-2.5 py-2 ${
+                          passExpired || p.used_at
+                            ? "border-border bg-bg-elevated opacity-70"
+                            : "border-action-success/30 bg-action-success/5"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold">
+                            {p.ticket_number ?? p.id.slice(0, 8)}
+                          </span>
+                          <span
+                            className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${
+                              p.used_at
+                                ? "border-border text-text-muted"
+                                : passExpired
+                                  ? "border-action-danger/40 text-action-danger"
+                                  : "border-action-success/40 text-action-success"
+                            }`}
+                          >
+                            {p.used_at ? "USED" : passExpired ? "EXPIRED" : p.status ?? "APPROVED"}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs">
+                          <span className="font-semibold">{(p.reason ?? "").replace(/_/g, " ")}</span>
+                          {p.description ? <span className="text-text-muted"> · {p.description}</span> : null}
+                        </p>
+                        {from && to ? (
+                          <p className="mt-1 text-[11px] text-text-secondary">
+                            {from.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                            {" → "}
+                            {to.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                            {passExpired ? null : hoursLeft !== null ? (
+                              <span className="font-bold text-text-primary"> · {hoursLeft}h left</span>
+                            ) : null}
+                          </p>
+                        ) : null}
+                        {p.allowed_location_ids && p.allowed_location_ids.length > 0 ? (
+                          <p className="mt-1 text-[10px] text-text-muted">
+                            Gated: {p.allowed_location_ids.length} location{p.allowed_location_ids.length > 1 ? "s" : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
-              <span className="text-xs leading-snug">
-                <span className="font-bold">{rec.passStatus === "available" ? "Pass on file" : "Gate pass required"}</span>
-                {" — "}{rec.passNote}
-              </span>
             </div>
-          )}
+          ) : null}
 
           {/* Person identity */}
           <div className="flex items-center gap-3">
