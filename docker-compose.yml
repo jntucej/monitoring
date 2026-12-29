@@ -208,7 +208,7 @@ services:
     mem_reservation: ${CORE_MEM_RESERVATION:-256m}
     restart: always
     deploy:
-      replicas: 2
+      replicas: 1
     env_file:
       - path: .env
         required: false
@@ -453,8 +453,10 @@ services:
     mem_limit: 256m
     cap_drop: [ALL]
     cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
-    # Caddy listens internally on 8080/8443; HAProxy (gate-lb) is the public
-    # ingress on host 80/443 and load balances across caddy replicas.
+    # Public ingress on host 80/443 (gate-lb removed; single caddy handles directly)
+    ports:
+      - "80:80"
+      - "443:443"
     expose:
       - "8080"
     volumes:
@@ -463,35 +465,17 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     deploy:
-      replicas: 2
+      replicas: 1
     depends_on:
       web:
         condition: service_started
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8080/status"]
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:80/status"]
       interval: 30s
       timeout: 5s
       retries: 3
     networks: [gate-net]
 
-  # HAProxy public load balancer — L7 HTTP/TCP in front of Caddy.
-  # Terminates client traffic on host 80/443 and balances across caddy_1..N.
-  gate-lb:
-    image: haproxy:3.2-alpine
-    container_name: gate_lb
-    restart: always
-    mem_limit: 128m
-    cap_drop: [ALL]
-    cap_add: [NET_BIND_SERVICE]
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./compose/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
-    depends_on:
-      caddy:
-        condition: service_started
-    networks: [gate-net]
 
   # D1: host-mode (systemd/cloudflared-cejos.service) is the
   # recommended path. This container only runs when explicitly requested
