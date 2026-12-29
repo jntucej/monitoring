@@ -10,6 +10,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
 
 interface PassProfilePayload {
@@ -94,7 +95,7 @@ export function StudentPassProfileCard() {
               <CreditCard className="h-4 w-4" aria-hidden /> Pass Profile
             </CardTitle>
             <Badge
-              variant={data.pass.status === "active" ? "default" : "secondary"}
+              variant={data.pass.status === "active" ? "success" : "dayout"}
               className="text-[10px]"
             >
               {data.pass.status}
@@ -165,7 +166,7 @@ export function StudentPassProfileCard() {
                   QR Token: {data.pass.qr_token.slice(-8)}…
                 </p>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={handleRefresh}
                   disabled={refreshing}

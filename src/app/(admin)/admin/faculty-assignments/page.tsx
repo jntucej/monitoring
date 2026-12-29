@@ -34,6 +34,8 @@ interface FacultyAssignment {
   isActive: boolean;
   facultyDepartmentId: string | null;
   classDepartmentId: string | null;
+  facultyDepartmentHodName: string | null;
+  facultyDepartmentHodEmail: string | null;
 }
 interface FacultyUser {
   id: string;

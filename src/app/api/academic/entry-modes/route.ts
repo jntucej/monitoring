@@ -29,7 +29,7 @@ export const GET = withMutationGuard(async () => {
      ORDER BY code`
   );
   return ok(res.rows.map(toEntryMode));
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });
 
 export const POST = withMutationGuard(async (req) => {
   const body = (await req.json()) as CreateEntryModeInput;
@@ -56,4 +56,4 @@ export const POST = withMutationGuard(async (req) => {
   }
 
   return ok(toEntryMode(rows[0]), 201);
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });

@@ -54,7 +54,7 @@ export const PATCH = withMutationGuard(async (req) => {
   }
 
   return ok(toProgram(rows[0]));
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });
 
 export const DELETE = withMutationGuard(async (req, { auth }) => {
   const code = getCode(req);
@@ -85,4 +85,4 @@ export const DELETE = withMutationGuard(async (req, { auth }) => {
     snapshotId: rows[0].snapshot_id,
     message: rows[0].message,
   });
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });

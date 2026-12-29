@@ -27,7 +27,7 @@ export const GET = withMutationGuard(async () => {
      ORDER BY code`
   );
   return ok(res.rows.map(toRegulation));
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });
 
 export const POST = withMutationGuard(async (req) => {
   const body = (await req.json()) as CreateRegulationInput;
@@ -48,4 +48,4 @@ export const POST = withMutationGuard(async (req) => {
   }
 
   return ok(toRegulation(rows[0]), 201);
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });

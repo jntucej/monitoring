@@ -107,7 +107,7 @@ export function StudentCapabilitiesGrid() {
                           {cap.name}
                         </p>
                         <Badge
-                          variant={cap.enabled ? "default" : "secondary"}
+                          variant={cap.enabled ? "success" : "dayout"}
                           className="text-[10px]"
                         >
                           {cap.enabled ? "Enabled" : "Disabled"}

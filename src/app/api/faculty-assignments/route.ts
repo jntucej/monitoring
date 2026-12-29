@@ -66,7 +66,7 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
       for (const row of res.rows) {
         if (row.faculty_department_id) deptIds.add(row.faculty_department_id);
       }
-      const hodByDept = new Map<string, { name: string; email: string | null }>();
+      const hodByDept = new Map<string, { name: string | null; email: string | null }>();
       if (deptIds.size > 0) {
         const hodRes = await query<{
           department_id: string;

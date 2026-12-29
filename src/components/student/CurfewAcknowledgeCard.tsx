@@ -4,7 +4,7 @@
  * CurfewAcknowledgeCard — acknowledge curfew status and request extension.
  * Consumes POST /api/student/curfew-acknowledge.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getAuthHeaders } from "@/lib/utils";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -117,7 +117,7 @@ export function CurfewAcknowledgeCard() {
                   </p>
                 </div>
               </div>
-              <Badge variant={data.acknowledged ? "default" : "secondary"}>
+              <Badge variant={data.acknowledged ? "success" : "dayout"}>
                 {data.acknowledged ? "Acknowledged" : "Pending"}
               </Badge>
             </div>
@@ -144,7 +144,7 @@ export function CurfewAcknowledgeCard() {
 
             {data.extensionAvailable && (
               <div className="pt-2 border-t border-border/50">
-                <Badge variant="outline" className="text-xs">
+                <Badge variant="leave" className="text-xs">
                   Extension available
                 </Badge>
               </div>

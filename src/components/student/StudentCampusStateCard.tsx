@@ -64,7 +64,7 @@ export function StudentCampusStateCard() {
     maintenance: "bg-blue-500/10 text-blue-700 border border-blue-500/25",
   };
 
-  const TheIcon = STATE_ICONS[data.campus.status] || Info;
+  const TheIcon = data ? STATE_ICONS[data.campus.status] || Info : Info;
 
   return (
     <WidgetBoundary name="campus-state">
@@ -84,7 +84,7 @@ export function StudentCampusStateCard() {
             </CardTitle>
             <Badge
               variant={
-                data.campus.status === "normal" ? "default" : "secondary"
+                data.campus.status === "normal" ? "success" : "dayout"
               }
               className="text-[10px]"
             >

@@ -34,4 +34,4 @@ export const POST = withMutationGuard(async (req, { auth }) => {
   };
 
   return ok(report);
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });

@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, BrainCircuit, CheckSquare, Clock, FileBarChart, FileText, GraduationCap, LayoutDashboard, Lock, Network, Star, UserCog, Users, List, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, BrainCircuit, CheckSquare, Clock, FileBarChart, FileText, GraduationCap, LayoutDashboard, Lock, Network, School, Star, UserCog, Users, List, type LucideIcon } from "lucide-react";
 
 export interface HodLink {
   kind: "link";
@@ -54,6 +54,21 @@ export const HOD_NAV: HodEntry[] = [
     ],
   },
   { kind: "link", href: "/hod/contents", label: "Contents", icon: FileText },
+  {
+    kind: "group",
+    id: "academic",
+    label: "Academic",
+    icon: School,
+    children: [
+      { href: "/hod/academic", label: "Hierarchy Overview" },
+      { href: "/hod/academic/programs", label: "Programs" },
+      { href: "/hod/academic/branches", label: "Branches" },
+      { href: "/hod/academic/courses", label: "Courses" },
+      { href: "/hod/academic/years", label: "Years" },
+      { href: "/hod/academic/entry-modes", label: "Entry Modes" },
+      { href: "/hod/academic/regulations", label: "Regulations" },
+    ],
+  },
   { kind: "link", href: "/hod/pulse", label: "Pulse", icon: BarChart3 },
   { kind: "link", href: "/hod/attendance", label: "Attendance & Perf", icon: Users },
   { kind: "link", href: "/hod/freeze-status", label: "Freeze Status", icon: Lock },

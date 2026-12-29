@@ -29,7 +29,7 @@ export const GET = withMutationGuard(async () => {
      ORDER BY code`
   );
   return ok(res.rows.map(toYear));
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });
 
 export const POST = withMutationGuard(async (req) => {
   const body = (await req.json()) as CreateYearInput;
@@ -55,4 +55,4 @@ export const POST = withMutationGuard(async (req) => {
   }
 
   return ok(toYear(rows[0]), 201);
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });

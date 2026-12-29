@@ -106,8 +106,8 @@ export function StudentGuardianLinks() {
                       <Badge
                         variant={
                           g.verificationStatus === "verified"
-                            ? "default"
-                            : "secondary"
+                            ? "success"
+                            : "dayout"
                         }
                       >
                         {g.verificationStatus}

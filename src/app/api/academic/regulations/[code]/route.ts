@@ -37,4 +37,4 @@ export const DELETE = withMutationGuard(async (req, { auth }) => {
     snapshotId: rows[0].snapshot_id,
     message: rows[0].message,
   });
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });

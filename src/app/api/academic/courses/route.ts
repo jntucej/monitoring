@@ -50,7 +50,7 @@ export const GET = withMutationGuard(async (req) => {
 
   const res = await query<CourseDbRow>(sql, params);
   return ok(res.rows.map(toCourse));
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });
 
 export const POST = withMutationGuard(async (req) => {
   const body = (await req.json()) as CreateCourseInput;
@@ -114,4 +114,4 @@ export const POST = withMutationGuard(async (req) => {
   );
 
   return ok(toCourse(rows[0]), 201);
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });

@@ -15,6 +15,12 @@ function rowToFacultyAssignment(row: any): FacultyAssignment {
     assignedBy: row.assigned_by ?? null,
     assignedAt: row.assigned_at,
     isActive: Boolean(row.is_active),
+    // Department-visibility fields are resolved by the list route's join;
+    // the DELETE path only reads identity fields, so they default to null.
+    facultyDepartmentId: row.faculty_department_id ?? null,
+    classDepartmentId: row.class_department_id ?? null,
+    facultyDepartmentHodName: row.faculty_department_hod_name ?? null,
+    facultyDepartmentHodEmail: row.faculty_department_hod_email ?? null,
   };
 }
 

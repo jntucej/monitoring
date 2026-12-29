@@ -45,4 +45,4 @@ export const GET = withMutationGuard(async (req) => {
 
   const res = await query<BackupDbRow>(sql, params);
   return ok(res.rows.map(toSnapshot));
-}, { requiredRole: ["admin", "sysadmin"] });
+}, { requiredRole: ["admin", "sysadmin", "hod"] });

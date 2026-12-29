@@ -21,6 +21,11 @@ interface ResourceItem {
   topic_id?: string | null;
 }
 
+/** ResourceRowData requires non-nullable unit_id/topic_id; the API may omit them. */
+function toRowData(r: ResourceItem): import("@/components/resource-library/ResourceCard").ResourceRowData {
+  return { ...r, unit_id: r.unit_id ?? null, topic_id: r.topic_id ?? null };
+}
+
 type TreeNode = {
   id: string;
   type: "space" | "unit" | "topic";
@@ -188,7 +193,7 @@ const SubjectLibraryPage = () => {
                   {resources.map((resource) => (
                     <ResourceCard
                       key={resource.id}
-                      resource={resource}
+                      resource={toRowData(resource)}
                       onDownload={() => handleDownload(resource.id)}
                       onEdit={() => alert("Edit would open")}
                       onDelete={() => alert("Delete would execute")}

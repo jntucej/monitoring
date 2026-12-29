@@ -15,9 +15,6 @@
 
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { withAuthorization } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
-import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
@@ -249,11 +246,13 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     imported = rowCount ?? validRows.length;
   }
 
-  await recordMutationAudit(auth, {
+  await recordMutationAudit({
+    actorId: auth.userId,
+    roleContext: auth.role,
     action: "ATTENDANCE_CSV_IMPORT",
-    entityType: "attendance_records",
-    entityId: body.classId,
-    metadata: { imported, skipped: errors.length, total: dataLines.length },
+    resource: "attendance_records",
+    resourceId: body.classId,
+    afterState: { imported, skipped: errors.length, total: dataLines.length },
   });
 
   return ok({
@@ -270,4 +269,8 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   });
 }
 
-export const POST = withApiChain(implPost, [withAuthorization, withRateLimit, withMutationGuard]);
+export const POST = withApiChain(implPost, {
+  route: "/api/faculty/attendance/import",
+  auth: "user",
+  rateLimit: { keyPrefix: "faculty_attendance_import", maxRequests: 10, windowMs: 60_000 },
+});

@@ -112,7 +112,7 @@ export function StudentLeaveRequests() {
                         </div>
                         <Badge
                           variant={
-                            l.status === "approved" ? "default" : "secondary"
+                            l.status === "approved" ? "success" : "dayout"
                           }
                           className="text-[10px]"
                         >

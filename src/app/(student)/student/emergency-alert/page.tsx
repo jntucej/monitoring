@@ -13,10 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 
 const ALERT_TYPES = [
@@ -120,21 +116,13 @@ export default function EmergencyAlertPage() {
                 Alert Type
               </label>
               <Select
+                options={ALERT_TYPES.map((t) => ({ value: t.value, label: t.label }))}
                 value={alertType}
-                onValueChange={setAlertType}
+                onChange={setAlertType}
                 disabled={submitting}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ALERT_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>
-                      {t.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder="Select type"
+                aria-label="Alert type"
+              />
             </div>
             <div className="flex items-center gap-2">
               <Button

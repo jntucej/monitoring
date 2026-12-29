@@ -49,7 +49,7 @@ export function FacilityFeedbackComposer() {
   const [error, setError] = useState<string | null>(null);
 
   const [facility, setFacility] = useState("");
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>(CATEGORIES[0]);
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<{
@@ -218,7 +218,7 @@ export function FacilityFeedbackComposer() {
                           </span>
                           <Badge
                             variant={
-                              f.status === "resolved" ? "default" : "secondary"
+                              f.status === "resolved" ? "success" : "dayout"
                             }
                             className="text-[10px]"
                           >
