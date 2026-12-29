@@ -480,10 +480,12 @@ const DRAG_THRESHOLD_PX = 6;
 const CIRCUMFERENCE = 2 * Math.PI * 30;
 
 function useOrbDrag({
-  onActivate,
+  onTap,
+  onLongPress,
   enabled,
 }: {
-  onActivate: () => void;
+  onTap: () => void;
+  onLongPress: () => void;
   enabled: boolean;
 }) {
   const [orbPos, setOrbPos] = useState<{ x: number; y: number } | null>(null);
@@ -517,12 +519,12 @@ function useOrbDrag({
         hasActivatedRef.current = true;
         navigator.vibrate?.(30);
         resetPress();
-        onActivate();
+        onLongPress();
         return;
       }
       pressFrameRef.current = requestAnimationFrame(tickLongPress);
     },
-    [onActivate, resetPress],
+    [onLongPress, resetPress],
   );
 
   const handlePointerDown = useCallback(
@@ -536,10 +538,9 @@ function useOrbDrag({
       }
       isDraggingRef.current = false;
       hasActivatedRef.current = false;
-      pressStartRef.current = performance.now();
-      pressFrameRef.current = requestAnimationFrame(tickLongPress);
+      // Tap-to-activate: no long-press timer. Drag starts on move > threshold.
     },
-    [enabled, tickLongPress],
+    [enabled],
   );
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -563,12 +564,12 @@ function useOrbDrag({
 
   const handlePointerUp = useCallback(() => {
     if (pressStartRef.current && !isDraggingRef.current && !hasActivatedRef.current) {
-      setShowHint(true);
-      setTimeout(() => setShowHint(false), 1800);
+      // Tap opens chat immediately; long-press (if reached) already triggered voice.
+      onTap();
     }
     resetPress();
     isDraggingRef.current = false;
-  }, [resetPress]);
+  }, [resetPress, onTap]);
 
   return {
     orbWrapperRef,
@@ -757,9 +758,15 @@ export function FloatingAgent() {
   const audioLevel = mode === "LISTENING" ? readMicLevel : null;
 
   // Drag + long-press handlers
-  const activate = useCallback(() => {
+  const openChat = useCallback(() => {
+    openAgent();
+    setView("chat");
+  }, [openAgent]);
+
+  const openVoice = useCallback(() => {
     openAgent();
     requestVoiceMode();
+    setView("voice");
   }, [openAgent, requestVoiceMode]);
 
   const dismiss = useCallback(() => {
@@ -778,7 +785,7 @@ export function FloatingAgent() {
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
-  } = useOrbDrag({ onActivate: activate, enabled: !isOpen });
+  } = useOrbDrag({ onTap: openChat, onLongPress: openVoice, enabled: !isOpen });
 
   // Escape key dismissal
   useEffect(() => {

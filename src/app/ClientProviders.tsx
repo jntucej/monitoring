@@ -165,7 +165,9 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                 Data is server-side filtered to the caller (never leaks other
                 cohorts' private lockdowns). Inert when nothing matches. */}
             {!isMarketing && <GlobalLockdownBanner />}
+          <FloatingAgentProvider>
             {children}
+          </FloatingAgentProvider>
           </SafeAreaAppShell>
           {/* LiveEventToaster: ambient SSE/poll-to-toast layer, gated
               per-role inside the component — inert for non-alert roles. */}

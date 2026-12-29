@@ -216,6 +216,14 @@ CRON_BASE="${CRON_BASE:-https://monitor.ucej.in}"
 0 * * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
                 ${CRON_BASE}/api/cron/face-time-reconcile >> /var/log/gate-cron.log 2>&1
 
+# Academic relationship integrity reconciliation (audit 2026-12-29): detects
+# missing/invalid/stale academic relationships (enrollment, department,
+# assignment, hostel), persists + routes open issues, and re-verifies any
+# that have been corrected. Hourly so a directly-inserted record surfaces
+# without waiting for a daily batch; idempotent (safe to double-fire).
+0 * * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/integrity-reconcile >> /var/log/gate-cron.log 2>&1
+
 # Mess review digest — hourly, self-throttling (idempotent per day via
 # mess_review_digest_log; fires at most once per meal window).
 0 * * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \

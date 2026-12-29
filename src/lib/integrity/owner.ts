@@ -1,0 +1,150 @@
+// src/lib/integrity/owner.ts
+// Role-based owner resolution for integrity issues (audit 2026-12-29, spec §3/§8).
+//
+// A DETECTED issue is routed to a role + canonical scope that is AUTHORIZED to
+// correct it. Routing only computes (owner_role, owner_scope) — it NEVER grants
+// any permission. The actual correction still passes the normal
+// withApiChain/withMutationGuard authorization for that operation.
+//
+// Policy is data (a table below), not a scattered if/else tree. The canonical
+// scope is a stable UUID/identifier already present in the domain (department,
+// class, hostel) — never a department code used as a stand-in for an ID.
+
+import { query } from "@/lib/postgres";
+import type { IntegrityIssue } from "@/lib/integrity-center";
+
+export interface IssueOwner {
+  ownerRole: string;
+  ownerScope: string | null;
+  /** Why this role owns the correction (audit trail, stored on the issue). */
+  rationale: string;
+}
+
+/**
+ * Determine the responsible role + canonical scope for a detected issue.
+ * Reads only; no writes. The entity's canonical department/class/hostel
+ * scope is resolved from the LIVE domain so the assignment is scoped to the
+ * record that actually exists, not to a guess.
+ */
+export async function resolveIssueOwner(issue: IntegrityIssue): Promise<IssueOwner> {
+  switch (issue.issueId) {
+    case "I-01-student-without-details":
+    case "I-03-missing-current-enrollment": {
+      // Student master-data / enrollment gap → Admin (academic structure).
+      // Scope = the student's department when resolvable, else system-wide.
+      const u = issue.affected.userId as string | undefined;
+      const dept = await scopeDepartment(u);
+      return {
+        ownerRole: "admin",
+        ownerScope: dept,
+        rationale: "Student has no/insufficient academic record; admin owns academic master data + enrollment mapping.",
+      };
+    }
+    case "I-02-dangling-enrollment-class":
+    case "I-05-duplicate-active-enrollment": {
+      // Enrollment integrity (wrong class link / duplicate) → Admin, escalating
+      // to principal for reassignment approval (transfer/re-entry is never auto).
+      const u = issue.affected.userId as string | undefined;
+      const dept = await scopeDepartment(u);
+      return {
+        ownerRole: "admin",
+        ownerScope: dept,
+        rationale: "Enrollment must point at a single live class; admin reconciles, principal approves reassignment.",
+      };
+    }
+    case "I-04-department-identifier-mismatch": {
+      // Department identity is a system-level canonical-data problem → SysAdmin
+      // for the technical mapping; admin for the academic side. Route to admin
+      // (academic mapping owner) with the department as scope.
+      const u = issue.affected.userId as string | undefined;
+      const dept = u ? await scopeDepartment(u) : null;
+      return {
+        ownerRole: "admin",
+        ownerScope: dept,
+        rationale: "Department code/UUID inconsistency is an academic-mapping correction owned by admin; technical FK normalization is a separate sysadmin track.",
+      };
+    }
+    case "I-06-class-roster-drift": {
+      // Legacy import table diverging from canonical enrollment → Admin.
+      const student = (issue.affected.studentId as string | undefined) ?? undefined;
+      const dept = await scopeDepartment(student);
+      return {
+        ownerRole: "admin",
+        ownerScope: dept,
+        rationale: "class_rosters is a secondary import index; admin reconciles it to the canonical student_details.class_id link.",
+      };
+    }
+    case "I-07-cross-department-faculty-assignment": {
+      // Faculty assigned outside their department → HOD of the class's
+      // department (department-level relationship owner).
+      const classDept = (issue.affected.classDepartment as string) || null;
+      return {
+        ownerRole: "hod",
+        ownerScope: classDept,
+        rationale: "Cross-department faculty assignment is a department-level relationship; the class's HOD owns it within their department.",
+      };
+    }
+    case "I-08-stale-outbox-event": {
+      // Technical pipeline failure → SysAdmin.
+      return {
+        ownerRole: "sysadmin",
+        ownerScope: null,
+        rationale: "Outbox relay / consumer failure is a system-level technical issue owned by sysadmin.",
+      };
+    }
+    case "I-09-hostel-allocation-orphan": {
+      // Hostel relationship → warden for the student's hostel block when
+      // resolvable; admin fallback otherwise.
+      const student = (issue.affected.studentId as string | undefined) ?? undefined;
+      const block = student ? await scopeHostelBlock(student) : null;
+      return {
+        ownerRole: block ? "warden" : "admin",
+        ownerScope: block,
+        rationale: "Stale hostel allocation is an optional hostel relationship; the authorized warden (or admin fallback) corrects it. Academic visibility is unaffected.",
+      };
+    }
+    default: {
+      // Unknown rule → never silently drop. Route to the escalation role with
+      // no scope so it surfaces as an unassigned-ownership issue for sysadmin.
+      return {
+        ownerRole: "sysadmin",
+        ownerScope: null,
+        rationale: `No owner policy for rule ${issue.issueId}; escalated to sysadmin as an ownership-gap issue (never dropped).`,
+      };
+    }
+  }
+}
+
+async function scopeDepartment(userId: string | undefined): Promise<string | null> {
+  if (!userId) return null;
+  const r = await query<{ dept: string | null }>(
+    `SELECT COALESCE(NULLIF(sd.department, ''), u.department_id) AS dept
+       FROM public.users u
+       LEFT JOIN public.student_details sd ON sd.user_id = u.id
+      WHERE u.id = $1::uuid`,
+    [userId],
+  );
+  const d = r.rows[0]?.dept?.trim();
+  return d && d.length > 0 ? d : null;
+}
+
+/** Canonical hostel block for a student (student_details.hostel_block). */
+async function scopeHostelBlock(userId: string | undefined): Promise<string | null> {
+  if (!userId) return null;
+  const r = await query<{ block: string | null }>(
+    `SELECT NULLIF(hostel_block, '') AS block FROM public.student_details WHERE user_id = $1::uuid`,
+    [userId],
+  );
+  const b = r.rows[0]?.block?.trim();
+  return b && b.length > 0 ? b : null;
+}
+
+/**
+ * The set of issues that represent a missing REQUIRED relationship for a
+ * freshly-inserted person (the acceptance-condition case): identity exists but
+ * the required academic relationships do not.
+ */
+export const REQUIRED_RELATIONSHIP_RULES: ReadonlySet<string> = new Set([
+  "I-01-student-without-details",
+  "I-03-missing-current-enrollment",
+]);

@@ -33,6 +33,8 @@ import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
 import { runIntegrityDetection, type IntegrityIssue } from "@/lib/integrity-center";
+import { query } from "@/lib/postgres";
+import { errMsg } from "@/lib/err-msg";
 
 async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promise<Response> {
   try {
@@ -72,9 +74,31 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
     }
     const issues = filtered.slice(0, limit);
 
+    // Persisted open-issue counts (durable, role-routed state). Degrades
+    // gracefully to 0 if the persistence table is not yet migrated so the
+    // detection-only contract of this route is preserved.
+    let persistedOpen = 0;
+    let persistedByOwner: Record<string, number> = {};
+    try {
+      const open = await query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM public.integrity_issues WHERE status IN ('OPEN','ACKNOWLEDGED','IN_PROGRESS','REOPENED')`,
+      );
+      persistedOpen = open.rows[0]?.n ?? 0;
+      const byOwner = await query<{ owner_role: string | null; n: number }>(
+        `SELECT owner_role, count(*)::int AS n FROM public.integrity_issues
+          WHERE status IN ('OPEN','ACKNOWLEDGED','IN_PROGRESS','REOPENED')
+          GROUP BY owner_role ORDER BY count(*) DESC`,
+      );
+      for (const r of byOwner.rows) persistedByOwner[r.owner_role ?? "unowned"] = r.n;
+    } catch {
+      // persistence not migrated yet — detection still works, counts stay 0
+    }
+
     return ok({
       generatedAt: new Date().toISOString(),
       totalIssues: allIssues.length,
+      persistedOpen,
+      persistedByOwner,
       bySeverity,
       byRule,
       returned: issues.length,

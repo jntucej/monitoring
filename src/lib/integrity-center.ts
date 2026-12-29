@@ -88,7 +88,7 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
     const r = await query<{ user_id: string; roll: string | null }>(
       `SELECT sd.user_id::text, sd.roll
          FROM public.student_details sd
-        WHERE sd.deleted_at IS NULL
+        WHERE COALESCE(sd.lifecycle_status,'CURRENT') NOT IN ('DELETED','GRADUATED','ALUMNI')
           AND sd.class_id IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM public.classes c WHERE c.id = sd.class_id)`
     );
@@ -118,7 +118,7 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
       `SELECT sd.user_id::text, sd.roll, sd.department, sd.year, sd.section
          FROM public.student_details sd
          JOIN public.users u ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
-        WHERE sd.deleted_at IS NULL
+        WHERE COALESCE(sd.lifecycle_status,'CURRENT') NOT IN ('DELETED','GRADUATED','ALUMNI')
           AND sd.class_id IS NULL
           AND NOT EXISTS (
                 SELECT 1 FROM public.classes c
@@ -162,7 +162,7 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
               sd.department::text AS details_dept
          FROM public.student_details sd
          JOIN public.users u ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
-        WHERE sd.deleted_at IS NULL
+        WHERE COALESCE(sd.lifecycle_status,'CURRENT') NOT IN ('DELETED','GRADUATED','ALUMNI')
           AND u.department_id IS NOT NULL
           AND u.department_id::text <> ''
           AND sd.department IS NOT NULL
@@ -201,7 +201,7 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
               string_agg(DISTINCT c.id::text, ', ') AS class_ids
          FROM public.student_details sd
          JOIN public.classes c ON c.id = sd.class_id
-        WHERE sd.deleted_at IS NULL
+        WHERE COALESCE(sd.lifecycle_status,'CURRENT') NOT IN ('DELETED','GRADUATED','ALUMNI')
         GROUP BY sd.user_id
        HAVING COUNT(DISTINCT sd.class_id) > 1`
     );
@@ -241,7 +241,7 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
                 SELECT 1
                   FROM public.student_details sd
                  WHERE sd.user_id = cr.student_id
-                   AND sd.deleted_at IS NULL
+                   AND COALESCE(sd.lifecycle_status,'CURRENT') NOT IN ('DELETED','GRADUATED','ALUMNI')
                    AND (
                         sd.class_id IS NOT NULL
                      OR EXISTS (SELECT 1 FROM public.classes c
@@ -354,13 +354,10 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
     const r = await query<{ allotment: string; student: string; room: string | null }>(
       `SELECT hra.id::text AS allotment,
               hra.student_id::text AS student,
-              hra.room_id::text AS room
+              hra.room_number AS room
          FROM public.hostel_room_allotments hra
-        WHERE hra.status = 'ACTIVE'
-          AND (
-               NOT EXISTS (SELECT 1 FROM public.hostel_rooms hr WHERE hr.id = hra.room_id)
-            OR NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = hra.student_id AND u.role = 'student')
-          )`
+        WHERE hra.vacated_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = hra.student_id AND u.role = 'student' AND u.deleted_at IS NULL)`
     );
     for (const row of r.rows) {
       issues.push({
