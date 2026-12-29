@@ -8,6 +8,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAuthHeaders } from "@/lib/utils";
+import { invalidateFacultyAssignmentCaches } from "@/lib/faculty-assignment-cache";
 import { usePersistentQuery } from "@/hooks/usePersistentQuery";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
@@ -125,7 +126,11 @@ function AdminFacultyAssignmentsInner() {
         }),
       });
       const json = await res.json();
-      if (res.ok && json.success) load();
+      if (res.ok && json.success) {
+        // D-011: invalidate dependent faculty caches after the committed write.
+        invalidateFacultyAssignmentCaches();
+        load();
+      }
     } finally {
       setSaving(false);
     }
@@ -136,7 +141,10 @@ function AdminFacultyAssignmentsInner() {
       method: "DELETE",
       headers: getAuthHeaders(),
     });
-    if (res.ok) load();
+    if (res.ok) {
+      invalidateFacultyAssignmentCaches();
+      load();
+    }
   };
 
   if (loading) {

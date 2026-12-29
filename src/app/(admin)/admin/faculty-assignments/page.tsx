@@ -22,6 +22,7 @@ import { AcademicConfigImporter } from "@/components/admin/AcademicConfigImporte
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePersistentQuery } from "@/hooks/usePersistentQuery";
 import { getAuthHeaders } from "@/lib/utils";
+import { invalidateFacultyAssignmentCaches } from "@/lib/faculty-assignment-cache";
 
 interface FacultyAssignment {
   id: string;
@@ -248,6 +249,9 @@ export default function AdminFacultyAssignmentsPage() {
         return;
       }
       setDraft((d) => ({ ...d, subjectCode: "" }));
+      // D-011: invalidate dependent faculty caches AFTER the committed write,
+      // on this device (the one whose useApiResource cache holds them).
+      invalidateFacultyAssignmentCaches();
       await load();
     } catch {
       setFormError("Network error while assigning faculty.");
@@ -272,6 +276,7 @@ export default function AdminFacultyAssignmentsPage() {
         );
         return;
       }
+      invalidateFacultyAssignmentCaches();
       await load();
     } catch {
       setLoadError("Network error while unassigning faculty.");
@@ -323,7 +328,10 @@ export default function AdminFacultyAssignmentsPage() {
           mode="assignments"
           title="Import assignments from JSON"
           description="Bulk assign faculty to classes and subjects. Reference faculty by email or id, and a class by id or department + year + section. Validate first to preview creates, updates, skips and errors."
-          onCommitted={load}
+          onCommitted={() => {
+            invalidateFacultyAssignmentCaches();
+            load();
+          }}
           defaultCollapsed
         />
       </WidgetBoundary>

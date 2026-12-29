@@ -193,6 +193,26 @@ export const POST = withMutationGuard(
       }
       const classDepartmentId: string = classCheck.rows[0].department_id;
 
+      // D-008 (audit 2026-12-29): reject a faculty whose home department
+      // does not match the class's department. Cross-department teaching is
+      // a legitimate admin/sysadmin operation, but it must be explicit — the
+      // caller's scope already gates it above, and the response surfaces the
+      // mismatch so the UI can show the "reports to" routing. HOD callers
+      // cannot create cross-department rows (their scope check below fails
+      // first); admin/sysadmin may, but the row is flagged in the payload.
+      const isCrossDepartment =
+        Boolean(facultyDepartmentId) &&
+        Boolean(classDepartmentId) &&
+        facultyDepartmentId !== classDepartmentId;
+      if (isCrossDepartment && !isAdminCaller) {
+        return fail(
+          "DEPARTMENT_MISMATCH",
+          `Faculty belongs to department ${facultyDepartmentId} but the class belongs to ${classDepartmentId}. ` +
+            `Only admin/sysadmin can create cross-department assignments.`,
+          409,
+        );
+      }
+
       // HOD scope: caller's department must match the class's department.
       // admin/sysadmin bypass.
       if (auth.role === "hod" && auth.departmentId !== classDepartmentId) {
@@ -257,9 +277,12 @@ export const POST = withMutationGuard(
       await logAuditEvent(
         "FACULTY_ASSIGNED",
         auth.userId,
-        { facultyId, classId, subjectCode, role, classDepartmentId }
+        { facultyId, classId, subjectCode, role, classDepartmentId, isCrossDepartment }
       );
-      return ok(created);
+      return ok({
+        ...created,
+        isCrossDepartment,
+      });
     } catch (err) {
       console.error("[POST /api/faculty-assignments]", err);
       return fail("INTERNAL_ERROR", "Internal server error", 500);

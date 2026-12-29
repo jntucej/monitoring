@@ -1,0 +1,389 @@
+/**
+ * CEJOS Integrity Center — read-only academic data-integrity rules.
+ *
+ * Extends the existing `academic_hierarchy_guard` infrastructure
+ * (database/migrations/20281231000001_academic_hierarchy_guard.sql:
+ *  delete_guard / safe_delete_* / backup_snapshots). It adds DETECTION
+ * only: stable issue IDs, severity, affected record IDs, evidence,
+ * recommended correction, and verification state.
+ *
+ * Hard rules (audit 2026-12-29, ruling: no automatic repair of ambiguous
+ * records):
+ *   - Every detector returns rows; it never writes.
+ *   - `fixable: false` unless the correction is deterministic AND approval-
+ *     gated (transfer/reassign/promotion are NEVER auto-fixable here).
+ *   - A finding is "resolved" only when the detector no longer returns the
+ *     row; status is recomputed, not stored-as-truth.
+ *
+ * Canonical enrollment relationship (Stage A ruling):
+ *   student_details.class_id → classes.id
+ * `class_rosters` is legacy/import-driven and is NOT consulted here except
+ * to flag membership drift (class_rosters row without the canonical link).
+ *
+ * NULL section semantics: a NULL/empty section is "unsectioned" — a
+ * legitimate state, NOT an error. Detectors must not require a section.
+ */
+import { query } from "@/lib/postgres";
+
+export interface IntegrityIssue {
+  /** Stable rule ID: I-<n>-<slug>. Deterministic; safe to store/dedupe. */
+  issueId: string;
+  rule: string;
+  severity: "critical" | "high" | "medium" | "low";
+  entity: string;
+  /** Affected record ids (one row per issue instance). */
+  affected: Record<string, unknown>;
+  expected: string;
+  actual: string;
+  evidence: string;
+  affectedModules: string[];
+  recommendedCorrection: string;
+  /** True only for deterministic, approval-gated corrections. */
+  fixable: boolean;
+  approvalRequired: "none" | "admin" | "principal";
+  detectionTimestamp: string;
+}
+
+/**
+ * Run every detector and return all open issues, sorted critical-first.
+ * Read-only: each SELECT below only.
+ */
+export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
+  const now = new Date().toISOString();
+  const issues: IntegrityIssue[] = [];
+  const base = { detectionTimestamp: now };
+
+  // ── I-01 (critical) students with no student_details row (D-001) ────────
+  {
+    const r = await query<{ user_id: string; name: string | null; unique_id: string | null }>(
+      `SELECT u.id::text AS user_id, u.name, u.unique_id
+         FROM public.users u
+        WHERE u.role = 'student'
+          AND u.deleted_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM public.student_details sd WHERE sd.user_id = u.id)`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-01-student-without-details",
+        rule: "every active student must have exactly one student_details row",
+        severity: "critical",
+        entity: "user/students",
+        affected: { userId: row.user_id, name: row.name, uniqueId: row.unique_id },
+        expected: "student_details.user_id = <student>",
+        actual: "no student_details row",
+        evidence:
+          "Missing academic record: class membership, roll, year and section are all derived from student_details; this student is invisible to every roster path.",
+        affectedModules: ["faculty rosters", "attendance", "class lists", "principal people register"],
+        recommendedCorrection:
+          "Create the student_details row (department, year, section, class_id) from the admission/import source of record. Approval-gated: never auto-create.",
+        fixable: false,
+        approvalRequired: "principal",
+      });
+    }
+  }
+
+  // ── I-02 (high) student_details.class_id dangling or missing for enrolled students
+  {
+    const r = await query<{ user_id: string; roll: string | null }>(
+      `SELECT sd.user_id::text, sd.roll
+         FROM public.student_details sd
+        WHERE sd.deleted_at IS NULL
+          AND sd.class_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM public.classes c WHERE c.id = sd.class_id)`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-02-dangling-enrollment-class",
+        rule: "student_details.class_id must reference a live class",
+        severity: "high",
+        entity: "student_details",
+        affected: { userId: row.user_id, roll: row.roll },
+        expected: "class_id → classes.id (existing)",
+        actual: "class_id → missing class",
+        evidence: "Enrollment points at a deleted/never-created class; the student has no current enrollment target.",
+        affectedModules: ["rosters", "attendance", "auto-grouping"],
+        recommendedCorrection:
+          "Point class_id at the correct live class (transfer/re-entry) or clear it if the student is unenrolled. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-03 (high) student_details missing class_id (no current enrollment)
+  {
+    const r = await query<{ user_id: string; roll: string | null; department: string | null; year: number | null; section: string | null }>(
+      `SELECT sd.user_id::text, sd.roll, sd.department, sd.year, sd.section
+         FROM public.student_details sd
+         JOIN public.users u ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
+        WHERE sd.deleted_at IS NULL
+          AND sd.class_id IS NULL
+          AND NOT EXISTS (
+                SELECT 1 FROM public.classes c
+                 WHERE c.department_id::text = sd.department::text
+                   AND c.year = sd.year
+                   AND (c.section IS NULL OR c.section = '' OR c.section = sd.section)
+              )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-03-missing-current-enrollment",
+        rule: "every active student resolves to exactly one current class",
+        severity: "high",
+        entity: "student_details",
+        affected: {
+          userId: row.user_id,
+          roll: row.roll,
+          department: row.department,
+          year: row.year,
+          section: row.section,
+        },
+        expected: "class_id set, or a matching live class by (dept, year, section)",
+        actual: "no class_id and no matching live class",
+        evidence: "Student has no resolvable current enrollment; rosters built from class membership will not surface them.",
+        affectedModules: ["rosters", "attendance", "principal people register"],
+        recommendedCorrection:
+          "Assign the student to the correct class (enrollment/transfer) — approval-gated, deterministic only when the target class is unambiguous.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-04 (medium) department identifier mismatch (D-022/D-023)
+  // users.department_id (canonical UUID when set) vs student_details.department (code or UUID)
+  {
+    const r = await query<{ user_id: string; user_dept: string; details_dept: string }>(
+      `SELECT sd.user_id::text,
+              u.department_id::text AS user_dept,
+              sd.department::text AS details_dept
+         FROM public.student_details sd
+         JOIN public.users u ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
+        WHERE sd.deleted_at IS NULL
+          AND u.department_id IS NOT NULL
+          AND u.department_id::text <> ''
+          AND sd.department IS NOT NULL
+          AND sd.department <> ''
+          AND u.department_id::text <> sd.department::text`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-04-department-identifier-mismatch",
+        rule: "users.department_id and student_details.department must agree (D-022)",
+        severity: "medium",
+        entity: "users+student_details",
+        affected: {
+          userId: row.user_id,
+          usersDepartmentId: row.user_dept,
+          detailsDepartment: row.details_dept,
+        },
+        expected: "both columns resolve to the same department (canonical departments.id)",
+        actual: "literal mismatch (code vs UUID or two different ids)",
+        evidence:
+          "Roster paths read BOTH columns; a mismatch splits membership between the two retrieval paths (D-002 root cause).",
+        affectedModules: ["rosters", "HOD visibility", "faculty scope guard"],
+        recommendedCorrection:
+          "Normalize the non-canonical side to departments.id. Approval-gated legacy reconciliation — never automatic (mixed identifiers in live data).",
+        fixable: false,
+        approvalRequired: "principal",
+      });
+    }
+  }
+
+  // ── I-05 (high) duplicate active enrollment ───────────────────────────────
+  {
+    const r = await query<{ user_id: string; class_ids: string }>(
+      `SELECT sd.user_id::text AS user_id,
+              string_agg(DISTINCT c.id::text, ', ') AS class_ids
+         FROM public.student_details sd
+         JOIN public.classes c ON c.id = sd.class_id
+        WHERE sd.deleted_at IS NULL
+        GROUP BY sd.user_id
+       HAVING COUNT(DISTINCT sd.class_id) > 1`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-05-duplicate-active-enrollment",
+        rule: "one student may have at most one ACTIVE current enrollment",
+        severity: "high",
+        entity: "student_details",
+        affected: { userId: row.user_id, classIds: row.class_ids },
+        expected: "single class_id (or historical rows with distinct periods)",
+        actual: "multiple live classes referenced simultaneously",
+        evidence: "Active membership is ambiguous: every roster path may surface the student in several classes.",
+        affectedModules: ["rosters", "attendance", "class lists"],
+        recommendedCorrection:
+          "Keep the true current class; move the others to historical/terminated state. Approval-gated (reassignment).",
+        fixable: false,
+        approvalRequired: "principal",
+      });
+    }
+  }
+
+  // ── I-06 (medium) class_rosters drift vs canonical enrollment ────────────
+  // class_rosters is legacy/import-driven: rows whose student no longer has
+  // the canonical link (student_details.class_id / dept+year+section match)
+  // are drift. We flag, never delete.
+  {
+    const r = await query<{ roster_id: string; student: string; section: string | null }>(
+      `SELECT cr.id::text AS roster_id,
+              cr.student_id::text AS student,
+              cs.section_name AS section
+         FROM public.class_rosters cr
+         LEFT JOIN public.class_sections cs ON cs.section_id = cr.section_id
+        WHERE cr.removed_at IS NULL
+          AND NOT EXISTS (
+                SELECT 1
+                  FROM public.student_details sd
+                 WHERE sd.user_id = cr.student_id
+                   AND sd.deleted_at IS NULL
+                   AND (
+                        sd.class_id IS NOT NULL
+                     OR EXISTS (SELECT 1 FROM public.classes c
+                                  WHERE c.department_id::text = sd.department::text
+                                    AND c.year = sd.year
+                                    AND (c.section IS NULL OR c.section = '' OR c.section = sd.section))
+                   )
+              )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-06-class-roster-drift",
+        rule: "class_rosters rows should have a matching canonical enrollment (D-005)",
+        severity: "medium",
+        entity: "class_rosters",
+        affected: { rosterId: row.roster_id, studentId: row.student, section: row.section },
+        expected: "student_details row links this student to the same class/section",
+        actual: "no canonical enrollment evidence for this roster row",
+        evidence:
+          "Legacy membership with no academic-enrollment backing: import-driven or stale. Read paths that use class_rosters disagree with roster paths that do not.",
+        affectedModules: ["mentor auto-assign", "student-scope checks", "imports"],
+        recommendedCorrection:
+          "Reconcile with the import batch of record; mark removed_at for stale rows or backfill the canonical link. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-07 (high) faculty assignment outside class department scope ───────
+  {
+    const r = await query<{
+      assignment_id: string;
+      faculty: string;
+      faculty_dept: string | null;
+      class_dept: string | null;
+    }>(
+      `SELECT fa.id::text AS assignment_id,
+              fa.faculty_id::text AS faculty,
+              u.department_id::text AS faculty_dept,
+              c.department_id::text AS class_dept
+         FROM public.faculty_assignments fa
+         JOIN public.users u ON u.id = fa.faculty_id
+         JOIN public.classes c ON c.id = fa.class_id
+        WHERE fa.is_active
+          AND u.department_id IS NOT NULL AND u.department_id::text <> ''
+          AND c.department_id IS NOT NULL AND c.department_id::text <> ''
+          AND u.department_id::text <> c.department_id::text`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-07-cross-department-faculty-assignment",
+        rule: "active faculty assignments must respect department scope (D-008)",
+        severity: "high",
+        entity: "faculty_assignments",
+        affected: {
+          assignmentId: row.assignment_id,
+          facultyId: row.faculty,
+          facultyDepartment: row.faculty_dept,
+          classDepartment: row.class_dept,
+        },
+        expected: "faculty department = class department (or explicit cross-dept approval)",
+        actual: "active assignment spans two departments",
+        evidence:
+          "Faculty visibility and HOD scope assume department-scoped teaching; this row breaks that assumption in rosters and attendance scoping.",
+        affectedModules: ["faculty scope guard", "HOD visibility", "attendance scoping"],
+        recommendedCorrection:
+          "Reassign to a same-department class, correct the faculty's department, or record the cross-dept exception. Approval-gated.",
+        fixable: false,
+        approvalRequired: "principal",
+      });
+    }
+  }
+
+  // ── I-08 (medium) stale outbox events (failed/stuck propagation) ────────
+  {
+    const r = await query<{ event: string; created: string; attempts: number }>(
+      `SELECT idempotency_key::text AS event,
+              created_at::text AS created,
+              COALESCE(attempts, 0) AS attempts
+         FROM public.domain_outbox
+        WHERE processed_at IS NULL
+          AND created_at < NOW() - INTERVAL '24 hours'`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-08-stale-outbox-event",
+        rule: "unprocessed outbox events must not age past 24h unattended",
+        severity: "medium",
+        entity: "domain_outbox",
+        affected: { event: row.event, createdAt: row.created, attempts: row.attempts },
+        expected: "processed_at set by the relay",
+        actual: `unprocessed, attempts=${row.attempts}`,
+        evidence:
+          "Downstream consumers (cache invalidation, audit fan-out) have not observed this domain write; state may be stale.",
+        affectedModules: ["outbox relay", "dependent caches", "audit consumers"],
+        recommendedCorrection:
+          "Re-run relay backoff (bounded retries) or replay the event; verify the consumer is idempotent before replay.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-09 (low) hostel allocation referencing missing room/student ───────
+  {
+    const r = await query<{ allotment: string; student: string; room: string | null }>(
+      `SELECT hra.id::text AS allotment,
+              hra.student_id::text AS student,
+              hra.room_id::text AS room
+         FROM public.hostel_room_allotments hra
+        WHERE hra.status = 'ACTIVE'
+          AND (
+               NOT EXISTS (SELECT 1 FROM public.hostel_rooms hr WHERE hr.id = hra.room_id)
+            OR NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = hra.student_id AND u.role = 'student')
+          )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-09-hostel-allocation-orphan",
+        rule: "active hostel allocations must reference a live room and student",
+        severity: "low",
+        entity: "hostel_room_allotments",
+        affected: { allotmentId: row.allotment, studentId: row.student, roomId: row.room },
+        expected: "room_id → live hostel_rooms, student_id → live student user",
+        actual: "dangling room or student reference",
+        evidence:
+          "Optional hostel data must never hide the academic record, but a dangling ACTIVE allocation is a stale relationship that misreports occupancy.",
+        affectedModules: ["hostel occupancy", "principal people register hostel panel"],
+        recommendedCorrection:
+          "Release/terminate the stale allocation (room re-provisioned or student departed). Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  const order = { critical: 0, high: 1, medium: 2, low: 3 } as const;
+  issues.sort((a, b) => order[a.severity] - order[b.severity] || a.issueId.localeCompare(b.issueId));
+  return issues;
+}

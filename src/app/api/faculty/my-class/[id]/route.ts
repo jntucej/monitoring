@@ -4,6 +4,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { CLASS_ROSTER_SQL, type ClassRosterStudent } from "@/lib/class-roster";
 import type { ClassRow, ClassOverview } from "@/contracts/classes";
 
 // Contract: src/contracts/classes.ts  (faculty scope)
@@ -30,14 +31,6 @@ interface ClassDbRow {
   is_active: boolean;
   created_at: string;
   updated_at: string;
-}
-
-interface RosterRow {
-  id: string;
-  name: string | null;
-  roll: string;
-  year: number | null;
-  section: string | null;
 }
 
 // Map a DB row to the contract's ClassRow (camelCase).
@@ -117,28 +110,19 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
       return fail("FORBIDDEN", "Not assigned to this class", 403);
     }
 
-    // 3) Roster: students in this class by (dept, year, section).
-    const rosterRes = await query<RosterRow>(
-      `SELECT u.id,
-              u.name,
-              sd.roll,
-              sd.year,
-              sd.section
-         FROM public.users u
-         JOIN public.student_details sd ON sd.user_id = u.id
-        WHERE u.role = 'student'
-          AND u.department_id = $1
-          AND sd.year = $2
-          AND sd.section = $3
-        ORDER BY sd.roll`,
-      [classRowRaw.department_id, classRowRaw.year, classRowRaw.section]
+    // 3) Roster: canonical enrollment derivation (src/lib/class-roster.ts).
+    //    Identical to /api/faculty/attendance/roster so both endpoints
+    //    resolve the same eligible student set (audit D-002 fix).
+    const rosterRes = await query<ClassRosterStudent>(
+      CLASS_ROSTER_SQL,
+      [classRowRaw.id]
     );
     const students = rosterRes.rows.map((r) => ({
-      id: r.id,
+      id: r.user_id,
       name: r.name ?? "",
-      roll: r.roll,
+      roll: r.roll ?? "",
       year: r.year,
-      section: r.section,
+      section: r.student_section,
     }));
     const totalStudents = students.length;
 
@@ -148,7 +132,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
     let todayPresent = 0;
     let todayAbsent = 0;
     if (totalStudents > 0) {
-      const ids = rosterRes.rows.map((r) => r.id);
+      const ids = rosterRes.rows.map((r) => r.user_id);
       const today = todayYmd();
       try {
         const attRes = await query<{ person_id: string; status: string | null }>(
@@ -190,7 +174,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
                    AND date <= $2::date
                  ORDER BY person_id, date DESC
              ) w`,
-          [rosterRes.rows.map((r) => r.id), todayYmd(), classRowRaw.id]
+          [rosterRes.rows.map((r) => r.user_id), todayYmd(), classRowRaw.id]
         );
         for (const r of weekRes.rows) {
           const s = r.status;
@@ -224,7 +208,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
               AND ad.status NOT IN ('RESOLVED','DISMISSED')
             ORDER BY ad.date DESC
             LIMIT 5`,
-          [rosterRes.rows.map((r) => r.id), todayYmd()]
+          [rosterRes.rows.map((r) => r.user_id), todayYmd()]
         );
         disputesThisWeek = dispRes.rows.map((r) => ({
           studentId: r.student_id,
@@ -250,7 +234,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
             WHERE ar.person_id = ANY($1::uuid[])
               AND ar.date < $2::date
             ORDER BY ar.person_id, ar.date DESC`,
-          [rosterRes.rows.map((r) => r.id), todayYmd()]
+          [rosterRes.rows.map((r) => r.user_id), todayYmd()]
         );
         for (const r of lsRes.rows) {
           const s = r.status?.toLowerCase();

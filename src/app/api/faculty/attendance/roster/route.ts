@@ -16,6 +16,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { getIstDateString } from "@/server/policy/dates";
+import { CLASS_ROSTER_SQL, type ClassRosterStudent } from "@/lib/class-roster";
 import type { AuthContext } from "@/lib/authContext";
 
 function periodRange(period: string, now = new Date()): { from: string; to: string; label: string } {
@@ -66,36 +67,54 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const cls = classR.rows[0];
   const classLabel = cls ? `${cls.name ?? cls.year} ${cls.year} ${cls.section}` : "Class";
 
-  // Per-student stats
-  const stuR = await query<{
-    user_id: string;
-    name: string;
-    unique_id: string;
-    present: string;
-    absent: string;
-    unmarked: string;
-  }>(
-    `SELECT u.id::text AS user_id,
-            u.name,
-            u.unique_id,
-            COALESCE(SUM(CASE WHEN ar.status IN ('present','late') THEN 1 ELSE 0 END), 0)::text AS present,
-            COALESCE(SUM(CASE WHEN ar.status = 'absent' THEN 1 ELSE 0 END), 0)::text AS absent,
-            COALESCE(SUM(CASE WHEN ar.status IS NULL OR ar.status = 'unmarked' THEN 1 ELSE 0 END), 0)::text AS unmarked
-       FROM public.classes c
-       JOIN public.student_details sd
-         ON sd.department = c.department_id
-        AND sd.year = c.year
-        AND coalesce(NULLIF(trim(sd.section), ''), 'A') = c.section
-       JOIN public.users u
-         ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
-       LEFT JOIN public.attendance_records ar
-         ON ar.person_id = u.id AND ar.class_id = c.id
-        AND ar.date >= $2::date AND ar.date <= $3::date
-      WHERE c.id = $1::uuid
-      GROUP BY u.id, u.name, u.unique_id, sd.roll
-      ORDER BY sd.roll NULLS LAST, u.name`,
-    [classId, from, to]
+  // Per-student stats — canonical eligible-student set
+  // (src/lib/class-roster.ts), so this roster returns exactly the students
+  // that /api/faculty/my-class/[id] returns for the same class (audit D-002).
+  // Attendance aggregation joins that set; NULL section on the student side
+  // is "unsectioned", never defaulted to 'A' (audit caveat C).
+  const eligible = await query<ClassRosterStudent>(
+    CLASS_ROSTER_SQL,
+    [classId]
   );
+  const stuR = eligible.rows.length > 0
+    ? await query<{
+        user_id: string;
+        name: string | null;
+        unique_id: string | null;
+        roll: string | null;
+        student_section: string | null;
+        present: string;
+        absent: string;
+        unmarked: string;
+      }>(
+        `SELECT u.id::text AS user_id,
+                u.name,
+                u.unique_id,
+                sd.roll,
+                sd.section AS student_section,
+                COALESCE(SUM(CASE WHEN ar.status IN ('present','late') THEN 1 ELSE 0 END), 0)::text AS present,
+                COALESCE(SUM(CASE WHEN ar.status = 'absent' THEN 1 ELSE 0 END), 0)::text AS absent,
+                COALESCE(SUM(CASE WHEN ar.status IS NULL OR ar.status = 'unmarked' THEN 1 ELSE 0 END), 0)::text AS unmarked
+           FROM public.users u
+           LEFT JOIN public.student_details sd ON sd.user_id = u.id
+           LEFT JOIN public.attendance_records ar
+             ON ar.person_id = u.id AND ar.class_id = $1::uuid
+            AND ar.date >= $2::date AND ar.date <= $3::date
+          WHERE u.id = ANY($4::uuid[])
+          GROUP BY u.id, u.name, u.unique_id, sd.roll
+          ORDER BY sd.roll NULLS LAST, u.name`,
+        [classId, from, to, eligible.rows.map((r) => r.user_id)]
+      )
+    : { rows: [] as {
+        user_id: string;
+        name: string | null;
+        unique_id: string | null;
+        roll: string | null;
+        student_section: string | null;
+        present: string;
+        absent: string;
+        unmarked: string;
+      }[] };
 
   const students = stuR.rows.map((r) => {
     const present = Number(r.present);
@@ -106,6 +125,8 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       id: r.user_id,
       name: r.name,
       uniqueId: r.unique_id,
+      roll: r.roll,
+      section: r.student_section,
       present,
       absent,
       unmarked,
