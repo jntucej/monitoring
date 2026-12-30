@@ -44,19 +44,46 @@ import { isFeatureEnabled } from "@/lib/kill-switch";
 // through the global inference gate (concurrency = 1). It exposes only the
 // request-relevant, already-authorized tool definitions (the minimal manifest)
 // and returns a constrained structured op or a conversational reply.
-// Loaded lazily via a relative require into the prebuilt CJS bundle in
-// model-runtime/dist/bundle.cjs. The relative specifier is the ONLY form
-// Node can resolve when this chunk runs inside .next/standalone/ (no
-// @-alias, no resolvable package name from that directory). Lazy (not
-// top-level) so the route chunk and its page-data collection still load
-// even when the bundle is absent (feature-flag-off legacy path).
-async function loadModelRuntimeBundle() {
-  const p = path.resolve(
+// Loaded lazily into the prebuilt CJS bundle in model-runtime/dist/bundle.cjs.
+// Webpack rewrites plain `require(varPath)` inside a route chunk into its own
+// module registry, which cannot load an arbitrary file outside the bundle
+// graph ("Cannot find module" even when the file exists). `createRequire`
+// from node:module yields the REAL Node require that loads CJS from disk —
+// the same pattern this codebase already uses for bcryptjs (lib/auth-token.ts).
+// Lazy (not top-level) so the route chunk and its page-data collection still
+// load even when the bundle is absent (feature-flag-off legacy path).
+//
+// The chunk lives at .next/server/app/api/bot/chat/route.js — 6 levels
+// below /app (the container WORKDIR). Resolve upward from __dirname to
+// the workspace root, with a fallback to the absolute WORKDIR path.
+import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+
+function resolveModelRuntimeBundlePath(): string {
+  // 6 ups from .next/server/app/api/bot/chat/ reaches /app/.next/.. = /app
+  const rel = path.resolve(
     __dirname,
     "../../../../../../model-runtime/dist/bundle.cjs",
   );
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  return require(p) as typeof import("../../../../../model-runtime");
+  if (existsSync(rel)) return rel;
+  // Fallback: absolute path from the container WORKDIR.
+  return path.resolve("/app", "model-runtime/dist/bundle.cjs");
+}
+let _nodeRequire: ReturnType<typeof createRequire> | null = null;
+function getNodeRequire() {
+  // createRequire MUST be obtained at call time inside the built chunk:
+  // webpack externalizes node built-ins at module top-level, and calling
+  // createRequire at top-level of the chunk can be rewritten to a non-function
+  // ("R is not a function"). Lazy init inside the loader avoids that.
+  if (!_nodeRequire) {
+    const { createRequire: cr } = require("node:module") as typeof import("node:module");
+    _nodeRequire = cr(path.join(process.cwd(), "package.json"));
+  }
+  return _nodeRequire;
+}
+async function loadModelRuntimeBundle() {
+  const p = resolveModelRuntimeBundlePath();
+  return getNodeRequire()(p) as typeof import("../../../../../model-runtime");
 }
 async function sharedModelCall(requestText: string, manifestNames: string[]) {
   const MODEL_RUNTIME_BUNDLE = await loadModelRuntimeBundle();
@@ -144,8 +171,9 @@ async function handler(
         case "error":
           return NextResponse.json({ success: false, error: { code: outcome.code, message: outcome.message } }, { status: 400 });
       }
-    } catch {
+    } catch (pipelineErr) {
       // Fail safe: an unexpected pipeline error must not leak a stack trace.
+      console.error("[bot-chat] Phase H pipeline error:", pipelineErr?.message ?? pipelineErr);
       return NextResponse.json(
         { success: false, error: { code: "PIPELINE_ERROR", message: "Unable to process this request." } },
         { status: 500 },

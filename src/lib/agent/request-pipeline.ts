@@ -157,7 +157,7 @@ export async function runAgentPipeline(input: PipelineInput): Promise<PipelineOu
     await inferenceGate.run(async () => {
       const out = await input.converse(message, [], context);
       void out; // the route owns rendering; here we just serialize the call.
-    });
+    }, { timeoutMs: 60_000 });
     recordAccounting(auth, activeRole, "no_tool", authorizedCount, 0, 0, 0, 0, 0, 0, 1, false, "m1");
     return { kind: "conversation", llmCalls: 1, exposeTools: false };
   }
@@ -169,7 +169,7 @@ export async function runAgentPipeline(input: PipelineInput): Promise<PipelineOu
   let modelOut: ConverseResult = { reply: "" };
   await inferenceGate.run(async () => {
     modelOut = await input.converse(message, manifest.map((m) => m.name), context);
-  });
+  }, { timeoutMs: 60_000 });
   if ("action" in modelOut && "args" in modelOut) {
     const action = modelOut.action as AgentToolName;
     const args = modelOut.args as Record<string, unknown>;

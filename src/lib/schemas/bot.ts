@@ -242,12 +242,16 @@ export const AGENT_TOOL_NAMES = [
 ] as const satisfies readonly AgentToolIdentity[];
 
 // Bot chat: `message` is the required, bounded field (the route already caps
-// it at 4000). `conversationId` is an optional UUID-ish string. `lang` is
-// en|te; `sourceLang` is en|te|auto. Unknown extra fields are tolerated so
-// existing clients keep working.
+// it at 4000). `conversationId` is an optional UUID-ish string. The UI sends
+// JSON `null` on the very first message of a fresh conversation (the store
+// initializes `conversationId: null` and JSON.stringify preserves null), so
+// `.nullable()` is REQUIRED here — a plain `.optional()` rejects the null
+// and the browser's first send 400s (D-5 UI defect, caught by the browser
+// E2E). `lang` is en|te; `sourceLang` is en|te|auto. Unknown extra fields
+// are tolerated so existing clients keep working.
 export const BotChatSchema = z.object({
   message: z.string().min(1, "Message is required.").max(4000, "Message is too long."),
-  conversationId: z.string().max(64).optional(),
+  conversationId: z.string().max(64).nullish(),
   lang: z.enum(["en", "te"]).optional(),
   sourceLang: z.enum(["en", "te", "auto"]).optional(),
   groupId: z.string().max(64).optional(),

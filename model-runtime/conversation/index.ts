@@ -74,7 +74,19 @@ export class ConversationWorker {
         : req.messages;
 
     const signal = AbortSignal.timeout(timeoutMs);
-    let raw = await this.client.chat(this.cfg.m1, withTools, signal, keepAliveSec);
+    let raw: string;
+    try {
+      raw = await this.client.chat(this.cfg.m1, withTools, signal, keepAliveSec);
+    } catch (upstreamErr) {
+      // Ollama's small router models occasionally abort mid-generation with
+      // "prediction aborted, token repeat limit reached" (a degenerate loop in
+      // the 0.6b model). That is a transient upstream condition, not a request
+      // bug: one retry on a clean signal recovers it. Any other upstream error
+      // (network down, model missing) rethrows as-is.
+      const msg = upstreamErr instanceof Error ? upstreamErr.message : String(upstreamErr);
+      if (!/prediction aborted|token repeat limit/i.test(msg)) throw upstreamErr;
+      raw = await this.client.chat(this.cfg.m1, withTools, AbortSignal.timeout(timeoutMs), keepAliveSec);
+    }
     try {
       if (req.tools?.length) return parseToolAction(raw);
       const obj = JSON.parse(raw);

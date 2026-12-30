@@ -1263,7 +1263,19 @@ export async function executeAgentTool(
   // Neither can override the global/institution/lifecycle/account constraints,
   // which are checked below. Without either basis, fail closed.
   const govCfg = getGovernanceConfig();
-  const roleGranted = canInvokeAgentTool(auth.role, tool);
+  // Active-role enforcement (spec §4): the effective role is the user's
+  // SELECTED active console role when provided and actually held, otherwise
+  // the DB primary role. A multi-role user (e.g. faculty+student) must
+  // exercise exactly the role they selected — never a silent merge of both
+  // permission sets. The claim is validated against the user's held roles so
+  // a fabricated active role fails closed.
+  const effectiveRole: string = (() => {
+    const held: string[] = Array.isArray(auth.roles) && auth.roles.length > 0 ? auth.roles : [auth.role];
+    const claimed = typeof args.activeConsoleRole === "string" && args.activeConsoleRole.length > 0 ? args.activeConsoleRole : null;
+    if (claimed && held.includes(claimed)) return claimed;
+    return auth.role;
+  })();
+  const roleGranted = canInvokeAgentTool(effectiveRole, tool);
   let exceptionBasis: { authorizedBy: string } | null = null;
   if (!roleGranted && govCfg.individualSource) {
     const resolved = await resolveIndividualPolicy(auth.userId, govCfg.individualSource);
