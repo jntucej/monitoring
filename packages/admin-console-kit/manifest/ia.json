@@ -490,6 +490,51 @@
           "label": "Student Representatives",
           "href": "/admin/student-representatives",
           "icon": "Users"
+        },
+        {
+          "href": "/admin/integrations",
+          "title": "Integrations",
+          "icon": "Plug"
+        },
+        {
+          "href": "/admin/integrations/lms",
+          "title": "LMS Integration",
+          "icon": "GraduationCap"
+        },
+        {
+          "href": "/admin/webhooks",
+          "title": "Webhooks",
+          "icon": "Webhook"
+        },
+        {
+          "href": "/admin/people",
+          "title": "People",
+          "icon": "Users"
+        },
+        {
+          "href": "/admin/roles/hierarchy",
+          "title": "Roles & Hierarchy",
+          "icon": "ShieldCheck"
+        },
+        {
+          "href": "/admin/academic-policy-rules",
+          "title": "Academic Policy Rules",
+          "icon": "FileText"
+        },
+        {
+          "href": "/admin/lockdown/state",
+          "title": "Lockdown State",
+          "icon": "ShieldAlert"
+        },
+        {
+          "href": "/admin/timetable",
+          "title": "Timetable",
+          "icon": "Calendar"
+        },
+        {
+          "href": "/admin/monitoring",
+          "title": "Monitoring",
+          "icon": "Activity"
         }
       ]
     },
