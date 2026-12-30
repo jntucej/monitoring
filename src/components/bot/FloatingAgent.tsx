@@ -538,9 +538,11 @@ function useOrbDrag({
       }
       isDraggingRef.current = false;
       hasActivatedRef.current = false;
-      // Tap-to-activate: no long-press timer. Drag starts on move > threshold.
+      // Start the long-press clock; drag cancels it, pointer-up fires the tap.
+      pressStartRef.current = performance.now();
+      tickLongPress(pressStartRef.current);
     },
-    [enabled],
+    [enabled, tickLongPress],
   );
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -630,7 +632,10 @@ export function FloatingAgent() {
 
   const { isOpen, openAgent, closeAgent, pendingContext } = useFloatingAgent();
   const [mode, setMode] = useState<Mode>("IDLE");
-  const [view, setView] = useState<"voice" | "chat" | "inbox">("voice");
+  // Tap always opens CHAT (never the voice panel). Voice is reserved for a
+  // 500ms long-press on the docked orb, so an accidental tap can never
+  // auto-open the microphone view.
+  const [view, setView] = useState<"voice" | "chat" | "inbox">("chat");
 
   // The Inbox tab is the mission/action-confirmation surface. Faculty confirm
   // AI-prepared missions; Principal / Vice Principal get the role-scoped
@@ -712,11 +717,14 @@ export function FloatingAgent() {
       listenStartedRef.current = false;
       return;
     }
-    if (stt.supported && !listenStartedRef.current && !stt.listening) {
+    // Mic auto-starts only when opened via the voice path (long-press or the
+    // voice tab). A plain tap lands in the chat view and must NOT open the
+    // microphone automatically.
+    if (view === "voice" && stt.supported && !listenStartedRef.current && !stt.listening) {
       listenStartedRef.current = true;
       stt.start();
     }
-  }, [isOpen, stt.supported, stt.listening, stt.start]);
+  }, [isOpen, view, stt.supported, stt.listening, stt.start]);
 
   // Stop TTS if user starts speaking (stable deps — no loop)
   useEffect(() => {
@@ -773,7 +781,7 @@ export function FloatingAgent() {
     if (stt.listening) stt.stop();
     ttsStop();
     clearVoiceMode();
-    setView("voice");
+    setView("chat");
     closeAgent();
   }, [stt, ttsStop, clearVoiceMode, closeAgent]);
 
