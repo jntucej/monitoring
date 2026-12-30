@@ -10,7 +10,7 @@
  * no fake progress bars).
  */
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AtSign, Bot, Paperclip, Send, Smile, X } from "lucide-react";
 import { Avatar, TextArea } from "@heroui/react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,23 @@ export function MessageComposer({
   onSendSticker: (s: Sticker) => void;
   mentionTargets: { id: string; name: string; role: string }[];
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem(`chat_draft:${group.slug}`) || "";
+    }
+    return "";
+  });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (value) {
+        localStorage.setItem(`chat_draft:${group.slug}`, value);
+      } else {
+        localStorage.removeItem(`chat_draft:${group.slug}`);
+      }
+    }
+  }, [value, group.slug]);
+
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);

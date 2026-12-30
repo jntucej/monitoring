@@ -328,7 +328,7 @@ export function useChatHub() {
         setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
         void toast?.addToast({
           message: "Failed to send message. Please try again.",
-          variant: "danger",
+          variant: "error",
         });
       } finally {
         setSending(false);

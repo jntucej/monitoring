@@ -218,7 +218,7 @@ export function MessageList({
         aria-live="polite"
         aria-label={`Messages in ${group.name}`}
       >
-        {rendered.map(({ msg: m, showAvatar, newDay, isUnread }, idx) => (
+        {rendered.map(({ msg: m, showAvatar, newDay, isUnread, position }, idx) => (
           <div key={m.id ?? `${m.created_at}-${idx}`}>
             {newDay && (
               <div className="my-3 flex items-center gap-3" role="separator" aria-label={dayLabel(newDay)}>
@@ -480,14 +480,20 @@ function MessageRow({
 
         <div className={`max-w-[85%] md:max-w-[70%] flex flex-col ${isOwn ? "items-end" : "items-start"}`}>
           {replyPreview && (
-            <Button variant="ghost" size="sm" type="button" onClick={() => replyTo && onJumpTo(replyTo)} className={`mb-1 flex w-fit items-center gap-2 rounded-md border-l-2 border-action-primary/40 bg-bg-elevated px-2 py-1 text-left text-[11px] text-text-muted hover:bg-bg-elevated/70`}>
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              onClick={() => replyTo && onJumpTo(replyTo)}
+              className={`mb-1 flex w-fit items-center gap-2 rounded-md border-l-2 border-action-primary/40 bg-bg-elevated px-2 py-1 text-left text-[11px] text-text-muted hover:bg-bg-elevated/70`}
+            >
               <span className="font-medium text-text-secondary">{replyPreview.name}</span>
               <span className="max-w-[220px] truncate">{replyPreview.body}</span>
             </Button>
           )}
 
           <div
-            className={`relative rounded-2xl px-3 py-2 text-[13.5px] leading-relaxed transition-all shadow-sm ${
+            className={`relative w-fit rounded-2xl px-3 py-2 text-[13.5px] leading-relaxed transition-all shadow-sm ${
               isOwn
                 ? "bg-action-primary text-white"
                 : "bg-bg-surface border border-border-subtle text-text-primary"
@@ -511,7 +517,13 @@ function MessageRow({
                       variant={isOwn ? "secondary" : "primary"}
                       size="sm"
                       type="button"
-                      onClick={() => void fetch(`/api/chat/messages/${m.id}/noted`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuthStore.getState().token}` }, body: "{}" }).then(() => window.dispatchEvent(new CustomEvent("chat:refresh-messages")))}
+                      onClick={() =>
+                        void fetch(`/api/chat/messages/${m.id}/noted`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuthStore.getState().token}` },
+                          body: "{}",
+                        }).then(() => window.dispatchEvent(new CustomEvent("chat:refresh-messages")))
+                      }
                       className="h-6 px-2 py-0 text-[10px] font-bold"
                     >
                       Mark Noted
@@ -530,13 +542,19 @@ function MessageRow({
                   const isImg = a.type?.startsWith("image/") || /\.(jpg|jpeg|png|gif|webp)$/i.test(a.name);
                   if (isImg && a.url) {
                     return (
-                      <div key={i} className="overflow-hidden rounded-lg border border-border-subtle bg-bg-surface shadow-sm">
+                      <div key={i} className="relative overflow-hidden rounded-xl border border-border-subtle bg-bg-base shadow-sm transition-transform duration-150 hover:scale-[1.02] active:scale-[0.99]">
                         <img
                           src={a.url}
                           alt={a.name}
-                          className="max-h-64 max-w-full object-cover cursor-pointer hover:opacity-90"
+                          className="max-h-80 w-auto min-w-[120px] object-cover cursor-zoom-in"
+                          loading="lazy"
                           onClick={() => window.open(a.url, "_blank")}
                         />
+                        {a.size != null && (
+                          <span className="absolute bottom-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[9px] text-white backdrop-blur-sm">
+                            {a.name.slice(0, 16)}...
+                          </span>
+                        )}
                       </div>
                     );
                   }
@@ -547,14 +565,16 @@ function MessageRow({
                       target="_blank"
                       rel="noopener noreferrer"
                       download
-                      className={`flex items-center gap-1.5 rounded-lg border border-border-subtle px-2 py-1 text-xs transition-colors ${
-                        isOwn ? "bg-action-primary/10 text-action-primary border-action-primary/20 hover:bg-action-primary/20" : "bg-bg-base text-text-secondary hover:bg-bg-elevated"
+                      className={`flex items-center gap-1.5 rounded-lg border border-border-subtle px-2.5 py-1.5 text-xs transition-all duration-150 hover:scale-[1.03] hover:shadow-sm ${
+                        isOwn
+                          ? "bg-white/10 text-white border-white/20 hover:bg-white/20"
+                          : "bg-bg-base text-text-secondary hover:bg-bg-elevated hover:text-text-primary"
                       }`}
                     >
                       <Paperclip className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate max-w-[120px]">{a.name}</span>
+                      <span className="max-w-[140px] truncate">{a.name}</span>
                       {a.size != null && (
-                        <span className="opacity-70">{(a.size / 1024 / 1024).toFixed(1)}MB</span>
+                        <span className="opacity-70">{(a.size / 1024 / 1024).toFixed(1)} MB</span>
                       )}
                     </a>
                   );
@@ -565,7 +585,7 @@ function MessageRow({
 
           {/* Reaction chips */}
           {reactions.length > 0 && (
-            <div className={`mt-1 flex flex-wrap items-center gap-1 ${isOwn ? "justify-end" : "justify-start"}`}>
+            <div className={`mt-1.5 flex flex-wrap items-center gap-1 ${isOwn ? "justify-end" : "justify-start"}`}>
               {reactions.map((r) => (
                 <Button
                   key={r.emoji}
@@ -580,12 +600,15 @@ function MessageRow({
                     }
                   }}
                   aria-pressed={r.reacted_by_me}
-                  className={`h-6 rounded-full px-1.5 py-0 text-[11px] transition-colors border ${
-                    r.reacted_by_me ? "bg-action-primary/10 border-action-primary/30 text-action-primary" : "border-border-subtle"
+                  title={r.reacted_by_me ? "Remove your reaction" : "React"}
+                  className={`h-6 min-w-[1.75rem] rounded-full px-1.5 py-0 text-[11px] transition-all duration-150 hover:scale-110 border ${
+                    r.reacted_by_me
+                      ? "bg-action-primary/15 border-action-primary/40 text-action-primary shadow-sm"
+                      : "border-border-subtle bg-bg-elevated/50 hover:border-border-strong"
                   }`}
                 >
                   <span>{r.emoji}</span>
-                  <span className="ml-1 tabular-nums font-semibold">{r.count}</span>
+                  <span className="ml-0.5 tabular-nums text-[10px] font-semibold">{r.count}</span>
                 </Button>
               ))}
             </div>

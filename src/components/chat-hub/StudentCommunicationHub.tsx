@@ -114,7 +114,7 @@ export function StudentCommunicationHub() {
         <aside className={`w-full shrink-0 border-r border-border-subtle bg-bg-surface p-3 lg:w-80 ${group ? "hidden lg:block" : "block"}`}>
           <div className="mb-4 px-1 flex items-center justify-between">
              <h1 className="text-sm font-bold text-text-primary tracking-tight">Messages</h1>
-             <div className={`h-2 w-2 rounded-full ${hub.connected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} title={hub.connected ? "Live connection active" : "Disconnected - Reconnecting..."} />
+             <div className={`h-2 w-2 rounded-full ${hub.connectionStatus === "connected" ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} title={hub.connectionStatus === "connected" ? "Live connection active" : "Disconnected — reconnecting…"} />
           </div>
           <ConversationSidebar
             groups={hub.groups}
