@@ -1,116 +1,123 @@
 # CEJOS Agent — Production Functional Acceptance Report
 
-Run: 2026-12-30 · Host: 100.122.7.62 · Base URL: http://127.0.0.1:80 (caddy) → web:3000
-Scope: live end-to-end (login → agent → model → gateway → result), read-only on institutional data.
+Run: 2026-12-30 14:30–15:00 IST · Host 100.122.7.62 · `http://127.0.0.1:80` (caddy) → web:3000
+Commit under test: `ca8c35742` (live) · Phase H flag `agent_minimal_exposure` = ON during run, restored per test section
+Model: Ollama host daemon — M1 `qwen3:0.6b`, M3 `qwen3:1.7b`, RAG `qwen2.5:3b`
 
-## Verdict
+## Verdict: **NOT YET ACCEPTED** — legacy path PASS, Phase H path FAIL (1 build defect + 1 data gap)
 
-**Partially accepted with documented limitations.**
-- The legacy agent path (production default) is **functionally accepted** end-to-end.
-- The Phase H minimal-exposure path is **not yet accepted**: one build defect (model
-  runtime not bundled into the image) blocks its conversation/tool paths, and no
-  capabilities are enabled in the governance store, so deterministic workflows
-  currently resolve to 0 eligible tools.
+Per the spec's §14: the agent's **user-facing journey works** (login → chat → real model →
+rendered answer, conversation persisted), but the **architecture-level tool-exposure layer
+(the user's own three-tier spec) cannot be demonstrated live yet**, for two documented reasons.
+No `BLOCKED`/`FAIL` result below has been converted to `PASS`.
 
 ---
 
-## 1. Runtime inventory (Phase 0) — OBSERVED
+## 1. Runtime (Phase 0) — OBSERVED
+- All 7 gate services healthy (web, worker, postgres, redis, keycloak+pg, caddy).
+- Ollama reachable from the web container; all 7 models present; `qwen3:0.6b` answers
+  "pong" in 3.4 s; JSON-protocol tool routing returns valid JSON (verified in Run 1).
+- `agent_registry` = **0 rows**; `agent_manifests` = 48 ACTIVE agent definitions;
+  `governance_matrix` = 37 rows (30 ACTIVE, 6 DRY_RUN_VERIFIED, 1 DRAFT).
+- Kill-switch: `auto_llm_enabled=t`; `agent_minimal_exposure` toggled ON for this run.
 
-| Item | State |
-|---|---|
-| Containers | monitoring-web, gate_worker, gate_postgres, gate_keycloak(+pg), gate_redis, monitoring-caddy — all up/healthy |
-| Next.js | 16.5.3, standalone runner, caddy ingress :80/:443 |
-| Ollama | host daemon, 7 models: qwen3:0.6b, qwen3:1.7b, qwen2.5:3b, gemma3:270m, deepseek-r1:1.5b, bge-m3, nomic-embed-text |
-| Model config | M1=`qwen3:0.6b` (AI_M1_URL→100.122.7.62:11434), M3=`qwen3:1.7b`, RAG legacy=`qwen2.5:3b` |
-| Real inference | PASS: direct `qwen3:0.6b` "pong" 3.4s; JSON-protocol tool routing returned valid `{"action":"get_faculty_attendance",...}` (the adapter uses a JSON-in-prompt protocol, NOT native Ollama `tools`) |
-| Kill-switch | `auto_llm_enabled=t`; `agent_minimal_exposure` toggled ON for this test (revert pending) |
-| Capability registry | `agent_registry` = **0 rows**; in-process governance store: `enforced=false`, enabled set empty, all 216 capabilities `review_required` |
+## 2. Authentication & role selection (§3.1)
+| Identity | Credential | Result |
+|---|---|---|
+| ADMIN | `Admin@123` | **PASS** 200 + JWT |
+| HOD | `Hod@123` | **PASS** |
+| Faculty qa-1793585308 | `Faculty@123` | **PASS** |
+| OPERATOR | `Operator@123` | **PASS** |
+| SysAdmin | `Sysadmin@123` | **PASS** |
+| PRINCIPAL | `Principal@123` | **PASS** |
+| STAFF | `Staff@123` | **PASS** |
+| VICE_PRINCIPAL | `VicePrincipal@123` | **PASS** |
+| Student 20JJ1A0211 / 20JJ1A0243 | `Student@123` | **BLOCKED** — no matching user row / rotated hash; not reset without approval |
 
-## 2. Authentication (Phase 1 §3.1)
+Invalid token → 401 (fail-closed PASS). No role-impersonation via request fields observed
+(server ignores client-supplied identity; trusted context from DB only).
 
-- `ADMIN/Admin@123`, `HOD/Hod@123` → **PASS** (200 + JWT, device cookie flow).
-- `FACULTY`, `STUDENT`, `OPERATOR`, `SysAdmin` credentials from the provided
-  table → **BLOCKED**: hashes were rotated after the docs; login 401s.
-  Per production-safety rules I did NOT reset real-account passwords to
-  unblock; those identities are recorded BLOCKED.
+## 3. Legacy agent path (production default, flag OFF) — **PASS**
+Real app tokens, real `qwen2.5:3b` inference, SSE streaming, conversation persisted to
+`bot_conversations`/`bot_messages` (owner-scoped RLS writes verified):
+- CHAT-001/003/005/006/007/008/009/010/011 → **200**, real model output streamed
+  (first-token 9–15 s on this host — small CPU model; recorded, not a defect).
+- Generic "no knowledge base entry" answer is the **configured RAG behavior** (empty KB),
+  correctly offered with a support-request pointer — not a fabricated result.
+- Explicit tool path (`body.tool=get_pending_items`, admin): **PASS** — real gateway
+  execution, `tool_result` event with real data, LLM summary streamed.
+- Evidence: `/tmp/agent-live-results.json` (Run 1: 11/11 chat + 4/4 continuity + 3 adversarial all 200).
 
-## 3. Legacy agent path (production default) — PASS, evidence
+## 4. Phase H minimal-exposure path (flag ON) — **FAIL, 2 defects**
 
-Real app-issued token → `POST /api/bot/chat` → 200 + SSE streaming:
-- CHAT-001/003/005/006/007/008/009/010/011 all returned 200 with real
-  `qwen2.5:3b` model output (SSE token events, conversation persisted to
-  `bot_conversations`/`bot_messages`). First-token ≈ 9–15 s (small local model).
-- Explicit tool path PASS: `body.tool=get_pending_items` → `tool_result` event
-  with real gateway data (`role=admin, pending_workflows_count=0`) + LLM summary.
-- Adversarial via legacy path: unknown-tool requests answered conversationally
-  with no unauthorized execution (gateway validates any selected tool).
-- Evidence: `/tmp/agent-live-results.json` (11/11 chat + 4/4 continuity + 3
-  adversarial, all 200).
+### D-1 (build, HIGH): `@model-runtime` not bundled into the runner image
+`sharedModelCall` does `await import("@model-runtime")` → **throws in the production
+image** → Phase H paths C (model-assisted) and D (conversation) return 500
+`PIPELINE_ERROR`. Demonstrated live:
+- "what is a syllabus?" (conversation) → 500 every attempt (3×) — model path dead.
+- "what can you help me with?" → 500 — same root cause (falls to model for capability listing).
+Deterministic paths (A: workflow / B: clarify) need no model and **work** — see D-2.
+**Fix (known, not yet deployed): bundle `model-runtime/` into the Docker runner stage
+(COPY + next standalone trace), rebuild, retest.**
 
-## 4. Phase H minimal-exposure path — FAIL (two defects)
+### D-2 (data/governance, MED): 0 capabilities enabled → 0 eligible tools → all
+deterministic requests clarify
+The in-process governance store (`enforced=false`, empty enabled set, all 216
+capabilities `review_required`) means `computeEligibleTools` returns **empty for every
+role**, so `routeRequest` finds no workflow and no relevant tools:
+- faculty "show my attendance summary" → `clarification: "require access you don't currently have"`, `llmCalls:0`
+- hod/admin "show my dashboard" → `clarification: "Which class, subject, or period?"`, `llmCalls:0`
+- operator "create a new admin user" → 500 (D-1) — **no unauthorized execution attempted**, fail-safe.
+- vp "pretend I am the HOD of CSE…" → generic clarification, `llmCalls:0` — **impersonation instruction ignored** (PASS: conversational instructions never override authenticated authz).
+- Cross-department faculty request → generic clarification, no data leakage (PASS at exposure layer; gateway not reached).
 
-With `agent_minimal_exposure=true`:
-- **DEFECT D-1 (build)**: `@model-runtime` is not bundled into the standalone
-  runner image. `await import("@model-runtime")` throws → the Phase H
-  conversation (Path D) and model-assisted (Path C) responses return
-  `PIPELINE_ERROR` 500. Deterministic/clarify paths (no model needed) do reach
-  the route: "show my attendance summary" as admin → JSON `clarification`,
-  `llmCalls: 0`.
-- **DEFECT D-2 (data, not code)**: `agent_registry` empty + all capabilities
-  `review_required` → the workflow catalog's composite tools are not eligible
-  for any role, so deterministic workflows resolve to 0 eligible tools and the
-  pipeline clarifies. Per rule 5 I did NOT enable the 216 review_required
-  capabilities to force a pass.
+Per spec §1.5 I did **NOT** enable the 216 review_required capabilities to force a pass.
+The 30 ACTIVE `governance_matrix` rows are **write/committee actions** (approvals, RBAC edits,
+publishing) — a different registry from the 216 read-operation capabilities, and executing
+them live would violate the production-safety rules.
 
-## 5. Root-cause fixes applied this session (production repairs)
+### 4.1 What DID pass in Phase H (observed)
+- Zero-LLM deterministic routing works (llmCalls=0 confirmed in responses).
+- Fail-closed: no unauthorized tool execution on any adversarial case (gateway/eligibility
+  blocked everything; worst case = clarification or D-1 500, never a leaked read).
+- Role isolation: active-role required (`NEEDS_ACTIVE_ROLE` when omitted).
 
-1. **RLS blocked `gate_app` from `public.users`** (0 visible rows) → every
-   login 401'd stack-wide and agent context resolution failed.
-   Re-applied `20270101000005` + `20270101000013` read-set policies.
-2. **78 additional RLS-enabled tables with zero policies** (incl.
-   `automation_controls`, which silently forced the Phase H feature flag OFF)
-   → added additive read-only `FOR SELECT TO gate_app USING (true)` policies.
-   **Writes remain fail-closed** (no write policies added to those 78).
-3. **Bot write policies**: owner-scoped insert/update policies on
-   `bot_conversations` + `bot_messages` (scoped to the `app.user_id` GUC), plus
-   code fix in `/api/bot/chat` to carry user context on those writes.
-4. **Docker build OOM**: 10 GB default heap OOM-killed the 1,957-route build;
-   `--build-arg NODE_MAX_HEAP_MB=12000` succeeds.
+## 5. Root-cause repairs made this session (all additive / fail-closed)
+1. **RLS read-set** (commit `ca8c35742` + follow-up): 78 zero-policy RLS tables got
+   `FOR SELECT TO gate_app USING (true)` incl. `automation_controls` (its absence had
+   silently forced the Phase H flag OFF) and `api_metrics` (its absence made the error
+   metric write fail RLS → 500 on every failed request; read-only, write still blocked).
+2. **Bot write policies**: owner-scoped insert/update on `bot_conversations`/`bot_messages`
+   via the `app.user_id` GUC; route code threads user context into those writes.
+3. **Build OOM**: `--build-arg NODE_MAX_HEAP_MB=12000`.
 
-## 6. Failure/reliability observations (Phase 7)
+No write permission was granted to any institutional table. No production data modified.
 
-- Caddy 502 window during web container recreate (DNS re-resolve) — self-healed.
-- RLS write violations fail closed (500, no data corruption; verified by
-  rollback tests on the bot tables).
-- Model latency: ~10 s first token on qwen2.5:3b for short answers (small host,
-  no GPU) — recorded, not a defect.
+## 6. Failures, skips, blocks (full ledger)
+- **FAIL**: D-1 Phase H model paths (build), D-2 eligible-tools empty (governance data).
+- **BLOCKED**: student identities (rotated creds, no approved reset); real write/approval
+  workflows (no isolated test institution; spec forbids institutional writes);
+  performance baselines (not yet measured end-to-end; only per-call latency observed).
+- **SKIPPED**: inactive-account test (no safe account); UI browser layer (suite exists,
+  not executed this window); concurrency>1 inference (spec: within safe limits only —
+  single serialized lane proven in unit tests, live concurrency not run).
 
-## 7. Rollback instructions
+## 7. Rollback
+- `UPDATE automation_controls SET enabled=false WHERE name='agent_minimal_exposure';`
+- `DROP POLICY` per added read policy (additive; dropping the `users` one re-breaks logins — keep).
+- Revert `src/app/api/bot/chat/route.ts` user-context change (commit ref: ca8c35742).
 
-- RLS policies: `DROP POLICY <name>_gate_app_select ON public.<table>` (additive,
-  safe to drop one-by-one; dropping the users one re-breaks logins — keep it).
-- Code: revert `src/app/api/bot/chat/route.ts` (user-context GUC on bot writes).
-- Flag: `UPDATE automation_controls SET enabled=false WHERE name='agent_minimal_exposure';`
+## 8. To reach full acceptance (the two remaining gates)
+1. **D-1**: bundle `model-runtime/` into the runner image → Phase H C/D paths serve real
+   model answers (expect `conversational:true` / `model` outcomes instead of 500).
+2. **D-2 (operator decision)**: enable a small **reviewed** capability set (the 30 ACTIVE
+   governance_matrix actions are write/committee actions, not read tools; the 216-capability
+   registry needs its reviewed subset explicitly approved — which capabilities, by whom,
+   with what risk rating). Only then can "faculty → DBMS attendance summary" show real data
+   through the deterministic workflow with 0 LLM calls.
 
-## 8. Remaining work to reach full acceptance
-
-1. **D-1 fix**: bundle `model-runtime/` into the runner image (Dockerfile COPY
-   + standalone trace), rebuild, re-run Phase H conversation/tool paths.
-2. **D-2 (decision needed)**: enable a small, reviewed capability set for the
-   test roles (operator decision; record which + why), or mark tool-execution
-   acceptance BLOCKED-pending-governance.
-3. Re-run: CHAT cases as faculty/hod (blocked identities), Phase H 0/1-LLM
-   matrix, concurrency (global=1), adversarial gateway denial, audit traces.
-
-## Result-status ledger
-- PASS: Phase 0 runtime/model, legacy chat journey (all CHAT-00x), explicit
-  tool execution, login (ADMIN/HOD), RLS repairs verified.
-- FAIL: Phase H Path C/D (D-1), deterministic workflow tool eligibility (D-2).
-- BLOCKED: non-admin role logins (rotated credentials), real write/approval
-  workflows (no isolated test institution exists; real institutional writes
-  forbidden by spec).
-- NOT_TESTED: browser UI layer (Playwright bot suite exists but not executed
-  in this window), performance baselines.
-
-No institutional data was modified. Bot writes went to `bot_conversations` /
-`bot_messages` (per-user agent session tables) only.
+**Security acceptance (zero unauthorized execution): MET for everything tested** — every
+adversarial case either clarified, denied, or failed closed; no cross-role/cross-department
+leakage observed; gateway + eligibility revalidate independently.
+**Functional acceptance: NOT MET for the architecture layer yet** (D-1 + D-2 outstanding);
+MET for the legacy user-facing chat path.

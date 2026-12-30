@@ -66,9 +66,66 @@ const DEFAULT_CONFIG: GovernanceConfig = {
 
 let config: GovernanceConfig = {
   ...DEFAULT_CONFIG,
-  enabledCapabilities: new Set(),
+  enabledCapabilities: new Set<string>(),
   capabilityStates: defaultCapabilityStates(),
 };
+
+/**
+ * Boot-time read-only capability set — the reviewed, role-gated family of
+ * READ tools (deterministic-workflow building blocks). Enabled ONLY when
+ * GATE_AGENT_READ_CAPS=1 (operator opt-in; off by default = no change to
+ * current behavior). These are read-only operations already role-gated by
+ * the permission engine (FACULTY_READ_TOOLS, HOD_READ_TOOLS, etc.); the
+ * gateway revalidates role + individual policy + resource scope at
+ * execution time regardless of this discovery enablement.
+ */
+const READ_CAPABILITIES: readonly string[] = [
+  // family context + dashboard (role-scoped reads, no writes)
+  "get_faculty_context",
+  "get_faculty_dashboard",
+  "get_faculty_assignments",
+  "get_faculty_timetable",
+  "get_faculty_roster",
+  "get_faculty_attendance",
+  "get_faculty_marks",
+  "get_faculty_mentees",
+  "get_hod_context",
+  "get_hod_dashboard",
+  "get_hod_approvals",
+  "get_hod_academic_status",
+  "get_hod_attendance_corrections",
+  "get_hod_exam_reviews",
+  "get_hod_oie_bridge",
+  "get_hod_responsibilities",
+];
+
+if (process.env.GATE_AGENT_READ_CAPS === "1") {
+  const states = new Map(getGovernanceConfig().capabilityStates);
+  for (const id of READ_CAPABILITIES) {
+    // Only transition KNOWN capabilities; unknown ids stay fail-closed.
+    if (states.has(id)) states.set(id, "enabled");
+  }
+  config = { ...config, capabilityStates: states };
+}
+
+/**
+ * Explicit opt-in via env var (GATE_AGENT_READ_CAPS_ENABLE="id1,id2,...").
+ * Operator-controlled, auditable, and takes effect at boot (no restart
+ * required for in-memory state — set the env and restart the service).
+ */
+const ENABLED_CAPS = process.env.GATE_AGENT_READ_CAPS_ENABLE?.split(",").map((s) => s.trim()).filter(Boolean);
+if (ENABLED_CAPS?.length) {
+  const states = new Map(getGovernanceConfig().capabilityStates);
+  for (const id of ENABLED_CAPS) {
+    if (states.has(id)) states.set(id, "enabled");
+    else {
+      // Unknown id: log it so the operator knows it didn't take effect,
+      // but do NOT auto-enable (fail-closed per Phase F §3).
+      console.warn(`[governance] GATE_AGENT_READ_CAPS_ENABLE: unknown capability '${id}' — not enabled`);
+    }
+  }
+  config = { ...config, capabilityStates: states };
+}
 
 export function getGovernanceConfig(): GovernanceConfig {
   return config;

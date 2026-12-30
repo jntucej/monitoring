@@ -214,12 +214,12 @@ export async function resolveFacultyAssignmentContext(
 
   if (classIds.length > 0) {
     const disputeRows = await query<DisputeDbRow>(
-      `SELECT DISTINCT ad.id::text AS id, ad.date::text AS date
+      `SELECT DISTINCT ON (ad.id) ad.id::text AS id, ad.date::text AS date
          FROM public.attendance_disputes ad
          JOIN public.attendance_records ar ON ar.person_id = ad.person_id
         WHERE ad.status = 'OPEN'
           AND ar.class_id = ANY($1::uuid[])
-        ORDER BY ad.date DESC
+        ORDER BY ad.id, ad.date DESC
         LIMIT 20`,
       [classIds],
     );

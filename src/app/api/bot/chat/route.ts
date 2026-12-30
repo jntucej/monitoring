@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import path from "node:path";
 import { err } from "@/lib/api-response";
 import { withApiChain } from "@/lib/api-chain";
 import { BotChatSchema } from "@/lib/schemas/bot";
@@ -43,10 +44,23 @@ import { isFeatureEnabled } from "@/lib/kill-switch";
 // through the global inference gate (concurrency = 1). It exposes only the
 // request-relevant, already-authorized tool definitions (the minimal manifest)
 // and returns a constrained structured op or a conversational reply.
-// Imported lazily so this route module loads (and its feature-flag-off legacy
-// path runs) even where the model-runtime package is not resolvable.
+// Loaded lazily via a relative require into the prebuilt CJS bundle in
+// model-runtime/dist/bundle.cjs. The relative specifier is the ONLY form
+// Node can resolve when this chunk runs inside .next/standalone/ (no
+// @-alias, no resolvable package name from that directory). Lazy (not
+// top-level) so the route chunk and its page-data collection still load
+// even when the bundle is absent (feature-flag-off legacy path).
+async function loadModelRuntimeBundle() {
+  const p = path.resolve(
+    __dirname,
+    "../../../../../../model-runtime/dist/bundle.cjs",
+  );
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return require(p) as typeof import("../../../../../model-runtime");
+}
 async function sharedModelCall(requestText: string, manifestNames: string[]) {
-  const rt = await import("@model-runtime").then((m) => m.createAiRuntime());
+  const MODEL_RUNTIME_BUNDLE = await loadModelRuntimeBundle();
+  const rt = MODEL_RUNTIME_BUNDLE.createAiRuntime();
   // Manifest names are the request-relevant, authorized subset the pipeline
   // already computed; the runtime receives only the request text + that subset.
   void manifestNames;

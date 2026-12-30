@@ -35,7 +35,11 @@ export class OllamaConversationClient implements OllamaClient {
     // does not re-cold-start between calls; an idle worker's idle-stop
     // releases it via the keep_alive:0 no-op generate in OllamaBackend.stop.
     if (keepAliveSec !== undefined) body.keep_alive = keepAliveSec;
-    const res = await fetch(`${endpoint.url}/v1/chat/completions`, {
+    // Use the native /api/chat endpoint: the OpenAI-compat /v1/chat/completions
+    // endpoint does NOT honor `format: "json"` (Ollama returns markdown-fenced
+    // JSON that breaks the strict JSON.parse in ConversationWorker), while the
+    // native endpoint enforces structured output and returns raw valid JSON.
+    const res = await fetch(`${endpoint.url}/api/chat`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -45,8 +49,9 @@ export class OllamaConversationClient implements OllamaClient {
       const text = await res.text().catch(() => "");
       throw new Error(`M1 upstream ${res.status}: ${text}`);
     }
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const content = json.choices?.[0]?.message?.content;
+    // Native /api/chat shape: { message: { content } } (no choices wrapper).
+    const json = (await res.json()) as { message?: { content?: string } };
+    const content = json.message?.content;
     if (typeof content !== "string") throw new Error("M1 returned no content");
     return content;
   }

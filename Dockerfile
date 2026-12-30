@@ -17,6 +17,11 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Pre-bundle model-runtime to CJS in the builder (has node_modules with zod/jose)
+RUN npx esbuild model-runtime/index.ts \
+    --bundle --format=cjs --platform=node \
+    --external:pg --external:redis --external:bcrypt --external:bcryptjs \
+    --outfile=model-runtime/dist/bundle.cjs --log-level=warning
 ENV NEXT_TELEMETRY_DISABLED 1
 ENV SKIP_ENV_VALIDATION 1
 ENV DOCKER_BUILD=true
@@ -89,6 +94,20 @@ RUN addgroup --system --gid 1001 nodejs
 # non-existent $HOME and fail with EACCES in edge-case paths.
 RUN adduser --system --uid 1001 --home /app nextjs
 
+# Bundle the model-runtime workspace package into the standalone output.
+# The Phase H pipeline lazy-imports "@model-runtime" at runtime; the
+# standalone trace only bundles statically-imported modules, so the
+# tsconfig `paths` alias target (./model-runtime/index.ts) must be
+# copied into the runner image for `import("@model-runtime")` to resolve.
+# Copy the model-runtime CJS bundle produced in the builder stage (which has
+# full node_modules for zod/jose/pino). The runner's node_modules (prod-only)
+# lacks those deps, so bundling must happen where all deps are present.
+COPY --from=builder /app/model-runtime/dist/bundle.cjs /app/model-runtime/dist/bundle.cjs
+# node_modules shim: `import("@model-runtime")` from the standalone server
+# resolves through node_modules first.
+RUN mkdir -p /app/node_modules/@model-runtime && \
+  printf '{"name":"@model-runtime","main":"bundle.cjs"}\n' > /app/node_modules/@model-runtime/package.json && \
+  ln -sf /app/model-runtime/dist/bundle.cjs /app/node_modules/@model-runtime/bundle.cjs
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
