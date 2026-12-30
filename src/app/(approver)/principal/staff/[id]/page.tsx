@@ -9,6 +9,7 @@ import {
   User, Mail, Phone, Briefcase, Calendar,
   Shield, Clock, FileText, ChevronRight,
 } from "lucide-react";
+import { MovementHistoryPanel } from "@/components/principal/MovementHistoryPanel";
 
 /* Per-staff/faculty record for the Principal surface.
    GET /api/principal/staff/:id — professional-role UUID-keyed read.
@@ -298,6 +299,9 @@ export default function PrincipalStaffDetailPage() {
           )}
         </section>
       </div>
+
+      {/* Historical gate in/out — pick a date for that day's punch in/out */}
+      <MovementHistoryPanel userId={staffId} />
 
       {/* Links to related registers */}
       <div className="flex flex-wrap gap-2 pt-2">

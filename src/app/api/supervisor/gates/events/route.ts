@@ -5,7 +5,7 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/roles";
 
-const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
+const ROLES: Role[] = ["supervisor", "principal", "vice_principal", "admin", "sysadmin"];
 
 /**
  * GET /api/supervisor/gates/events

@@ -11,6 +11,7 @@ import {
   Lock, Unlock,
 } from "lucide-react";
 import { StudentInfographicPanel } from "@/components/shared/StudentInfographicPanel";
+import { MovementHistoryPanel } from "@/components/principal/MovementHistoryPanel";
 
 interface StudentDetail {
   id: string;
@@ -247,6 +248,9 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
           </Card>
         </div>
       )}
+
+      {/* ── Full gate in/out history: last 30 days, or a picked date ── */}
+      <MovementHistoryPanel userId={studentId} />
 
       {/* ── Requests & decisions this student has raised ─────────── */}
       <Card title="Requests & Approvals" icon={<FileText className="h-4 w-4" />}>
