@@ -25,6 +25,7 @@ import {
 } from "@/components/approver/wardenConsoleModels";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { MenuEditor } from "@/components/mess/MenuEditor";
+import { DailyMenuEditor } from "@/components/mess/DailyMenuEditor";
 
 interface MenuResponse {
   success: boolean;
@@ -279,6 +280,12 @@ function MessMenuInner() {
           </div>
         </div>
       </WidgetBoundary>
+
+      <DailyMenuEditor
+        initialItems={menuItems as Array<{ id: string; code: string; isAvailable: boolean }>}
+        mealDate={menuData?.mealDate ?? new Date().toISOString().slice(0, 10)}
+        refreshParent={() => void refreshMenu()}
+      />
 
       <div className="surface-card p-4">
         <h3 className="text-sm font-semibold mb-2 text-text-secondary">Weekly menu planning</h3>
