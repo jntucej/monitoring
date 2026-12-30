@@ -5,6 +5,8 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { CLASS_ROSTER_SQL, type ClassRosterStudent } from "@/lib/class-roster";
+import { listUncategorized } from "@/lib/integrity/uncategorized";
+import type { AuthContext } from "@/lib/authContext";
 import type { ClassRow, ClassOverview } from "@/contracts/classes";
 
 // Contract: src/contracts/classes.ts  (faculty scope)
@@ -246,7 +248,41 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
       }
     }
 
-    const overview: ClassOverview = {
+    // UNCATEGORIZED side-bucket (additive, D-002-compliant): unwired students
+    // in this class's department, shown BESIDE the closed roster — never
+    // merged into it, never dropped.
+    let uncategorized: Array<{ userId: string; name: string | null; missing_fields: string[] }> = [];
+    let uncategorizedTotal = 0;
+    try {
+      const deptId = (classRowRaw as unknown as { department_id?: string | null }).department_id;
+      let deptScope: string[] = [];
+      if (deptId) {
+        const dR = await query<{ code: string | null }>(
+          `SELECT code FROM public.departments WHERE code = $1`,
+          [deptId]
+        );
+        deptScope = [deptId, dR.rows[0]?.code ?? ""].filter((x) => x.length > 0);
+      }
+      const bucket = await listUncategorized({
+        auth: auth as unknown as AuthContext,
+        limit: 100,
+        page: 1,
+        ownerScopeIn: deptScope.length ? deptScope : undefined,
+      });
+      uncategorized = bucket.people.map((p) => ({
+        userId: p.userId,
+        name: p.name,
+        missing_fields: p.missingFields,
+      }));
+      uncategorizedTotal = bucket.total;
+    } catch {
+      // Advisory side-bucket — never fail the overview for it.
+    }
+
+    const overview: ClassOverview & {
+      uncategorized: Array<{ userId: string; name: string | null; missing_fields: string[] }>;
+      uncategorized_total: number;
+    } = {
       classRow: toClassRow(classRowRaw),
       students,
       todayPresent,
@@ -256,6 +292,8 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
       weekAbsent,
       disputesThisWeek,
       lastStatus,
+      uncategorized,
+      uncategorized_total: uncategorizedTotal,
     };
     return ok(overview);
   } catch {

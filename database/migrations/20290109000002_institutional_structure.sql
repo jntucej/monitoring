@@ -1,6 +1,17 @@
 -- Configurable institutional structure (departments, programs, branches, admission batches,
 -- academic years, semesters, classes, sections)
 
+-- The live academic config tables are keyed by `code` (no uuid `id`), but the
+-- institutional-structure feature + its API joins on a uuid `id`. Add an
+-- additive, unique `id` column (backfilled) so FKs/`REFERENCES …(id)` resolve
+-- without disturbing the code-keyed canonical representation.
+ALTER TABLE academic_years
+  ADD COLUMN IF NOT EXISTS id uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS uq_academic_years_id ON academic_years(id);
+ALTER TABLE academic_programs
+  ADD COLUMN IF NOT EXISTS id uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS uq_academic_programs_id ON academic_programs(id);
+
 -- Academic years (existing table academic_years already exists; extend it)
 ALTER TABLE IF EXISTS academic_years
   ADD COLUMN IF NOT EXISTS code text,

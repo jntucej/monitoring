@@ -17,6 +17,7 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { getIstDateString } from "@/server/policy/dates";
 import { CLASS_ROSTER_SQL, type ClassRosterStudent } from "@/lib/class-roster";
+import { listUncategorized } from "@/lib/integrity/uncategorized";
 import type { AuthContext } from "@/lib/authContext";
 
 function periodRange(period: string, now = new Date()): { from: string; to: string; label: string } {
@@ -59,13 +60,21 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const lmFrom = `${lmStart.getFullYear()}-${String(lmStart.getMonth() + 1).padStart(2, "0")}-01`;
   const lmTo = lmEnd.toISOString().slice(0, 10);
 
-  // Class label
-  const classR = await query<{ name: string | null; year: number; section: string }>(
-    `SELECT name, year, section FROM classes WHERE id = $1::uuid`,
+  // Class label + department (for the uncategorized side-bucket scoping)
+  const classR = await query<{ name: string | null; year: number; section: string; department_id: string | null }>(
+    `SELECT name, year, section, department_id::text AS department_id FROM classes WHERE id = $1::uuid`,
     [classId]
   );
   const cls = classR.rows[0];
   const classLabel = cls ? `${cls.name ?? cls.year} ${cls.year} ${cls.section}` : "Class";
+  let deptScope: string[] = [];
+  if (cls?.department_id) {
+    const dR = await query<{ code: string | null }>(
+      `SELECT code FROM departments WHERE code = $1`,
+      [cls.department_id]
+    );
+    deptScope = [cls.department_id, dR.rows[0]?.code ?? ""].filter((x) => x.length > 0);
+  }
 
   // Per-student stats — canonical eligible-student set
   // (src/lib/class-roster.ts), so this roster returns exactly the students
@@ -201,6 +210,29 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     timeOut: r.time_out,
   }));
 
+  // UNCATEGORIZED side-bucket (additive): students whose REQUIRED enrollment
+  // link is still missing, scoped to this class's department. The closed
+  // `students` array above is UNCHANGED — these people are shown beside it,
+  // never silently dropped (ruling D-002: roster membership stays closed).
+  let uncategorized: Array<{ userId: string; name: string | null; missing_fields: string[] }> = [];
+  let uncategorizedTotal = 0;
+  try {
+    const bucket = await listUncategorized({
+      auth,
+      limit: 100,
+      page: 1,
+      ownerScopeIn: deptScope.length ? deptScope : undefined,
+    });
+    uncategorized = bucket.people.map((p) => ({
+      userId: p.userId,
+      name: p.name,
+      missing_fields: p.missingFields,
+    }));
+    uncategorizedTotal = bucket.total;
+  } catch {
+    // Degrade: the side-bucket is advisory; never fail the roster for it.
+  }
+
   return ok({
     classId,
     classLabel,
@@ -208,6 +240,12 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     range: { from, to },
     summary: { total: totalAll, present: totalPresent, absent: totalAbsent, unmarked: totalUnmarked, pct, lastMonthPct },
     students,
+    uncategorized,
+    uncategorized_total: uncategorizedTotal,
+    uncategorized_note:
+      uncategorized.length > 0
+        ? "Unwired students in this department — missing a required enrollment link. See the Integrity Center inbox to wire them."
+        : null,
     disputes,
     upcoming,
   });

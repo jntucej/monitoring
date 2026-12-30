@@ -114,6 +114,53 @@ export async function resolveIssueOwner(issue: IntegrityIssue): Promise<IssueOwn
         rationale: `Person ${u ?? "(unknown)"} has no resolvable department/workplace; admin owns the department master-data mapping.`,
       };
     }
+    case "I-16-hosteller-without-allocation":
+    case "I-17-dayscholar-with-active-allocation": {
+      // Residence relationship → hostel_manager of the student's hostel block
+      // when resolvable; admin fallback otherwise. (`warden` was removed as a
+      // role — the live holder is hostel_manager / deputy_warden.)
+      const student = (issue.affected.userId as string | undefined) ?? undefined;
+      const block = student ? await scopeHostelBlock(student) : null;
+      return {
+        ownerRole: block ? "hostel_manager" : "admin",
+        ownerScope: block,
+        rationale:
+          "Residence category vs allocation is a hostel relationship; the block's hostel_manager (or admin fallback when no block is resolvable) corrects it. Never auto-allocated.",
+      };
+    }
+    case "I-18-hostel-allotment-invalid-room": {
+      // Hostel structural configuration → hostel_manager scoped to the block.
+      const student = (issue.affected.studentId as string | undefined) ?? undefined;
+      const block = student ? await scopeHostelBlock(student) : null;
+      return {
+        ownerRole: block ? "hostel_manager" : "admin",
+        ownerScope: block,
+        rationale:
+          "An allotment pointing to a non-existent room is a hostel structural correction; the block's hostel_manager (or admin when unscoped) fixes the allocation or the room catalogue.",
+      };
+    }
+    case "I-19-complaint-dangling-student": {
+      // Complaint data correction → the existing complaint owner / complaint
+      // administration (admin). Scope is the complaint, not a person.
+      return {
+        ownerRole: "admin",
+        ownerScope: null,
+        rationale:
+          "A complaint referencing a nonexistent student is complaint-master-data correction owned by the complaint administrator (admin).",
+      };
+    }
+    case "I-20-no-attendance-context": {
+      // Attendance pipeline / eligibility context → sysadmin for the technical
+      // side (no sessions attributed); the academic side is admin-owned.
+      // Informational rule: route to sysadmin because the fix (if any) is in
+      // the attendance take/attribution pipeline, not in student master data.
+      return {
+        ownerRole: "sysadmin",
+        ownerScope: null,
+        rationale:
+          "Missing attendance context for an enrolled student is an attendance-pipeline question (no sessions taken vs attribution failure); sysadmin investigates, admin owns any master-data gap found.",
+      };
+    }
     case "I-11-faculty-unassigned":
     case "I-12-faculty-subject-no-class": {
       // Floating faculty (no subject wiring / no class) → the faculty's HOD
@@ -172,8 +219,11 @@ export async function resolveIssueOwner(issue: IntegrityIssue): Promise<IssueOwn
 
 async function scopeDepartment(userId: string | undefined): Promise<string | null> {
   if (!userId) return null;
+  // D-022: department identifiers are TEXT CODES end-to-end (users.department_id
+  // is a code, NOT a uuid; departments.id is the only uuid in the chain).
+  // Return the code; never join uuids to codes.
   const r = await query<{ dept: string | null }>(
-    `SELECT COALESCE(NULLIF(sd.department, ''), u.department_id) AS dept
+    `SELECT COALESCE(NULLIF(BTRIM(sd.department), ''), NULLIF(BTRIM(u.department_id), '')) AS dept
        FROM public.users u
        LEFT JOIN public.student_details sd ON sd.user_id = u.id
       WHERE u.id = $1::uuid`,
@@ -194,13 +244,15 @@ async function scopeHostelBlock(userId: string | undefined): Promise<string | nu
   return b && b.length > 0 ? b : null;
 }
 
-/** Canonical department for a section (sections.department_id → code via departments). */
+/** Canonical department for a section (class_sections → program_code → departments.code). */
 async function scopeSectionDepartment(sectionId: string | undefined): Promise<string | null> {
   if (!sectionId) return null;
   const r = await query<{ dept: string | null }>(
-    `SELECT NULLIF(s.department_id::text, '') AS dept
-       FROM public.sections s
-      WHERE s.id = $1::uuid`,
+    `SELECT COALESCE(d.code, c.program_code) AS dept
+       FROM public.class_sections c
+       LEFT JOIN public.departments d ON d.code = c.program_code
+      WHERE c.section_id = $1::uuid
+      LIMIT 1`,
     [sectionId],
   );
   const d = r.rows[0]?.dept?.trim();

@@ -108,13 +108,13 @@ export const DOMAINS: Record<DomainId, DomainDefinition> = {
     ruleIds: [
       "I-07-cross-department-faculty-assignment",
       "I-10-missing-department-workplace",
-      "I-11-faculty-subject-assignment-missing",
-      "I-12-faculty-class-assignment-missing",
+      "I-11-faculty-unassigned",
+      "I-12-faculty-subject-no-class",
     ],
     relationships: [
       { key: "department", label: "Department", rules: ["I-10-missing-department-workplace"] },
-      { key: "subjects", label: "Subject assignments", rules: ["I-11-faculty-subject-assignment-missing"] },
-      { key: "classes", label: "Class assignments", rules: ["I-12-faculty-class-assignment-missing"] },
+      { key: "subjects", label: "Subject assignments", rules: ["I-11-faculty-unassigned", "I-12-faculty-subject-no-class"] },
+      { key: "classes", label: "Class assignments", rules: ["I-12-faculty-subject-no-class"] },
       { key: "timetable", label: "Timetable mapping", rules: ["I-07-cross-department-faculty-assignment"] },
     ],
     defaultOwnerRole: "hod",

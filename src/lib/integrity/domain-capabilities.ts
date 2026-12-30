@@ -21,6 +21,8 @@ import {
   type RelationshipStatus,
 } from "./domains";
 import { reconcileIntegrity } from "./reconcile";
+import { tablesForDomain } from "./table-registry";
+import { verifyTriggerCaptured } from "./trigger-verify";
 import type { AuthContext } from "@/lib/authContext";
 
 export type Capability =
@@ -32,7 +34,8 @@ export type Capability =
   | "history"
   | "verify"
   | "scan"
-  | "reconcile";
+  | "reconcile"
+  | "tables";
 
 export const CAPABILITIES: Capability[] = [
   "summary",
@@ -44,6 +47,7 @@ export const CAPABILITIES: Capability[] = [
   "verify",
   "scan",
   "reconcile",
+  "tables",
 ];
 
 export interface DomainQuery {
@@ -91,13 +95,16 @@ async function scopeClause(
     return { sql: " AND entity_id = $1::uuid", params: [auth.userId] };
   }
   if (["hostel_manager", "deputy_warden"].includes(auth.role) && domain.id === "hostel") {
-    const r = await query<{ block: string | null }>(
-      `SELECT u.hostel_block_id::text AS block FROM public.users u WHERE u.id = $1`,
+    // Wardens have no block column on users — their scope is the blocks they
+    // supervise (hostel_rooms.warden_id).
+    const r = await query<{ block: string }>(
+      `SELECT DISTINCT block FROM public.hostel_rooms WHERE warden_id = $1::uuid AND block IS NOT NULL`,
       [auth.userId],
     );
-    const block = r.rows[0]?.block;
-    if (!block) return { sql: " AND 1=0", params: [] };
-    return { sql: " AND owner_scope = $1", params: [block] };
+    const blocks = r.rows.map((x) => x.block);
+    if (blocks.length === 0) return { sql: " AND 1=0", params: [] };
+    const phs = blocks.map((_, i) => `$${i + 1}`);
+    return { sql: ` AND owner_scope = ANY(ARRAY[${phs.join(",")}]::text[])`, params: blocks };
   }
   // Unknown role combo: no scope expansion — see only system-routed issues.
   return { sql: " AND owner_role = 'sysadmin'", params: [] };
@@ -377,15 +384,13 @@ function entityIdentityColumns(domain: DomainDefinition): string {
 export async function domainHistory(domain: DomainDefinition, q: DomainQuery, auth: AuthContext) {
   const limit = limitOf(q);
   const page = pageOf(q);
-  const where = baseWhere(domain);
-  const idFilter = q.record ? "AND i.entity_id = $1::uuid" : "";
+  const idFilter = q.record ? " AND i.entity_id = $1::uuid" : "";
   const rows = await query<Record<string, unknown>>(
     `SELECT i.rule, i.status, i.severity, e.event_type, e.actor_role,
             e.created_at, left(e.details::text, 300) AS details
        FROM public.integrity_issue_events e
        JOIN public.integrity_issues i ON i.id = e.issue_id
-      WHERE i.rule = ANY(${domain.ruleIds.map((r) => `'${r}'`).join(",") || `ARRAY[]::text[]`})
-        ${idFilter}
+      WHERE ${ruleFilter(domain).replace("rule", "i.rule")}${idFilter}
       ORDER BY e.created_at DESC
       LIMIT $${q.record ? 2 : 1} OFFSET $${q.record ? 3 : 2}`,
     q.record ? [q.record, limit, (page - 1) * limit] : [limit, (page - 1) * limit],
@@ -425,6 +430,127 @@ export async function domainVerify(domain: DomainDefinition, entityId: string) {
     status: stillOpen.length === 0 ? "CLEAN" : "STILL_OPEN",
     open_rules: stillOpen.map((i) => i.issueId),
     verifiedAt: new Date().toISOString(),
+  };
+}
+
+// ── tables (registry-driven table inventory + coverage, spec: Tables cap.) ──
+//
+// For each registry-registered table in the domain: exact row count, PK,
+// relationship columns, detector coverage, LIVE-verified trigger capture,
+// scoped open-issue count, last reconciliation, and derived coverage status.
+// No fabricated zeros: an unavailable count is `null` + `count_unavailable`.
+
+const IDENT_RE = /^[a-z_][a-z0-9_]*$/;
+
+export async function domainTables(domain: DomainDefinition, auth: AuthContext) {
+  const entries = tablesForDomain(domain.id);
+  const names = [...new Set(entries.map((e) => e.name))].filter((n) => IDENT_RE.test(n));
+
+  // Live-verify which of these tables ACTUALLY have an active capture trigger.
+  let liveTriggers = new Set<string>();
+  let triggerCheckFailed = false;
+  if (names.length) {
+    try {
+      liveTriggers = await verifyTriggerCaptured(names);
+    } catch {
+      triggerCheckFailed = true; // report as unknown, not as "captured"
+    }
+  }
+
+  // 1. Exact row counts — one UNION ALL over allowlisted, schema-qualified
+  //    identifiers. A failure is surfaced, never silently zeroed.
+  let counts = new Map<string, number | null>();
+  let countsUnavailable = false;
+  if (names.length) {
+    const union = names
+      .map((n) => `SELECT '${n}' AS t, count(*)::bigint AS n FROM public.${n}`)
+      .join(" UNION ALL ");
+    try {
+      const r = await query<{ t: string; n: string }>(`${union} ORDER BY t`);
+      for (const row of r.rows) counts.set(row.t, Number(row.n));
+    } catch {
+      countsUnavailable = true;
+      for (const n of names) counts.set(n, null);
+    }
+  }
+
+  // 2. Open issues + last reconciliation, grouped by rule (scoped), then
+  //    attributed to tables through their detector sets (no N+1).
+  const { sql: scopeSql, params: scopeParams } = await scopeClause(domain, auth);
+  const openStatuses = `status IN ('OPEN','ACKNOWLEDGED','IN_PROGRESS','REOPENED')`;
+  const ruleList = [...new Set(entries.flatMap((e) => e.detectors))];
+  const ruleArray = ruleList.length ? `ARRAY[${ruleList.map((r) => `'${r}'`).join(",")}]` : "NULL";
+  let openByRule = new Map<string, number>();
+  let lastByRule = new Map<string, string | null>();
+  let issuesUnavailable = false;
+  if (ruleList.length) {
+    try {
+      const r = await query<{ rule: string; open: number; last: string | null }>(
+        `SELECT rule, count(*)::int AS open, max(last_detected_at)::text AS last
+           FROM public.integrity_issues
+          WHERE ${openStatuses} AND rule = ANY(${ruleArray})${scopeSql}
+          GROUP BY rule`,
+        scopeParams,
+      );
+      for (const row of r.rows) {
+        openByRule.set(row.rule, row.open);
+        lastByRule.set(row.rule, row.last);
+      }
+    } catch {
+      issuesUnavailable = true;
+    }
+  }
+
+  const tables = entries.map((e) => {
+    const liveCaptured = triggerCheckFailed ? null : liveTriggers.has(e.name);
+    const triggerOk = liveCaptured === true;
+    const open = e.detectors.reduce((s, r) => s + (openByRule.get(r) ?? 0), 0);
+    const lastVals = e.detectors.map((r) => lastByRule.get(r) ?? null).filter(Boolean) as string[];
+    const lastReconciled = lastVals.length
+      ? lastVals.reduce((a, b) => (new Date(a).getTime() > new Date(b).getTime() ? a : b))
+      : null;
+
+    const gaps: string[] = [];
+    if (e.detectors.length === 0) gaps.push("no detector");
+    if (!triggerOk) gaps.push(triggerCheckFailed ? "trigger capture unverified" : "reconcile-only (no live trigger)");
+    const coverage =
+      e.detectors.length === 0
+        ? "UNCOVERED"
+        : triggerOk
+          ? "COVERED"
+          : triggerCheckFailed
+            ? "UNVERIFIED"
+            : "PARTIAL";
+
+    return {
+      table_name: `public.${e.name}`,
+      row_count: counts.get(e.name) ?? (countsUnavailable ? null : 0),
+      row_count_available: !countsUnavailable,
+      primary_key: e.pk,
+      kind: e.kind,
+      relationship_columns: e.relationships.map((r) => `${r.from} → ${r.to}.${r.toCol} (${r.kind})`),
+      relationships: e.relationships,
+      detectors: e.detectors,
+      trigger_captured: triggerOk,
+      trigger_capture_verified: !triggerCheckFailed,
+      capture_mode: triggerOk ? ("TRIGGER" as const) : ("RECONCILE_ONLY" as const),
+      open_issue_count: issuesUnavailable ? null : open,
+      open_issue_count_available: !issuesUnavailable,
+      last_reconciled_at: lastReconciled,
+      coverage_status: coverage,
+      coverage_gaps: gaps,
+      note: e.note ?? null,
+      count_scope: "institution",
+    };
+  });
+
+  return {
+    domain: domain.id,
+    countedAt: new Date().toISOString(),
+    countScope: "institution",
+    triggerCapturedLiveCheck: !triggerCheckFailed,
+    issuesScopedToRole: scopeSql !== "" ? auth.role : "all",
+    tables,
   };
 }
 

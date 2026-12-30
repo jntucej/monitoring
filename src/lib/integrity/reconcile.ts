@@ -67,37 +67,77 @@ export async function reconcileIntegrity(opts?: {
     if (!entityId) continue; // rule without a single affected record
     if (focus && !focus.has(entityId)) continue; // DB-trigger path: stay scoped
 
-    // 2. Upsert the open issue (idempotent on rule+entity_type+entity_id).
-    //    A RESOLVED issue that the detector returns again flips to REOPENED.
-    const up = await query<{ id: string; status: string; is_new: boolean }>(
-      `INSERT INTO public.integrity_issues
-         (rule, entity_type, entity_id, severity, status, evidence, affected_modules,
-          recommended_correction, first_detected_at, last_detected_at, detected_source)
-       VALUES ($1, $2, $3::uuid, $4, 'OPEN', $5::jsonb, $6::jsonb, $7, now(), now(), $8)
-       ON CONFLICT (rule, entity_type, entity_id)
-       DO UPDATE SET last_detected_at = now(),
-                     severity = EXCLUDED.severity,
-                     evidence = EXCLUDED.evidence,
-                     affected_modules = EXCLUDED.affected_modules,
-                     recommended_correction = EXCLUDED.recommended_correction,
-                     status = CASE WHEN integrity_issues.status = 'RESOLVED'
-                                   THEN 'REOPENED'
-                                   ELSE integrity_issues.status
-                              END,
-                     detected_source = COALESCE(integrity_issues.detected_source, EXCLUDED.detected_source),
-                     updated_at = now()
-       RETURNING id, status, (xmax = 0) AS is_new`,
-      [
-        issue.issueId,
-        issue.entity,
-        entityId,
-        issue.severity,
-        JSON.stringify({ expected: issue.expected, actual: issue.actual, evidence: issue.evidence }),
-        JSON.stringify(issue.affectedModules ?? []),
-        issue.recommendedCorrection,
-        source,
-      ],
-    ).then((r) => r.rows[0]);
+    // 2. Idempotently persist the open issue. The live unique index is
+    //    (rule, entity_type, entity_id, STATUS) — one row per status — so a
+    //    plain ON CONFLICT (rule, entity_type, entity_id) has no matching
+    //    arbiter. We therefore upsert in SELECT-then-branch form:
+    //      • an OPEN-family row exists      → re-affirm (UPDATE)
+    //      • only a RESOLVED row exists    → flip it to REOPENED
+    //      • no row at all                 → INSERT a new OPEN row
+    // Second runs find the OPEN/REOPENED row and only UPDATE it (idempotent).
+    const evidenceJson = JSON.stringify({ expected: issue.expected, actual: issue.actual, evidence: issue.evidence });
+    const modulesJson = JSON.stringify(issue.affectedModules ?? []);
+    const OPEN_FAMILY = `status IN ('OPEN','ACKNOWLEDGED','IN_PROGRESS','REOPENED')`;
+    const openRow = await query<{ id: string; status: string }>(
+      `SELECT id, status FROM public.integrity_issues
+        WHERE rule = $1 AND entity_type = $2 AND entity_id = $3::uuid AND ${OPEN_FAMILY}
+        LIMIT 1`,
+      [issue.issueId, issue.entity, entityId],
+    );
+
+    let up: { id: string; status: string; is_new: boolean };
+    if (openRow.rows[0]) {
+      const e = openRow.rows[0];
+      await query(
+        `UPDATE public.integrity_issues
+            SET severity = $2,
+                evidence = $3::jsonb,
+                affected_modules = $4::jsonb,
+                recommended_correction = $5,
+                detected_source = COALESCE(detected_source, $6),
+                last_detected_at = now(),
+                updated_at = now()
+          WHERE id = $1`,
+        [e.id, issue.severity, evidenceJson, modulesJson, issue.recommendedCorrection, source],
+      );
+      up = { id: e.id, status: e.status, is_new: false };
+    } else {
+      const resolvedRow = await query<{ id: string }>(
+        `SELECT id FROM public.integrity_issues
+          WHERE rule = $1 AND entity_type = $2 AND entity_id = $3::uuid AND status = 'RESOLVED'
+          LIMIT 1`,
+        [issue.issueId, issue.entity, entityId],
+      );
+      if (resolvedRow.rows[0]) {
+        // Previously resolved but the detector fires again → reopen it.
+        await query(
+          `UPDATE public.integrity_issues
+              SET status = 'REOPENED',
+                  resolved_at = NULL,
+                  resolved_by = NULL,
+                  severity = $2,
+                  evidence = $3::jsonb,
+                  affected_modules = $4::jsonb,
+                  recommended_correction = $5,
+                  detected_source = COALESCE(detected_source, $6),
+                  last_detected_at = now(),
+                  updated_at = now()
+            WHERE id = $1`,
+          [resolvedRow.rows[0].id, issue.severity, evidenceJson, modulesJson, issue.recommendedCorrection, source],
+        );
+        up = { id: resolvedRow.rows[0].id, status: "REOPENED", is_new: false };
+      } else {
+        const ins = await query<{ id: string; status: string }>(
+          `INSERT INTO public.integrity_issues
+             (rule, entity_type, entity_id, severity, status, evidence, affected_modules,
+              recommended_correction, first_detected_at, last_detected_at, detected_source)
+           VALUES ($1, $2, $3::uuid, $4, 'OPEN', $5::jsonb, $6::jsonb, $7, now(), now(), $8)
+           RETURNING id, status`,
+          [issue.issueId, issue.entity, entityId, issue.severity, evidenceJson, modulesJson, issue.recommendedCorrection, source],
+        );
+        up = { id: ins.rows[0].id, status: "OPEN", is_new: true };
+      }
+    }
     if (!up) continue;
     result.created++; // insert and upsert both return a row; "created" = detected-and-persisted
 
@@ -232,7 +272,7 @@ function extractEntityId(issue: IntegrityIssue): string | null {
   return typeof cand === "string" && cand.length > 0 ? cand : null;
 }
 
-async function logIssueEvent(
+export async function logIssueEvent(
   issueId: string,
   type: string,
   actorId: string | null,

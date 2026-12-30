@@ -4,6 +4,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { listUncategorized } from "@/lib/integrity/uncategorized";
 import type { ClassRow } from "@/contracts/classes";
 
 /** snake_case DB row from public.classes. */
@@ -128,6 +129,49 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
           ORDER BY sd.roll`,
         [classId]
       );
+
+      const includeParams = (req.nextUrl.searchParams.get("include") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (includeParams.includes("uncategorized")) {
+        // Opt-in additive side-bucket (D-002-compliant): unwired students in
+        // this class's department, returned ALONGSIDE the closed roster —
+        // never merged into it.
+        const deptUuid = cls.department_id;
+        let deptScope: string[] = [];
+        if (deptUuid) {
+          const dR = await query<{ code: string | null }>(
+            `SELECT code FROM public.departments WHERE code = $1`,
+            [deptUuid]
+          );
+          deptScope = [deptUuid, dR.rows[0]?.code ?? ""].filter((x) => x.length > 0);
+        }
+        let uncategorized: Array<{ userId: string; name: string | null; missing_fields: string[] }> = [];
+        let uncategorizedTotal = 0;
+        try {
+          const bucket = await listUncategorized({
+            auth,
+            limit: 100,
+            page: 1,
+            ownerScopeIn: deptScope.length ? deptScope : undefined,
+          });
+          uncategorized = bucket.people.map((p) => ({
+            userId: p.userId,
+            name: p.name,
+            missing_fields: p.missingFields,
+          }));
+          uncategorizedTotal = bucket.total;
+        } catch {
+          // Advisory — never fail the roster for the side-bucket.
+        }
+        return ok({
+          students: res.rows,
+          uncategorized,
+          uncategorized_total: uncategorizedTotal,
+        });
+      }
 
       void classRow;
       return ok(res.rows);

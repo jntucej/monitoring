@@ -23,6 +23,7 @@ import { useFacultyState } from "@/hooks/useFacultyState";
 import { useFacultyProfile } from "@/hooks/useFacultyProfile";
 import { invalidateApiCache } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
+import { IntegrityInboxStrip } from "@/components/integrity";
 import { cn } from "@/lib/utils";
 import type { FacultyGKNav } from "@/lib/faculty-gatekeeper-types";
 import { mergeFacultyNav } from "@/lib/faculty-nav";
@@ -266,6 +267,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
         >
+          {/* Role-scoped "Needs Wiring" inbox strip — hidden for roles with no
+              integrity inbox; never a false "All wired" claim. */}
+          <IntegrityInboxStrip compact />
           {children}
         </main>
       </div>

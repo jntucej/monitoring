@@ -630,6 +630,217 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
     }
   }
 
+  // ── I-16 (medium) active hosteller with no hostel allocation evidence ──
+  // student_type HM/HF = hosteller. Allocation evidence = a non-vacated
+  // hostel_room_allotments row OR student_details.hostel_block. A Day Scholar
+  // (DM/DF) is NOT required to have any allocation (I-16 never fires for them).
+  {
+    const r = await query<{ user_id: string; roll: string | null; student_type: string | null }>(
+      `SELECT sd.user_id::text AS user_id, sd.roll, sd.student_type
+         FROM public.student_details sd
+         JOIN public.users u ON u.id = sd.user_id
+        WHERE u.role = 'student' AND u.deleted_at IS NULL
+          AND COALESCE(sd.lifecycle_status,'CURRENT') NOT IN ('DELETED','GRADUATED','ALUMNI')
+          AND sd.student_type IN ('HM','HF')
+          AND BTRIM(COALESCE(sd.hostel_block, '')) = ''
+          AND NOT EXISTS (
+                SELECT 1 FROM public.hostel_room_allotments hra
+                 WHERE hra.student_id = sd.user_id
+                   AND hra.vacated_at IS NULL
+              )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-16-hosteller-without-allocation",
+        rule: "an active hosteller must have a hostel allocation (block or non-vacated allotment)",
+        severity: "medium",
+        entity: "student_details",
+        affected: { userId: row.user_id, roll: row.roll, studentType: row.student_type },
+        expected: "student_details.hostel_block set, or a non-vacated hostel_room_allotments row",
+        actual: "hosteller with no hostel block and no active allotment",
+        evidence:
+          "Residence category (hosteller) is separated from physical allocation: this student is marked HM/HF but no block/room is recorded, so residence-dependent views (curfew, mess, warden scope) cannot resolve.",
+        affectedModules: ["hostel occupancy", "curfew", "mess eligibility", "residence profile"],
+        recommendedCorrection:
+          "Hostel operator/warden allocates a valid block/room through the hostel allocation API, or the residence category is corrected if the student is actually a day scholar. Approval-gated: never auto-allocate.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-17 (low) day scholar with an inconsistent active hostel allocation ──
+  // The inverse of I-16: residence category says day scholar but an ACTIVE
+  // allotment (or a hostel block) still exists. Flag, never release.
+  {
+    const r = await query<{ user_id: string; roll: string | null; student_type: string | null; hostel_block: string | null }>(
+      `SELECT sd.user_id::text AS user_id, sd.roll, sd.student_type, sd.hostel_block
+         FROM public.student_details sd
+         JOIN public.users u ON u.id = sd.user_id
+        WHERE u.role = 'student' AND u.deleted_at IS NULL
+          AND COALESCE(sd.lifecycle_status,'CURRENT') NOT IN ('DELETED','GRADUATED','ALUMNI')
+          AND sd.student_type IN ('DM','DF')
+          AND (BTRIM(COALESCE(sd.hostel_block, '')) <> ''
+               OR EXISTS (
+                    SELECT 1 FROM public.hostel_room_allotments hra
+                     WHERE hra.student_id = sd.user_id
+                       AND hra.vacated_at IS NULL
+                  ))`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-17-dayscholar-with-active-allocation",
+        rule: "a day scholar must not carry an active hostel allocation or hostel block",
+        severity: "low",
+        entity: "student_details",
+        affected: { userId: row.user_id, roll: row.roll, studentType: row.student_type, hostelBlock: row.hostel_block },
+        expected: "no hostel block and no non-vacated allotment while student_type is DM/DF",
+        actual: "day scholar with a hostel block and/or an active allotment",
+        evidence:
+          "Conflicting residence relationship: the profile would show hostel features the student is not entitled to, and occupancy is overstated.",
+        affectedModules: ["hostel occupancy", "residence profile", "curfew"],
+        recommendedCorrection:
+          "Warden/hostel operator vacates the stale allocation or corrects the residence category. Approval-gated: never auto-vacate.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-18 (low) active hostel allotment referencing a non-existent room ──
+  // hostel_room_allotments.room_number must resolve to a real room in the
+  // allotment's block (hostel_rooms.block_label), when the room catalogue has
+  // rows for that block. Optional catalogue → only flagged when the block is
+  // actually configured, to avoid false positives on un-provisioned hostels.
+  {
+    const r = await query<{ allotment: string; student: string; block: string; room: string }>(
+      `SELECT hra.id::text AS allotment,
+              hra.student_id::text AS student,
+              hra.block AS block,
+              hra.room_number AS room
+         FROM public.hostel_room_allotments hra
+        WHERE hra.vacated_at IS NULL
+          AND EXISTS (
+                SELECT 1 FROM public.hostel_rooms hr
+                 WHERE hr.block_label = hra.block
+              )
+          AND NOT EXISTS (
+                SELECT 1 FROM public.hostel_rooms hr
+                 WHERE hr.block_label = hra.block
+                   AND hr.room_number = hra.room_number
+              )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-18-hostel-allotment-invalid-room",
+        rule: "an active hostel allotment must reference a room that exists in its block",
+        severity: "low",
+        entity: "hostel_room_allotments",
+        affected: { allotmentId: row.allotment, studentId: row.student, block: row.block, room: row.room },
+        expected: "hostel_rooms row with (block_label = allotment.block, room_number = allotment.room)",
+        actual: "no matching room in the block's configured catalogue",
+        evidence:
+          "The block has a room catalogue but this allotment points at a room that is not in it: occupancy and room-capacity views disagree with the allocation.",
+        affectedModules: ["hostel occupancy", "room capacity", "residence profile"],
+        recommendedCorrection:
+          "Hostel operator re-points the allotment at a real room or corrects the room catalogue. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-19 (medium) complaint referencing a nonexistent student ──
+  // complaints.on_behalf_of_id stores the student's roll/unique_id (TEXT).
+  // An open complaint about a roll that resolves to no live student is a
+  // dangling relationship. Only non-deleted, non-terminal complaints.
+  {
+    const r = await query<{ complaint: string; on_behalf: string; status: string }>(
+      `SELECT c.id::text AS complaint,
+              c.on_behalf_of_id AS on_behalf,
+              c.status AS status
+         FROM public.complaints c
+        WHERE c.deleted_at IS NULL
+          AND c.on_behalf_of_id IS NOT NULL
+          AND BTRIM(c.on_behalf_of_id) <> ''
+          AND LOWER(c.status) NOT IN ('resolved','closed','archived')
+          AND NOT EXISTS (
+                SELECT 1 FROM public.users u
+                 WHERE u.role = 'student'
+                   AND u.deleted_at IS NULL
+                   AND (u.unique_id = c.on_behalf_of_id
+                        OR u.id::text = c.on_behalf_of_id)
+              )
+          AND NOT EXISTS (
+                SELECT 1 FROM public.student_details sd
+                 WHERE sd.roll = c.on_behalf_of_id
+              )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-19-complaint-dangling-student",
+        rule: "an open complaint's on_behalf_of_id must resolve to a live student",
+        severity: "medium",
+        entity: "complaints",
+        affected: { complaintId: row.complaint, onBehalfOfId: row.on_behalf, status: row.status },
+        expected: "on_behalf_of_id → a live student (users.unique_id / student_details.roll)",
+        actual: "no live student resolves for this complaint reference",
+        evidence:
+          "The complaint cannot be attributed to a student record; student-scoped complaint counts and visibility rules silently skip it.",
+        affectedModules: ["complaint routing", "student profile complaint counts"],
+        recommendedCorrection:
+          "Complaint owner/admin re-links the complaint to the correct student or corrects the reference. Approval-gated.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
+  // ── I-20 (low) active student with no eligible attendance context ──
+  // Attendance is attributed via attendance_records.class_id / the student's
+  // canonical enrollment. An active student with a resolvable class but zero
+  // attendance records has no eligible attendance context: the profile can
+  // never compute a percentage. Not an error by itself (a freshly enrolled
+  // student legitimately has none) → low severity, informational.
+  {
+    const r = await query<{ user_id: string; roll: string | null }>(
+      `SELECT sd.user_id::text AS user_id, sd.roll
+         FROM public.student_details sd
+         JOIN public.users u ON u.id = sd.user_id
+        WHERE u.role = 'student' AND u.deleted_at IS NULL
+          AND u.status = 'ACTIVE'
+          AND COALESCE(sd.lifecycle_status,'CURRENT') NOT IN ('DELETED','GRADUATED','ALUMNI')
+          AND sd.class_id IS NOT NULL
+          AND NOT EXISTS (
+                SELECT 1 FROM public.attendance_records ar
+                 WHERE ar.person_id = sd.user_id
+              )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-20-no-attendance-context",
+        rule: "an actively enrolled student should accumulate an attendance context",
+        severity: "low",
+        entity: "student_details",
+        affected: { userId: row.user_id, roll: row.roll },
+        expected: "at least one attendance_records row once classes are being taken",
+        actual: "no attendance records for an actively enrolled student",
+        evidence:
+          "The profile's attendance figures stay 'no data' until the first session is marked. Informational: a newly enrolled student legitimately has none; it becomes actionable only once the class has conducted sessions.",
+        affectedModules: ["student profile attendance", "exam eligibility"],
+        recommendedCorrection:
+          "No correction needed while the class has not yet conducted sessions. If sessions exist for the class but none are attributed to this student, investigate the attendance take path (sysadmin).",
+        fixable: false,
+        approvalRequired: "none",
+      });
+    }
+  }
+
   const order = { critical: 0, high: 1, medium: 2, low: 3 } as const;
   issues.sort((a, b) => order[a.severity] - order[b.severity] || a.issueId.localeCompare(b.issueId));
   return issues;

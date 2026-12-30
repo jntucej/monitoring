@@ -3,6 +3,7 @@
 import React from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { ProfileSwitcher } from "@/components/identity/ProfileSwitcher";
+import { IntegrityInboxStrip } from "@/components/integrity";
 import type { Role } from "@/lib/types";
 
 const ALLOWED_APPROVER_ROLES: Role[] = [
@@ -50,6 +51,9 @@ export function ApproverShell({ children }: { children: React.ReactNode }) {
           <ProfileSwitcher />
         </header>
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
+          {/* Role-scoped Needs-Wiring inbox strip (self-hides for roles without
+              an integrity inbox; roles like HOD / hostel_manager see it). */}
+          <IntegrityInboxStrip compact />
           {children}
         </div>
       </div>

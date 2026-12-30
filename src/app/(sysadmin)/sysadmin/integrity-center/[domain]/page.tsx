@@ -12,7 +12,7 @@ import { useParams } from "next/navigation";
 import { getAuthHeaders } from "@/lib/utils";
 import { DOMAINS, type DomainId } from "@/lib/integrity/domains";
 
-type Tab = "issues" | "records" | "owners" | "history";
+type Tab = "issues" | "records" | "tables" | "owners" | "history";
 
 interface IssueRow {
   id: string;
@@ -52,6 +52,7 @@ export default function DomainWorkbenchPage() {
   const [issueTotal, setIssueTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [records, setRecords] = useState<Record<string, unknown>[]>([]);
+  const [tables, setTables] = useState<Record<string, unknown>[]>([]);
   const [owners, setOwners] = useState<Record<string, unknown> | null>(null);
   const [history, setHistory] = useState<Record<string, unknown>[]>([]);
   const [record, setRecord] = useState<string | null>(null);
@@ -81,6 +82,12 @@ export default function DomainWorkbenchPage() {
     if (!domain || tab !== "records") return;
     get<{ records: Record<string, unknown>[] }>(`/api/integrity/${domain.id}/records?limit=100`)
       .then((r) => r && setRecords(r.records));
+  }, [domain?.id, tab]);
+
+  useEffect(() => {
+    if (!domain || tab !== "tables") return;
+    get<{ tables: Record<string, unknown>[] }>(`/api/integrity/${domain.id}/tables`)
+      .then((r) => r && setTables(r.tables));
   }, [domain?.id, tab]);
 
   useEffect(() => {
@@ -206,7 +213,7 @@ export default function DomainWorkbenchPage() {
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-border">
-        {(["issues", "records", "owners", "history"] as Tab[]).map((t) => (
+        {(["issues", "records", "tables", "owners", "history"] as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
@@ -353,6 +360,89 @@ export default function DomainWorkbenchPage() {
               </tbody>
             </table>
           )}
+        </div>
+      )}
+
+      {/* Tables tab */}
+      {tab === "tables" && (
+        <div className="space-y-3">
+          {tables.length === 0 ? (
+            <div className="rounded-lg border border-border bg-bg-surface p-4 text-sm text-text-muted">
+              No tables registered for this domain, or the tables capability is unavailable.
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-border bg-bg-surface">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-text-muted">
+                    <th className="px-3 py-2">Table</th>
+                    <th className="px-3 py-2">Rows</th>
+                    <th className="px-3 py-2">PK</th>
+                    <th className="px-3 py-2">Detectors</th>
+                    <th className="px-3 py-2">Capture</th>
+                    <th className="px-3 py-2">Open</th>
+                    <th className="px-3 py-2">Coverage</th>
+                    <th className="px-3 py-2">Gaps</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tables.map((t) => (
+                    <tr key={String(t.table_name)} className="border-b border-border/40 align-top">
+                      <td className="px-3 py-2 font-mono text-xs">{String(t.table_name)}</td>
+                      <td className="px-3 py-2 tabular-nums">
+                        {t.row_count_available === false ? "n/a" : String(t.row_count ?? 0)}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-xs">{(t.primary_key as string[]).join(",")}</td>
+                      <td className="px-3 py-2 font-mono text-xs">
+                        {((t.detectors as string[]) ?? []).length
+                          ? ((t.detectors as string[]).map((d) => d.replace("I-", "")).join(", "))
+                          : "—"}
+                      </td>
+                      <td className="px-3 py-2">
+                        <span
+                          className={
+                            "rounded px-1.5 py-0.5 text-xs " +
+                            (t.trigger_captured
+                              ? "bg-action-success/20 text-action-success"
+                              : "bg-bg-elevated text-text-muted")
+                          }
+                        >
+                          {String(t.capture_mode)}
+                        </span>
+                        {!t.trigger_capture_verified && (
+                          <span className="ml-1 text-[10px] text-text-muted">unverified</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        {t.open_issue_count_available === false ? "n/a" : String(t.open_issue_count ?? 0)}
+                      </td>
+                      <td className="px-3 py-2">
+                        <span
+                          className={
+                            "rounded px-1.5 py-0.5 text-xs font-semibold " +
+                            (t.coverage_status === "COVERED"
+                              ? "bg-action-success/20 text-action-success"
+                              : t.coverage_status === "UNCOVERED"
+                                ? "bg-action-danger/20 text-action-danger"
+                                : "bg-action-warning/20 text-action-warning")
+                          }
+                        >
+                          {String(t.coverage_status)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-xs text-text-muted">
+                        {((t.coverage_gaps as string[]) ?? []).join(" · ") || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="text-xs text-text-muted">
+            Row counts are institution-wide schema statistics; open-issue counts are scoped to your
+            role. Trigger capture is verified against the live database, not migration files.
+          </p>
         </div>
       )}
 

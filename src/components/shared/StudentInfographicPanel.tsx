@@ -37,7 +37,21 @@ type Overview = {
     hostelCurfewTime?: string | null; wardenName?: string | null;
     departmentId?: string | null; status?: string;
   } | null;
-  attendance: { present: number; absent: number; late: number; total: number; pct: number };
+  attendance: {
+    present: number; absent: number; late: number; total: number;
+    /** null when there are no conducted sessions (never a fabricated 0/100). */
+    pct: number | null;
+    excused?: number;
+    dataStatus?: "ok" | "no_data" | "unavailable";
+    onTrack?: boolean | null;
+    allTime?: {
+      present: number; absent: number; late: number; excused?: number; total: number;
+      pct: number | null;
+      dataStatus?: "ok" | "no_data" | "unavailable";
+      onTrack?: boolean | null;
+    };
+    eligibleMinPct?: number;
+  };
   verdict: {
     status: string;
     aggregatePct: number;
@@ -54,6 +68,7 @@ type Overview = {
     today: { day: string; check_in: string | null; check_out: string | null; curfew_violations: number } | null;
   };
   complaints: { open: number; total: number };
+  integrity?: { openIssues: number; rules: string[]; pendingCorrection: boolean };
 };
 
 // useApiResource returns the full JSON envelope, not the unwrapped payload.
@@ -170,7 +185,9 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
     );
   }
 
-  const att = data.attendance ?? { present: 0, absent: 0, late: 0, total: 0, pct: 0 };
+  const att = data.attendance ?? { present: 0, absent: 0, late: 0, total: 0, pct: null };
+  const attDataStatus = att.dataStatus ?? (att.total === 0 ? "no_data" : "ok");
+  const attAll = att.allTime ?? null;
   const verdict = data.verdict;
   const days = lastNDays();
   const attByDay: Array<{ label: string; present: number; absent: number; late: number }> =
@@ -187,6 +204,8 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
   const today = data.movement?.today ?? null;
   const isHostel = (data.identity?.studentType ?? "").startsWith("H");
   const openComplaints = data.complaints?.open ?? 0;
+  const pendingCorrection = data.integrity?.pendingCorrection ?? false;
+  const openIssueCount = data.integrity?.openIssues ?? 0;
 
   // ── Verdict colour mapping ──
   const verdictColor = verdict
@@ -230,14 +249,21 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
             {showDetail ? <ChevronUp className="w-3.5 h-3.5 text-primary" /> : <ChevronDown className="w-3.5 h-3.5 text-text-muted" />}
           </div>
           <div className={`text-2xl font-bold ${verdictColor}`}>
-            {att.total === 0 ? "—" : `${att.pct}%`}
+            {attDataStatus === "unavailable"
+              ? <span className="text-amber-600 text-base font-semibold">Integration unavailable</span>
+              : att.total === 0 || att.pct === null
+                ? "—"
+                : `${att.pct}%`}
           </div>
           <div className="text-[11px] text-text-muted mt-0.5 flex items-center gap-1 flex-wrap">
             <span>{verdictLabel}</span>
-            {verdict && (
+            {attAll && attAll.dataStatus !== "unavailable" && (attAll.total > 0) && (
               <span className="inline-flex items-center gap-0.5 text-[10px] text-text-muted">
-                · all-time {verdict.aggregatePct}%
+                · all-time {attAll.pct === null ? "—" : `${attAll.pct}%`}
               </span>
+            )}
+            {attAll && attAll.dataStatus === "unavailable" && (
+              <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-600">· all-time unavailable</span>
             )}
           </div>
         </button>
@@ -288,16 +314,32 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
         </div>
       </div>
 
+      {/* ── Pending-correction status (spec §8): an open integrity issue on
+          this student's record. Never conflated with missing data: it means a
+          confirmed relationship defect is awaiting its authorized owner. */}
+      {pendingCorrection && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="text-xs">
+            <span className="font-semibold text-amber-700">Pending correction</span>
+            <span className="text-text-muted">
+              {" "}— {openIssueCount} open data-integrity issue{openIssueCount === 1 ? "" : "s"} on this record.
+              Routed to the authorized owner; figures below may be affected until resolved.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* ── Expandable Detail (full infographic) ── */}
       <div className={`overflow-hidden transition-all ${showDetail ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"}`}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Attendance gauge (verdict-driven thresholds) */}
         <div className="flex items-center justify-center">
           <RadialGauge
-            pct={att.pct}
+            pct={att.pct ?? 0}
             gatePct={verdict?.targetPct}
             condPct={verdict?.condonationFloorPct}
-            label={att.total === 0 ? "No data" : `${att.pct}%`}
+            label={att.total === 0 || att.pct === null ? "No data" : `${att.pct}%`}
             subLabel="Attendance (30d)"
           />
         </div>

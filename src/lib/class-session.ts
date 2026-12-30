@@ -20,6 +20,7 @@
 
 import { createHash } from "crypto";
 import { query } from "@/lib/postgres";
+import { toISTDate, toISTDateForCron } from "@/lib/ist-date";
 
 export interface ClassSession {
   /** deterministic: `${classId}:${subjectCode}:${date}:${period}` (hashed). */
@@ -185,14 +186,10 @@ export async function classSessionsForDateAll(
 }
 
 // ── date helpers (IST) ────────────────────────────────────────────────────────
-function toISTDate(d: Date): string {
-  // IST is UTC+5:30, fixed offset, so a date string in IST is stable.
-  return new Date(d.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
-}
-/** Cron entry-point: the IST calendar date for "now". */
-export function toISTDateForCron(now: Date): string {
-  return toISTDate(now);
-}
+// Re-export the pure IST date helpers so server importers of class-session
+// keep working. The definitions live in ist-date.ts (dependency-free) so
+// client components never pull @/lib/postgres into the browser bundle.
+export { toISTDate, toISTDateForCron };
 /** 1-indexed day-of-week (1=Mon..7=Sun) for the IST calendar day of a date.
  *  class_periods.day_of_week is 1-indexed 1..7 (DB CHECK constraint), so the
  *  value must NOT be the JS 0=Sun..6=Sat form. */

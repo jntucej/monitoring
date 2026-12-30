@@ -34,6 +34,7 @@ import {
   domainHistory,
   domainVerify,
   domainScan,
+  domainTables,
 } from "@/lib/integrity/domain-capabilities";
 
 const SUPERSET_ROLES: Role[] = [
@@ -124,6 +125,8 @@ async function dispatch(req: NextRequest, ctx: Resolved, auth: AuthContext): Pro
     }
     case "history":
       return ok(await domainHistory(domain!, q!, auth));
+    case "tables":
+      return ok(await domainTables(domain!, auth));
     case "verify": {
       if (!q?.record) return fail("VALIDATION_ERROR", "?record=<id> is required for verify", 400);
       return ok(await domainVerify(domain!, q.record));

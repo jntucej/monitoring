@@ -817,17 +817,8 @@ export function FloatingAgent() {
           }
           className="fixed z-[9999] touch-none cursor-grab active:cursor-grabbing select-none"
           role="button"
-          aria-label="Hold to open the voice assistant, or drag to reposition"
+          aria-label="Tap to open chat · Hold for voice · Drag to move"
         >
-          <div
-            className={`absolute -top-11 right-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-[#0F172A]/95 border text-[11px] font-medium shadow-2xl pointer-events-none transition-all duration-300 flex items-center gap-1.5 ${
-              showHint ? "border-amber-400/60 text-amber-200 scale-105" : "border-white/10 text-slate-300"
-            }`}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-            <span>Hold 0.5s to activate · Drag to move</span>
-          </div>
-
           <div className="relative w-[68px] h-[68px] rounded-full flex items-center justify-center group">
             <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-amber-500/30 via-indigo-500/30 to-pink-500/30 blur-md group-hover:blur-lg transition-all duration-300" />
 

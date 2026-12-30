@@ -59,7 +59,7 @@ export interface AttendanceAggregate {
    */
   pct: number | null;
   /** Honest data state for the UI (spec §8 status indicator). */
-  dataStatus: "ok" | "no_data";
+  dataStatus: "ok" | "no_data" | "unavailable";
 }
 
 function isPresentish(status: string | null): boolean {

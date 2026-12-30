@@ -46,7 +46,7 @@ export async function resolveScopeMembers(scope: string): Promise<ScopeMember[]>
   if (scope.startsWith("role:")) {
     const role = scope.slice("role:".length);
     const { rows } = await query<{ user_id: string }>(
-      `SELECT id AS user_id FROM public.users WHERE active = true AND role = $1`,
+      `SELECT id AS user_id FROM public.users WHERE status = 'ACTIVE' AND role = $1`,
       [role]
     );
     return rows.map((r) => ({ userId: r.user_id, recipientType: "person" as const }));
@@ -61,7 +61,7 @@ export async function resolveScopeMembers(scope: string): Promise<ScopeMember[]>
       // residents. Reuse the eligibility table if present, else the mess
       // preference table.
       const { rows } = await query<{ user_id: string }>(
-        `SELECT DISTINCT user_id FROM public.mess_eligibility WHERE active = true`
+        `SELECT DISTINCT user_id FROM public.mess_eligibility WHERE eligible = true`
       );
       return rows.map((r) => ({ userId: r.user_id, recipientType: "person" as const }));
 
@@ -76,7 +76,7 @@ export async function resolveScopeMembers(scope: string): Promise<ScopeMember[]>
         case "dept": {
           const { rows } = await query<{ user_id: string }>(
             `SELECT id AS user_id FROM public.users
-              WHERE active = true AND department_id = $1`,
+              WHERE status = 'ACTIVE' AND department_id = $1`,
             [ref]
           );
           return rows.map((r) => ({ userId: r.user_id, recipientType: "person" as const }));
@@ -84,21 +84,23 @@ export async function resolveScopeMembers(scope: string): Promise<ScopeMember[]>
         case "hostel": {
           const { rows } = await query<{ user_id: string }>(
             `SELECT id AS user_id FROM public.users
-              WHERE active = true AND hostel_block_id = $1`,
+              WHERE status = 'ACTIVE' AND hostel_block_id = $1`,
             [ref]
           );
           return rows.map((r) => ({ userId: r.user_id, recipientType: "person" as const }));
         }
         case "class": {
-          // Students in the class + the class's faculty (via faculty_assignments).
+          // Students in the class (canonical enrollment link:
+          // student_details.class_id) + the class's faculty (faculty_assignments).
           const students = await query<{ user_id: string }>(
-            `SELECT cm.student_id AS user_id FROM public.class_members cm
-              WHERE cm.class_id = $1 AND cm.active = true`,
+            `SELECT sd.user_id AS user_id FROM public.student_details sd
+              WHERE sd.class_id = $1::uuid
+                AND NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = sd.user_id AND u.status <> 'ACTIVE')`,
             [ref]
           );
           const faculty = await query<{ user_id: string }>(
             `SELECT fa.faculty_id AS user_id FROM public.faculty_assignments fa
-              WHERE fa.class_id = $1 AND fa.active = true`,
+              WHERE fa.class_id = $1::uuid AND fa.is_active = true`,
             [ref]
           );
           return [

@@ -133,20 +133,24 @@ export async function runIntegrityCheckConsumer(limit = MAX_BATCH) {
   claimed = rows.length;
   if (rows.length === 0) return { claimed, sent, deadLettered, ms: Date.now() - started };
 
-  // 3. One scoped reconcile for the whole batch (dedupe entity ids).
-  const entityIds = [
-    ...new Set(
-      rows
-        .map((r) => r.payload?.entityId)
-        .filter((id) => typeof id === "string" && id.length > 0),
-    ),
-  ];
+  // 3. One reconcile for the whole batch.
+  //    focus:false rows (config tables: classes/subjects/class_periods) mean
+  //    the blast radius is wider than the mutated row — run the FULL sweep.
+  //    v1 payloads (no focus field) keep scoped semantics.
+  const needsFullSweep = rows.some((r) => r.payload?.focus === false);
+  const entityIds = needsFullSweep
+    ? []
+    : [...new Set(
+        rows
+          .map((r) => r.payload?.entityId)
+          .filter((id) => typeof id === "string" && id.length > 0),
+      )];
 
   try {
-    if (entityIds.length > 0) {
-      const result = await runScopedReconcile(entityIds);
+    if (needsFullSweep || entityIds.length > 0) {
+      const result = await runScopedReconcile(entityIds); // [] = full sweep
       console.log(
-        `[integrity-check-consumer] scoped reconcile for ${entityIds.length} entit(y/ies): ` +
+        `[integrity-check-consumer] ${needsFullSweep ? "full-sweep" : `scoped (${entityIds.length})`} reconcile: ` +
           `detected=${result.detected} created=${result.created} assigned=${result.assigned} resolved=${result.resolved} notified=${result.notified}`,
       );
     }

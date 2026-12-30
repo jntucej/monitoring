@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getAuthHeaders } from "@/lib/utils";
-import { toISTDateForCron } from "@/lib/class-session";
+import { toISTDateForCron } from "@/lib/ist-date";
 
 type RowStatus =
   | "in_progress"
