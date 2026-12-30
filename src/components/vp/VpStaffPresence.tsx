@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import {
+  ArrowUpRight,
+} from "lucide-react";
 /**
  * VpStaffPresence — VP view of institutional workforce presence.
  *
@@ -389,8 +393,14 @@ export function VpStaffPresence() {
                         >
                           <td className="px-3 py-2 text-text-primary">
                             <div className="font-medium">
-                              {r.name}
-                              {isHod}
+                              <Link
+                                href={`/vice-principal/staff/${r.id}`}
+                                className="group inline-flex items-center gap-1 text-action-primary hover:underline"
+                              >
+                                {r.name}
+                                {isHod}
+                                <ArrowUpRight className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
+                              </Link>
                             </div>
                             <div className="text-[10px] text-text-muted">
                               {r.employee_id ?? "—"}

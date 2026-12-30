@@ -4,6 +4,11 @@
 //   ?date=YYYY-MM-DD  → that day's in/out records (punch in/out)
 //   (no date)         → last 30 days of history (capped at 500 rows)
 //
+// Returns the raw movement log PLUS derived analytics:
+//   - per-day in/out counts (for the 30-day bar chart)
+//   - time-in-campus per day (first IN → last OUT)
+//   - reasons breakdown, gate breakdown
+//
 // Roles: professional leadership + admin tier.
 
 import { NextRequest } from "next/server";
@@ -29,6 +34,95 @@ interface PersonRow {
   role: string | null;
   status: string;
   unique_id: string | null;
+}
+
+export interface MovementAnalytics {
+  total: number;
+  ins: number;
+  outs: number;
+  firstIn: string | null;
+  lastOut: string | null;
+  currentStatus: string | null;
+  avgTimeInCampusMinutes: number | null;
+  busiestDay: { day: string; count: number } | null;
+  daysOnCampus: number;
+  perDay: Array<{ day: string; ins: number; outs: number; timeInMinutes: number | null }>;
+  byReason: Array<{ reason: string; count: number }>;
+  byGate: Array<{ gate: string; count: number }>;
+}
+
+function buildAnalytics(mvt: MovementRow[]): MovementAnalytics {
+  const tz = "Asia/Kolkata";
+
+  const dayKey = (ts: string) => {
+    try {
+      return new Date(ts).toLocaleDateString("en-CA", { timeZone: tz });
+    } catch {
+      return ts.slice(0, 10);
+    }
+  };
+
+  const byDay = new Map<string, { ins: number; outs: number; inTs: string[]; outTs: string[] }>();
+  for (const m of mvt) {
+    const d = dayKey(m.timestamp);
+    const rec = byDay.get(d) ?? { ins: 0, outs: 0, inTs: [], outTs: [] };
+    if (m.direction === "IN") { rec.ins += 1; rec.inTs.push(m.timestamp); }
+    else { rec.outs += 1; rec.outTs.push(m.timestamp); }
+    byDay.set(d, rec);
+  }
+
+  const perDay: MovementAnalytics["perDay"] = [];
+  let totalMinutes = 0;
+  let daysWithTime = 0;
+  let busiest: { day: string; count: number } | null = null;
+  const reasonMap = new Map<string, number>();
+  const gateMap = new Map<string, number>();
+
+  for (const [day, rec] of [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    // Time in campus that day: first IN → last OUT (if both present and OUT after IN).
+    let timeIn: number | null = null;
+    if (rec.inTs.length > 0 && rec.outTs.length > 0) {
+      const firstIn = rec.inTs.map((t) => new Date(t).getTime()).sort((a, b) => a - b)[0];
+      const lastOut = rec.outTs.map((t) => new Date(t).getTime()).sort((a, b) => b - a)[0];
+      if (lastOut > firstIn) {
+        timeIn = Math.round((lastOut - firstIn) / 60_000);
+        totalMinutes += timeIn;
+        daysWithTime += 1;
+      }
+    }
+    perDay.push({ day, ins: rec.ins, outs: rec.outs, timeInMinutes: timeIn });
+    const count = rec.ins + rec.outs;
+    if (count > (busiest?.count ?? 0)) busiest = { day, count };
+  }
+
+  for (const m of mvt) {
+    const reason = m.reason ?? "regular";
+    reasonMap.set(reason, (reasonMap.get(reason) ?? 0) + 1);
+    const gate = m.location_name ?? "Unknown";
+    gateMap.set(gate, (gateMap.get(gate) ?? 0) + 1);
+  }
+
+  const tsList = mvt.map((m) => m.timestamp);
+  const allTs = tsList.map((t) => new Date(t).getTime()).sort((a, b) => a - b);
+
+  return {
+    total: mvt.length,
+    ins: mvt.filter((m) => m.direction === "IN").length,
+    outs: mvt.filter((m) => m.direction === "OUT").length,
+    firstIn: allTs.length ? new Date(allTs[0]).toISOString() : null,
+    lastOut: allTs.length ? new Date(allTs[allTs.length - 1]).toISOString() : null,
+    currentStatus: mvt.length ? mvt[0].direction : null, // mvt is DESC → newest first
+    avgTimeInCampusMinutes: daysWithTime ? Math.round(totalMinutes / daysWithTime) : null,
+    busiestDay: busiest,
+    daysOnCampus: daysWithTime,
+    perDay,
+    byReason: [...reasonMap.entries()]
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count),
+    byGate: [...gateMap.entries()]
+      .map(([gate, count]) => ({ gate, count }))
+      .sort((a, b) => b.count - a.count),
+  };
 }
 
 async function implGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthContext>) {
@@ -73,23 +167,7 @@ async function implGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCont
     params,
   ).catch(() => ({ rows: [] as MovementRow[] }));
 
-  // Day-level summary: first in, last out, currently inside/outside.
-  const { rows: summaryRows } = await query<{
-    first_in: string | null;
-    last_out: string | null;
-    current_status: string | null;
-  }>(
-    `SELECT MIN(CASE WHEN direction = 'IN' THEN timestamp END)::text AS first_in,
-            MAX(CASE WHEN direction = 'OUT' THEN timestamp END)::text AS last_out,
-            (SELECT direction FROM public.movement_logs ml2
-               WHERE ml2.user_id = $1::uuid
-              ORDER BY ml2.timestamp DESC LIMIT 1) AS current_status
-       FROM public.movement_logs ml
-      WHERE ${clauses.join(" AND ")}`,
-    params,
-  ).catch(() => ({ rows: [] as Array<{ first_in: string | null; last_out: string | null; current_status: string | null }> }));
-
-  const s = summaryRows[0];
+  const analytics = buildAnalytics(mvtRows);
 
   return ok({
     person: {
@@ -110,12 +188,7 @@ async function implGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCont
       timestamp: m.timestamp,
       corrected: m.is_correction,
     })),
-    summary: {
-      total: mvtRows.length,
-      firstIn: s?.first_in ?? null,
-      lastOut: s?.last_out ?? null,
-      currentStatus: s?.current_status ?? null,
-    },
+    analytics,
   });
 }
 
