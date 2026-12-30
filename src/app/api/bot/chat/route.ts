@@ -3,6 +3,16 @@ import { err } from "@/lib/api-response";
 import { withApiChain } from "@/lib/api-chain";
 import { BotChatSchema } from "@/lib/schemas/bot";
 import { query } from "@/lib/postgres";
+
+/**
+ * The chat route writes bot_conversations/bot_messages through the plain
+ * `query()` helper, which carries NO user context. The table's RLS write
+ * policies are owner-scoped to the `app.user_id` GUC, so every bot write in
+ * this route must run through this helper to set the GUC for the
+ * authenticated user (the app's `query()` signature: 3rd arg options).
+ */
+const uq = (userId: string, text: string, params: unknown[] = []) =>
+  query(text, params, { currentUserId: userId, currentRole: "bot" });
 import { retrieve } from "@/lib/rag/retriever";
 import { buildPrompt, type Turn } from "@/lib/rag/prompt";
 import { sanitizeModelOutput } from "@/lib/rag/guards";
@@ -141,28 +151,28 @@ async function handler(
 
   let conversationId = body.conversationId;
   if (conversationId) {
-    const { rows } = await query<{ id: string }>(
-      `SELECT id FROM public.bot_conversations WHERE id=$1 AND user_id=$2`,
-      [conversationId, auth.userId],
-    );
+    const { rows } = await uq(auth.userId, `SELECT id FROM public.bot_conversations WHERE id=$1 AND user_id=$2`, [
+      conversationId,
+      auth.userId,
+    ]);
     if (!rows.length) conversationId = undefined;
   }
   if (!conversationId) {
-    const { rows } = await query<{ id: string }>(
-      `INSERT INTO public.bot_conversations (user_id, title) VALUES ($1,$2) RETURNING id`,
-      [auth.userId, message.slice(0, 60)],
-    );
+    const { rows } = await uq(auth.userId, `INSERT INTO public.bot_conversations (user_id, title) VALUES ($1,$2) RETURNING id`, [
+      auth.userId,
+      message.slice(0, 60),
+    ]);
     conversationId = rows[0].id;
   }
 
-  const { rows: hist } = await query<{ role: Turn["role"]; content: string }>(
-    `SELECT role, content FROM public.bot_messages
-      WHERE conversation_id=$1 AND role <> 'system' ORDER BY created_at DESC LIMIT 8`,
-    [conversationId],
-  );
+  const { rows: hist } = await uq(auth.userId, `SELECT role, content FROM public.bot_messages
+      WHERE conversation_id=$1 AND role <> 'system' ORDER BY created_at DESC LIMIT 8`, [
+    conversationId,
+  ]);
   const history: Turn[] = hist.reverse() as Turn[];
 
-  await query(
+  await uq(
+    auth.userId,
     `INSERT INTO public.bot_messages (conversation_id, role, content, lang, source_lang)
      VALUES ($1,'user',$2,$3,$4)`,
     [conversationId, message, lang, sourceLang === "auto" ? null : sourceLang],
@@ -284,12 +294,13 @@ async function handler(
         // L5: sanitize accumulated LLM output before persisting — strips
         // remote image-markdown (exfiltration vector) and long base64 blobs.
         const safeFull = full ? sanitizeModelOutput(full) : "(no response)";
-        await query(
+        await uq(
+          auth.userId,
           `INSERT INTO public.bot_messages (conversation_id, role, content, citations, lang)
            VALUES ($1,'assistant',$2,$3::jsonb,$4)`,
           [conv, safeFull, JSON.stringify(citations), lang],
         );
-        await query(`UPDATE public.bot_conversations SET updated_at=NOW() WHERE id=$1 AND user_id=$2`, [conv, userId]);
+        await uq(auth.userId, `UPDATE public.bot_conversations SET updated_at=NOW() WHERE id=$1 AND user_id=$2`, [conv, userId]);
         await recordAgentTrace({
           requestId: conv ?? "bot-chat",
           sessionId: conv,

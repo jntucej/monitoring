@@ -191,6 +191,43 @@ export function useSpeechRecognition({
     try { recRef.current?.stop(); } catch {}
   }, [clearTimers]);
 
+  // The recognizer's onstart is unreliable on WebKit/Safari and in
+  // backgrounded tabs — `rec.start()` can succeed silently while onstart
+  // never fires, leaving the mic stream and the LISTENING indicator
+  // hanging. The 4s watchdog covers the normal case; this second, longer
+  // watchdog covers the case where onstart fired but onend never does
+  // (e.g. the tab was backgrounded mid-utterance). Both are idempotent
+  // with onend/onerror (all three just set listening=false).
+  const stuckWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!listening) return;
+    stuckWatchdogRef.current = setTimeout(() => {
+      setListening(false);
+      setInterim("");
+      try { recRef.current?.abort(); } catch {}
+    }, 60_000);
+    return () => {
+      if (stuckWatchdogRef.current) {
+        clearTimeout(stuckWatchdogRef.current);
+        stuckWatchdogRef.current = null;
+      }
+    };
+  }, [listening]);
+
+  // Hard cap: if listening ever stays true past 90s (any edge case),
+  // force-close it so the mic stream is never held indefinitely.
+  useEffect(() => {
+    if (!listening) return;
+    const t = setTimeout(() => {
+      try { recRef.current?.stop(); } catch {}
+      clearTimers();
+      setListening(false);
+      setInterim("");
+    }, 90_000);
+    return () => clearTimeout(t);
+  }, [listening, clearTimers]);
+
   useEffect(() => () => {
     clearTimers();
     try { recRef.current?.abort(); } catch {}

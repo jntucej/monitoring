@@ -970,6 +970,18 @@ export function FloatingAgent() {
                 apiBaseUrl={apiBaseUrl}
               />
             </div>
+          ) : view === "voice" ? (
+            <div className="w-full max-w-xl mx-auto rounded-2xl bg-[#0B1120]/85 border border-white/10 shadow-2xl overflow-hidden max-h-full">
+              {/* The voice view is the SAME real chat engine — STT mic,
+                  captions and TTS all live in its composer. Only the visual
+                  presentation differs here; nothing is stubbed. */}
+              <UcejChatView
+                sessionId={sessionId}
+                onSessionChange={onSessionChange}
+                onSwitchToVoice={() => setView("voice")}
+                apiBaseUrl={apiBaseUrl}
+              />
+            </div>
           ) : view === "inbox" && isInboxVisible ? (
             <div className="w-full max-w-xl mx-auto rounded-2xl bg-[#0B1120]/85 border border-white/10 shadow-2xl overflow-hidden max-h-full">
               {authRole === "principal" || authRole === "vice_principal" ? (
