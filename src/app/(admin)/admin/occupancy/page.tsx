@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { OccupancyHeatmap } from "@/components/admin/OccupancyHeatmap";
 import { CampusDigitalTwin } from "@/components/admin/CampusDigitalTwin";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { RolePresenceSunburst, DepartmentPresenceBars } from "@/components/presence/infographics/RolePresenceSunburst";
@@ -146,7 +145,13 @@ export default function OccupancyPage() {
           <PresenceCommandCenter />
         </section>
         <WidgetBoundary title="Occupancy & Twin">
-          {/* Heatmap section */}          <section className="rounded-xl border border-border bg-bg-elevated p-4">            <h2 className="mb-3 text-sm font-semibold">Live Presence Matrix</h2>            <p className="mb-3 text-xs text-text-muted">Click any ring/bar/person; uncategorized people appear in the side-rail. Zero hardcoded filters.</p>            <OccupancyHeatmap />          </section>          {/* Digital Twin section */}          <section className="rounded-xl border border-border bg-bg-elevated p-4">            <h2 className="mb-3 text-sm font-semibold">2D Digital Twin Map</h2>            <p className="mb-3 text-xs text-text-muted">Interactive map showing campus zones with real-time occupancy data.</p>            <CampusDigitalTwin />          </section>        </WidgetBoundary>
+          {/* Digital Twin section */}
+          <section className="rounded-xl border border-border bg-bg-elevated p-4">
+            <h2 className="mb-3 text-sm font-semibold">2D Digital Twin Map</h2>
+            <p className="mb-3 text-xs text-text-muted">Interactive map showing campus zones with real-time occupancy data.</p>
+            <CampusDigitalTwin />
+          </section>
+        </WidgetBoundary>
       </div>
     
     
