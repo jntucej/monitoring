@@ -284,12 +284,17 @@ export function buildDefaultWorkflowCatalog(): WorkflowCatalog {
         { tool: "get_faculty_roster", batch: "read" },
       ],
       aggregate: (results) => {
-        const att = results[0]?.data as { total?: number; present?: number } | undefined;
-        const roster = results[1]?.data as { students?: unknown[] } | undefined;
-        const total = roster?.students?.length ?? att?.total ?? 0;
-        const present = att?.present ?? 0;
+        // get_faculty_attendance returns { classIds, date, records[] };
+        // get_faculty_roster returns { classIds, students[] }. The full
+        // AgentToolResult is { tool, ok, data: <ReadOutcome> } where
+        // ReadOutcome = { ok, data: <payload> } — so the actual payloads
+        // live at results[i].data.data (the inner .data).
+        const attPayload = (results[0]?.data as { data?: { records?: { status?: string }[] } })?.data;
+        const rosterPayload = (results[1]?.data as { data?: { students?: unknown[] } })?.data;
+        const attRecords = attPayload?.records ?? [];
+        const present = attRecords.filter((r) => r?.status === "present").length;
+        const total = rosterPayload?.students?.length ?? attRecords.length ?? 0;
         const pct = total ? Math.round((present / total) * 100) : 0;
-        // Compact DTO — no raw records.
         return { total_students: total, present, absent: total - present, attendance_percentage: pct };
       },
     },
@@ -298,20 +303,25 @@ export function buildDefaultWorkflowCatalog(): WorkflowCatalog {
       domain: "timetable",
       intents: ["timetable", "today's schedule", "my schedule", "class schedule", "timetable for"],
       steps: [{ tool: "get_faculty_timetable", batch: "read" }],
-      aggregate: (results) => ({
-        sessions: Array.isArray(results[0]?.data) ? results[0].data.length : 0,
-        schedule: results[0]?.data,
-      }),
+      aggregate: (results) => {
+        // Payload lives at results[0].data.data (ReadOutcome.data = { scheduledSessions }).
+        const payload = (results[0]?.data as { data?: { scheduledSessions?: unknown[] } })?.data;
+        const sessions = payload?.scheduledSessions ?? [];
+        return { sessions: sessions.length, schedule: sessions };
+      },
     },
     {
       id: "students.authorized_class_overview",
       domain: "students",
       intents: ["students in my class", "class roster", "authorized class overview", "my students"],
       steps: [{ tool: "get_faculty_roster", batch: "read" }],
-      aggregate: (results) => ({
-        class_ids: (results[0]?.data as { classIds?: string[] })?.classIds ?? [],
-        student_count: (results[0]?.data as { students?: unknown[] })?.students?.length ?? 0,
-      }),
+      aggregate: (results) => {
+        const payload = (results[0]?.data as { data?: { classIds?: string[]; students?: unknown[] } })?.data;
+        return {
+          class_ids: payload?.classIds ?? [],
+          student_count: payload?.students?.length ?? 0,
+        };
+      },
     },
   ];
   const byIntent = workflows;

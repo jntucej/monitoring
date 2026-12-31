@@ -154,10 +154,13 @@ export async function runAgentPipeline(input: PipelineInput): Promise<PipelineOu
 
   // ── Path D: conversation (1 LLM, no tools) ───────────────────────────────
   if (decision.path === "D_conversation") {
+    // Deadline: default 120s (bounded, not hang). Under a parallel burst the
+    // last waiter can queue behind several ~10-20s sequential inferences,
+    // so 60s was too tight and rejected legitimate requests as 500s.
     await inferenceGate.run(async () => {
       const out = await input.converse(message, [], context);
       void out; // the route owns rendering; here we just serialize the call.
-    }, { timeoutMs: 60_000 });
+    }, { timeoutMs: 120_000 });
     recordAccounting(auth, activeRole, "no_tool", authorizedCount, 0, 0, 0, 0, 0, 0, 1, false, "m1");
     return { kind: "conversation", llmCalls: 1, exposeTools: false };
   }
@@ -169,7 +172,7 @@ export async function runAgentPipeline(input: PipelineInput): Promise<PipelineOu
   let modelOut: ConverseResult = { reply: "" };
   await inferenceGate.run(async () => {
     modelOut = await input.converse(message, manifest.map((m) => m.name), context);
-  }, { timeoutMs: 60_000 });
+  }, { timeoutMs: 120_000 });
   if ("action" in modelOut && "args" in modelOut) {
     const action = modelOut.action as AgentToolName;
     const args = modelOut.args as Record<string, unknown>;

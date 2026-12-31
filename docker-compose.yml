@@ -258,6 +258,10 @@ services:
       # Explicit comma-separated capability ids to enable at boot (auditable,
       # operator-controlled). Example: "get_faculty_attendance,get_faculty_roster"
       - GATE_AGENT_READ_CAPS_ENABLE=${GATE_AGENT_READ_CAPS_ENABLE:-}
+      # AUTOPILOT control-plane client: the Rust/Axum service on the compose
+      # network. Default 127.0.0.1:8401 (host-side); set to the container
+      # hostname when the web is in the compose network.
+      - AUTOPILOT_API_BASE=${AUTOPILOT_API_BASE:-http://gate_autopilot:8401}
       # Batch I1: Alertmanager → Telegram bridge. The webhook token is the
       # same value alertmanager.yml sends as the Bearer credential; both
       # resolve from .env.

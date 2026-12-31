@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Layers,
   Cpu,
@@ -12,12 +12,54 @@ import {
   Database,
 } from "lucide-react";
 import {
-  divisions,
+  divisions as staticDivisions,
   kernelEngines,
   loopGuards,
   planes,
   autonomyLevels,
 } from "@/lib/cejos/proposal-data";
+
+type Division = (typeof staticDivisions)[number];
+
+/**
+ * Live agent manifests (when the adapter is in "live" mode and the endpoint
+ * is reachable). The static `divisions` from proposal-data is the design
+ * specification; the live registry reflects the actually-deployed 48-manifest
+ * catalog. When live data is available it replaces the fixture; when the
+ * endpoint is unreachable the fixture remains as a labelled fallback.
+ */
+interface LiveAgentManifest {
+  agent_key: string;
+  division: string;
+  name: string;
+  description?: string;
+}
+
+async function fetchLiveDivisions(): Promise<Division[] | null> {
+  try {
+    const res = await fetch("/api/agent/manifests", { cache: "no-store" });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      data?: { divisions?: Record<string, LiveAgentManifest[]> };
+    };
+    const divs = json.data?.divisions;
+    if (!divs) return null;
+    // Map the live manifest shape to the static Division shape so the
+    // "agents" view (div.id, div.name, div.agents: string[]) works
+    // unchanged. The live registry has 48 agents across 8 divisions;
+    // each agent's display name is the key used as the label in the
+    // fixture (agents: string[] of agent names).
+    return Object.entries(divs).map(([divName, agents]) => ({
+      id: divName,
+      name: divName.charAt(0).toUpperCase() + divName.slice(1),
+      agents: agents.map((a) => a.name ?? a.agent_key) as unknown as Division["agents"],
+      pilotPriority: 0,
+      phase: "live-registry",
+    })) as unknown as Division[];
+  } catch {
+    return null;
+  }
+}
 
 type View =
   | "system"
@@ -40,8 +82,21 @@ const views: { id: View; label: string; icon: any }[] = [
 
 export default function ArchitectureExplorer() {
   const [activeView, setActiveView] = useState<View>("system");
+  const [divisions, setDivisions] = useState<Division[]>(staticDivisions);
+  const [live, setLive] = useState(false);
 
-  const agentTotal = divisions.reduce((n, d) => n + d.agents.length, 0);
+  useEffect(() => {
+    let cancelled = false;
+    fetchLiveDivisions().then((d) => {
+      if (!cancelled && d && d.length > 0) {
+        setDivisions(d);
+        setLive(true);
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  const agentTotal = divisions.reduce((n, d) => n + (d.agents?.length ?? 0), 0);
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
