@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Save, Loader2, AlertTriangle, Trash2 } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
+import { SavedItemsBar } from "@/components/mess/SavedItemsBar";
 
 interface DayItem {
   id: string;
@@ -242,6 +243,11 @@ export function DailyMenuEditor({
       ) : (
         <p className="text-xs text-text-muted">No {activeMeal.toLowerCase()} items yet.</p>
       )}
+
+      {/* Saved items library — pick one to pre-fill the add row below */}
+      <SavedItemsBar onSelect={(code, label) => {
+        setNewItem((n) => ({ ...n, code, label }));
+      }} />
 
       {/* Add item row */}
       <div className="flex flex-wrap items-center gap-2">

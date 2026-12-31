@@ -98,7 +98,7 @@ export default function SysadminCenterPage() {
         </div>
       )}
 
-      {tab === "overview" && infra && (
+      {tab === "overview" && !!infra && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="p-4">
             <p className="text-xs font-medium text-text-primary">Host Uptime</p>
@@ -131,7 +131,7 @@ export default function SysadminCenterPage() {
         </div>
       )}
 
-      {tab === "database" && db && (
+      {tab === "database" && !!db && (
         <div className="space-y-3">
           <div className="p-4">
             <p className="text-sm font-bold text-text-primary">PostgreSQL Connections</p>
@@ -159,7 +159,7 @@ export default function SysadminCenterPage() {
         </div>
       )}
 
-      {tab === "redis" && redis && (
+      {tab === "redis" && !!redis && (
         <div className="space-y-3">
           <div className="p-4">
             <div className="flex items-center gap-2">
@@ -181,7 +181,7 @@ export default function SysadminCenterPage() {
         </div>
       )}
 
-      {tab === "network" && network && (
+      {tab === "network" && !!network && (
         <div className="space-y-3">
           <div className="p-4">
             <p className="text-sm font-bold text-text-primary">Internal Services</p>
@@ -233,7 +233,7 @@ export default function SysadminCenterPage() {
         </div>
       )}
 
-      {tab === "logs" && logs && (
+      {tab === "logs" && !!logs && (
         <div className="space-y-3">
           {logs.security_alerts.length > 0 && (
             <div className="p-4">

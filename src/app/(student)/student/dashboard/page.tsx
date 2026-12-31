@@ -19,6 +19,7 @@ import { deriveTimetable, type OverviewSlice } from "@/components/student/dashbo
 import { ExtrasPanel } from "@/components/student/dashboard/ExtrasPanel";
 import { FeesPanel } from "@/components/student/dashboard/FeesPanel";
 import { DashboardIdTokens } from "@/components/student/dashboard/DashboardIdTokens";
+import { CrDeskBanner } from "@/components/student/dashboard/CrDeskBanner";
 import { KpiDeck } from "@/components/student/dashboard/KpiDeck";
 import { ComplaintQuickFile } from "@/components/student/dashboard/ComplaintQuickFile";
 import { LivingPanel } from "@/components/student/dashboard/LivingPanel";
@@ -247,6 +248,8 @@ export default function StudentDashboardPage() {
       </WidgetBoundary>
 
       <NoticeBanner lockdowns={lockdowns} />
+
+      <CrDeskBanner />
 
       {partialItems.length > 0 && (
         <PartialDataBanner items={partialItems} onRetry={refreshAll} />

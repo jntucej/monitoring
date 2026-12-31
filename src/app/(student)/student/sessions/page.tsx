@@ -199,7 +199,7 @@ export default function StudentSessionsPage() {
       </ToggleGroup>
 
       {/* ── Overview tab ─────────────────────────────────────────────── */}
-      {tab === "overview" && overview && (
+      {tab === "overview" && !!overview && (
         <div className="space-y-5">
           {summary && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

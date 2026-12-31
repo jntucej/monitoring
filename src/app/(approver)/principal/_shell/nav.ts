@@ -53,6 +53,7 @@ export const PRINCIPAL_NAV: PrincipalEntry[] = [
       { href: "/principal/staff", label: "Staff Roster" },
       { href: "/principal/people/departments", label: "Departments" },
       { href: "/principal/people/attendance", label: "Attendance" },
+      { href: "/principal/attendance", label: "Class Attendance" },
     ],
   },
   {

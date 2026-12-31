@@ -71,6 +71,7 @@ export const HOD_NAV: HodEntry[] = [
   },
   { kind: "link", href: "/hod/pulse", label: "Pulse", icon: BarChart3 },
   { kind: "link", href: "/hod/attendance", label: "Attendance & Perf", icon: Users },
+  { kind: "link", href: "/hod/attendance/period-report", label: "Class Attendance", icon: Users },
   { kind: "link", href: "/hod/freeze-status", label: "Freeze Status", icon: Lock },
   { kind: "link", href: "/hod/class-reviews", label: "Class Reviews", icon: Star },
   { kind: "link", href: "/hod/exam-review", label: "Exam Review", icon: GraduationCap },

@@ -701,7 +701,7 @@ function OperatorPageInner() {
       )}
 
       {/* O10: biometric gate for high-risk OUT */}
-      {passPreview && biometricPending && (
+      {passPreview && !!biometricPending && (
         <BiometricPrompt
           ticketNumber={passPreview.ticketNumber ?? ""}
           roll={passPreview.roll}

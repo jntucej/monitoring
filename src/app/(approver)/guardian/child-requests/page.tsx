@@ -426,7 +426,7 @@ function ChildRequestsInner() {
 
       {/* Level-0 record pivot: the selected ward/record's next-step actions,
           carrying ward context via ?ward=<id>. */}
-      {selectedTicket && focusedRoll && (
+      {selectedTicket && !!focusedRoll && (
         <SelfActionLoop
           title={`Request ${selectedTicket}`}
           meta={`Ward ${focusedRoll} — where to take it next`}

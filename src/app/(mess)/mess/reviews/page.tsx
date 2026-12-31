@@ -30,6 +30,11 @@ interface Summary {
   recentComments: CommentRow[];
   /** R9: true when the API has masked student identity (non-moderator viewer). */
   anonymous?: boolean;
+  /** New KPI aggregates. */
+  totalReviews?: number;
+  averageScore?: number;
+  lowRated?: number;
+  trend?: "improving" | "declining" | "stable";
 }
 
 export default function MessReviewsPage() {
@@ -93,6 +98,45 @@ export default function MessReviewsPage() {
         {error && <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger">{error}</div>}
         {data && (
           <div className="space-y-4">
+            {/* KPI aggregates */}
+            {data && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="surface-card p-3">
+                  <div className="text-xs uppercase tracking-wide text-text-muted">Total reviews</div>
+                  <div className="mt-1 text-2xl font-semibold text-text-primary">
+                    {data.totalReviews ?? 0}
+                  </div>
+                </div>
+                <div className="surface-card p-3">
+                  <div className="text-xs uppercase tracking-wide text-text-muted">Overall average</div>
+                  <div className="mt-1 text-2xl font-semibold text-text-primary">
+                    {(data.averageScore ?? 0).toFixed(2)}
+                  </div>
+                </div>
+                <div className="surface-card p-3">
+                  <div className="text-xs uppercase tracking-wide text-text-muted">Low-rated (bad)</div>
+                  <div className={`mt-1 text-2xl font-semibold ${
+                    (data.lowRated ?? 0) > 0 ? "text-action-danger" : "text-action-success"
+                  }`}>
+                    {data.lowRated ?? 0}
+                  </div>
+                </div>
+                <div className="surface-card p-3">
+                  <div className="text-xs uppercase tracking-wide text-text-muted">Trend</div>
+                  <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
+                    <span className={`text-text-primary ${
+                      data.trend === "improving" ? "text-action-success" :
+                      data.trend === "declining" ? "text-action-danger" : "text-text-muted"
+                    }`}>
+                      {data.trend === "improving" ? "Improving" : data.trend === "declining" ? "Declining" : "Stable"}
+                    </span>
+                    {data.trend === "improving" && <span className="text-[10px] text-action-success">↑</span>}
+                    {data.trend === "declining" && <span className="text-[10px] text-action-danger">↓</span>}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {MEAL_TYPES.map((m) => (
                 <div key={m} className="surface-card p-3">
@@ -111,8 +155,17 @@ export default function MessReviewsPage() {
                 {data.daily.map((d) => (
                   <div key={`${d.date}|${d.mealType}`} className="surface-card p-2">
                     <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-medium text-text-secondary">{d.date} · {MEAL_LABEL[d.mealType]}</span>
-                      <span className="text-text-muted">avg {d.averageScore} · {d.total} reviews</span>
+                      <span className="font-medium text-text-secondary">
+                        {d.date} · {MEAL_LABEL[d.mealType]}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <span className="text-text-muted">avg {d.averageScore} · {d.total} reviews</span>
+                        {((d.distribution.BAD ?? 0) + (d.distribution.VERY_BAD ?? 0)) > 0 && (
+                          <span className="text-[10px] font-semibold text-action-danger bg-rose-500/10 rounded px-1.5">
+                            {((d.distribution.BAD ?? 0) + (d.distribution.VERY_BAD ?? 0))} low-rated
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex h-3 overflow-hidden rounded-full">
                       {SATISFACTION_LEVELS.map((s) => {

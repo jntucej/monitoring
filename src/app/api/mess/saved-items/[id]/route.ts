@@ -1,0 +1,39 @@
+import { NextRequest } from "next/server";
+import { withAuthorization } from "@/middleware/authorization";
+import { withRateLimit } from "@/lib/rate-limit";
+import { query } from "@/lib/postgres";
+import { ok, fail } from "@/server/http/response";
+import type { AuthContext } from "@/lib/authContext";
+
+const IN_CHARGE = new Set(["mess_incharge", "hostel_manager", "admin", "sysadmin"]);
+
+function getId(req: NextRequest): string {
+  const segments = new URL(req.url).pathname.split("/").filter(Boolean);
+  return decodeURIComponent(segments[segments.length - 1] ?? "");
+}
+
+async function handleDelete(
+  req: NextRequest,
+  { auth }: { auth: AuthContext },
+) {
+  if (!IN_CHARGE.has(auth.role)) return fail("FORBIDDEN", "Not allowed", 403);
+
+  const id = getId(req);
+  if (!id) return fail("NOT_FOUND", "Saved item not found", 404);
+
+  const deleted = await query(
+    `DELETE FROM public.mess_saved_menu_items WHERE id = $1 AND user_id = $2`,
+    [id, auth.userId],
+  );
+
+  if ((deleted.rowCount ?? 0) === 0) {
+    return fail("NOT_FOUND", "Saved item not found", 404);
+  }
+
+  return ok({ deleted: true });
+}
+
+export const DELETE = withAuthorization(
+  withRateLimit(handleDelete, { windowMs: 60_000, maxRequests: 30 }),
+  {},
+);

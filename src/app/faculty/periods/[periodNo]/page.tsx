@@ -140,7 +140,7 @@ function PeriodDetail() {
         title={`Period ${periodNo || "—"} · ${className}`}
         subtitle={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {start && end && (
+            {start && !!end && (
               <span>
                 {start}–{end}
               </span>

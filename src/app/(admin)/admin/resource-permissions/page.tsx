@@ -112,7 +112,7 @@ export default function AdminPermissionMatrixPage() {
               aria-label="User"
             />
           </div>
-          {selectedSpace && selectedUser && (
+          {selectedSpace && !!selectedUser && (
             <div className="col-span-full flex items-end gap-2">
               <Button variant="primary" onPress={loadOverrides} loading={loading} isDisabled={!spaceId || !userId}>Load permissions</Button>
             </div>

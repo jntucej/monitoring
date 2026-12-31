@@ -35,6 +35,8 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
       body: body.body ? String(body.body) : undefined,
       priority: body.priority === "urgent" ? "urgent" : "normal",
       anonymous: body.anonymous === true,
+      raisedByRep: body.raisedByRep === true,
+      actorId: auth.userId,
     });
     return ok(result);
   } catch (e) {
@@ -68,8 +70,8 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
         ORDER BY i.created_at DESC LIMIT 50`,
       [classToken, classToken],
     );
-    const { rows: collectiveReqs } = await query<{ id: string; category_code: string; title: string; status: string; created_at: string }>(
-      `SELECT cr.id, cr.category_code, cr.title, cr.status, cr.created_at
+    const { rows: collectiveReqs } = await query<{ id: string; category_code: string; title: string; status: string; created_at: string; student_id: string }>(
+      `SELECT cr.id, cr.category_code, cr.title, cr.status, cr.created_at, cr.student_id
          FROM public.class_requests cr
         WHERE cr.class_id = $1 AND cr.raised_by_rep = TRUE
           AND cr.status IN ('open','in_progress','escalated')

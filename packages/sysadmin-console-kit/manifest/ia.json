@@ -166,6 +166,20 @@
           "title": "Academic Status",
           "kind": "table",
           "pollMs": 120000
+        },
+        {
+          "id": "coc",
+          "route": "coc",
+          "title": "Code of Conduct",
+          "kind": "table",
+          "pollMs": 120000
+        },
+        {
+          "id": "staff-import",
+          "route": "staff-import",
+          "title": "Staff Import",
+          "kind": "table",
+          "pollMs": 60000
         }
       ],
       "icon": "Users"
@@ -201,6 +215,20 @@
           "route": "access-keys",
           "title": "Access Keys",
           "kind": "table",
+          "pollMs": 60000
+        },
+        {
+          "id": "visitor-tokens",
+          "route": "visitor-tokens",
+          "title": "Visitor Tokens",
+          "kind": "table",
+          "pollMs": 60000
+        },
+        {
+          "id": "roles-hierarchy",
+          "route": "roles-hierarchy",
+          "title": "Roles Hierarchy",
+          "kind": "graph",
           "pollMs": 60000
         }
       ],
@@ -442,6 +470,69 @@
           "title": "Autonomous Monitoring",
           "kind": "cards",
           "pollMs": 30000
+        },
+        {
+          "id": "infrastructure",
+          "route": "infrastructure",
+          "title": "Infrastructure",
+          "kind": "cards",
+          "pollMs": 60000
+        },
+        {
+          "id": "docker-services",
+          "route": "docker-services",
+          "title": "Docker Services",
+          "kind": "cards",
+          "pollMs": 60000
+        },
+        {
+          "id": "monitoring",
+          "route": "monitoring",
+          "title": "Monitoring",
+          "kind": "cards",
+          "pollMs": 30000
+        },
+        {
+          "id": "backup-maintenance",
+          "route": "backup-maintenance",
+          "title": "Backup Maintenance",
+          "kind": "cards",
+          "pollMs": 120000
+        },
+        {
+          "id": "autopilot",
+          "route": "autopilot",
+          "title": "Autopilot",
+          "kind": "cards",
+          "pollMs": 30000
+        },
+        {
+          "id": "monitoring-metrics",
+          "route": "monitoring/metrics",
+          "title": "Monitoring Metrics",
+          "kind": "cards",
+          "pollMs": 30000
+        },
+        {
+          "id": "mess-today",
+          "route": "mess/today",
+          "title": "Mess Today",
+          "kind": "cards",
+          "pollMs": 60000
+        },
+        {
+          "id": "assignments",
+          "route": "assignments",
+          "title": "Assignments",
+          "kind": "table",
+          "pollMs": 60000
+        },
+        {
+          "id": "attendance-period-report",
+          "route": "attendance/period-report",
+          "title": "Attendance Period Report",
+          "kind": "table",
+          "pollMs": 60000
         }
       ],
       "icon": "DoorOpen"
@@ -535,6 +626,55 @@
           "title": "Integrity Center",
           "kind": "console",
           "pollMs": 60000
+        },
+        {
+          "id": "runtime",
+          "route": "runtime",
+          "title": "Runtime",
+          "kind": "cards",
+          "pollMs": 30000
+        },
+        {
+          "id": "settings",
+          "route": "settings",
+          "title": "Settings",
+          "kind": "cards",
+          "pollMs": 60000
+        },
+        {
+          "id": "sms",
+          "route": "sms",
+          "title": "SMS",
+          "kind": "cards",
+          "pollMs": 60000
+        },
+        {
+          "id": "intelligence-center",
+          "route": "intelligence-center",
+          "title": "Intelligence Center",
+          "kind": "console",
+          "pollMs": 60000
+        },
+        {
+          "id": "modules",
+          "route": "modules",
+          "title": "Modules",
+          "kind": "cards",
+          "pollMs": 60000
+        },
+        {
+          "id": "intelligence",
+          "route": "intelligence",
+          "title": "Intelligence",
+          "kind": "cards",
+          "pollMs": 30000
+        },
+        {
+          "id": "app-map",
+          "route": "app-map",
+          "title": "App Map",
+          "kind": "console",
+          "pollMs": 60000
         }
       ],
       "icon": "Settings"
@@ -585,6 +725,41 @@
           "title": "Consent Management",
           "kind": "cards",
           "pollMs": 120000
+        },
+        {
+          "id": "policy",
+          "route": "policy",
+          "title": "Policy",
+          "kind": "cards",
+          "pollMs": 120000
+        },
+        {
+          "id": "policy-console",
+          "route": "policy-console",
+          "title": "Policy Console",
+          "kind": "console",
+          "pollMs": 30000
+        },
+        {
+          "id": "security-and-topology",
+          "route": "security-and-topology",
+          "title": "Security & Topology",
+          "kind": "cards",
+          "pollMs": 60000
+        },
+        {
+          "id": "topology",
+          "route": "topology",
+          "title": "Topology",
+          "kind": "graph",
+          "pollMs": 60000
+        },
+        {
+          "id": "security-posture",
+          "route": "security/posture",
+          "title": "Security Posture",
+          "kind": "cards",
+          "pollMs": 60000
         }
       ],
       "icon": "Scale"

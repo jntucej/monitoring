@@ -266,7 +266,7 @@ export default function AttendanceImportPage() {
       )}
 
       {/* Step 4: Complete */}
-      {step === 4 && result && (
+      {step === 4  && !!result && (
         <div className="space-y-4">
           <div className="text-center py-6">
             <CheckCircle2 className="w-16 h-16 mx-auto text-green-500 mb-3" />

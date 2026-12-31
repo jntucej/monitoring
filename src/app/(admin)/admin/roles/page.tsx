@@ -144,7 +144,7 @@ function Node({
         </span>
       </button>
 
-      {hasChildren && isOpen && (
+      {hasChildren && !!isOpen && (
         <div className="surface-card ml-4 pl-2">
           {node.children.map((c) => (
             <Node key={c.code} node={c} expanded={expanded} onToggle={onToggle} />

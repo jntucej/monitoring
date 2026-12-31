@@ -280,7 +280,7 @@ export default function IdentityImportsPage() {
             </div>
           )}
 
-          {step === 4 && done && (
+          {step === 4 && !!done && (
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5">
               <h2 className="text-sm font-semibold text-emerald-400 mb-3 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4" /> Import {done.status}

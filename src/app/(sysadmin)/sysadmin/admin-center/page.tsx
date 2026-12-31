@@ -159,7 +159,7 @@ export default function SysadminAdminCenterPage() {
       {opMsg && <div className="text-xs">{opMsg}</div>}
 
       {/* Overview */}
-      {tab === "overview" && data && (
+      {tab === "overview"  && !!data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="p-4">
             <p className="text-xs font-medium">Host Uptime</p>
@@ -203,7 +203,7 @@ export default function SysadminAdminCenterPage() {
       )}
 
       {/* Database */}
-      {tab === "database" && data && (
+      {tab === "database"  && !!data && (
         <div className="space-y-3">
           <div className="p-4">
             <p className="text-sm font-bold">PostgreSQL</p>
@@ -248,7 +248,7 @@ export default function SysadminAdminCenterPage() {
       )}
 
       {/* Network */}
-      {tab === "network" && data && (
+      {tab === "network"  && !!data && (
         <div className="space-y-3">
           <div className="p-4">
             <p className="text-sm font-bold">Monitoring Stack</p>
@@ -271,7 +271,7 @@ export default function SysadminAdminCenterPage() {
       )}
 
       {/* Logs */}
-      {tab === "logs" && data && (
+      {tab === "logs"  && !!data && (
         <div className="space-y-3">
           {data.logs.security_alerts.length > 0 && (
             <div className="p-4">
@@ -309,7 +309,7 @@ export default function SysadminAdminCenterPage() {
       )}
 
       {/* Workers */}
-      {tab === "workers" && data && (
+      {tab === "workers"  && !!data && (
         <div className="space-y-3">
           <div className="p-4">
             <p className="text-sm font-bold">Scheduled Jobs</p>
@@ -337,7 +337,7 @@ export default function SysadminAdminCenterPage() {
       )}
 
       {/* Backups */}
-      {tab === "backups" && data && (
+      {tab === "backups"  && !!data && (
         <div className="space-y-3">
           <div className="p-4">
             <p className="text-sm font-bold">Recent Backups ({data.backups.length})</p>
@@ -381,7 +381,7 @@ export default function SysadminAdminCenterPage() {
       )}
 
       {/* Deployments */}
-      {tab === "deployments" && data && (
+      {tab === "deployments"  && !!data && (
         <div className="space-y-3">
           <div className="p-4">
             <p className="text-sm font-bold">Deployment History ({data.deployments.length})</p>
@@ -402,7 +402,7 @@ export default function SysadminAdminCenterPage() {
       )}
 
       {/* Security */}
-      {tab === "security" && data && (
+      {tab === "security"  && !!data && (
         <div className="space-y-3">
           <div className="p-4">
             <p className="text-sm font-bold">Security (24h)</p>

@@ -99,7 +99,7 @@ function CaretakerMaintenanceInner() {
               : "All open maintenance requests in your queue"}
           </p>
         </div>
-        {!busy && summary && (
+        {!busy && !!summary && (
           <div className="flex items-center gap-3 text-xs shrink-0">
             <span className="text-text-muted">
               {summary.pending} pending · {summary.escalated} escalated

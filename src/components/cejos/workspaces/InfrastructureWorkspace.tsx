@@ -6,6 +6,7 @@ import {
   Activity,
   Clock,
   Globe,
+  Terminal,
   Zap,
   RefreshCw,
 } from "lucide-react";
@@ -69,6 +70,16 @@ export default function InfrastructureWorkspace() {
   const [error, setError] = useState<unknown>(null);
   const [health, setHealth] = useState<Record<string, unknown> | null>(null);
   const [outbox, setOutbox] = useState<Record<string, unknown> | null>(null);
+  const [healthOverview, setHealthOverview] = useState<{
+    app_health?: string;
+    database_health?: string;
+    infrastructure_health?: string;
+    redis_health?: string;
+  } | null>(null);
+  const [autonomous, setAutonomous] = useState<{
+    containers?: { total?: number; running?: number; list?: unknown[] };
+    gateJobs?: { timestamp?: string; [key: string]: unknown };
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -78,19 +89,35 @@ export default function InfrastructureWorkspace() {
       // adapter call for infra; show fixture data and mark it as such.
       if (cejosAdapter.mode === "live") {
         const base = "/api/sysadmin/autopilot";
-        const [hRes, oRes] = await Promise.allSettled([
+        const [hRes, oRes, hoRes, aRes] = await Promise.allSettled([
           fetch(`${base}?action=health`, { credentials: "include" }).then((r) =>
             r.json()
           ),
           fetch(`${base}?action=outbox-pending`, { credentials: "include" }).then(
             (r) => r.json()
           ),
+          fetch("/api/admin/cejos/health/overview", {
+            credentials: "include",
+          }).then((r) => r.json()),
+          fetch("/api/sysadmin/autonomous-cejos", {
+            credentials: "include",
+          }).then((r) => r.json()),
         ]);
         setHealth(
           hRes.status === "fulfilled" && hRes.value?.data ? hRes.value.data : null
         );
         setOutbox(
           oRes.status === "fulfilled" && oRes.value?.data ? oRes.value.data : null
+        );
+        setHealthOverview(
+          hoRes.status === "fulfilled" && hoRes.value?.data
+            ? hoRes.value.data
+            : null
+        );
+        setAutonomous(
+          aRes.status === "fulfilled" && aRes.value?.data
+            ? aRes.value.data
+            : null
         );
       }
     } catch (err) {
@@ -347,6 +374,138 @@ export default function InfrastructureWorkspace() {
               <p className="text-lg font-bold text-emerald font-mono">0.12%</p>
               <p className="text-[10px] text-muted">last 1h · threshold 1%</p>
             </div>
+          </div>
+
+          {/* CEJOS Health Overview */}
+          <div className="mb-6">
+            <p className="text-[10px] text-muted uppercase tracking-wider mb-3">
+              CEJOS Health Overview
+            </p>
+            {healthOverview ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="rounded-xl border border-border bg-surface p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Globe className="size-3.5 text-blue" />
+                    <span className="text-xs font-semibold text-foreground">
+                      App Health
+                    </span>
+                  </div>
+                  <p className="text-lg font-bold text-foreground font-mono">
+                    {String(healthOverview.app_health ?? "—")}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-surface p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Database className="size-3.5 text-teal" />
+                    <span className="text-xs font-semibold text-foreground">
+                      Database
+                    </span>
+                  </div>
+                  <p className="text-lg font-bold text-foreground font-mono">
+                    {String(healthOverview.database_health ?? "—")}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-surface p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Cpu className="size-3.5 text-violet" />
+                    <span className="text-xs font-semibold text-foreground">
+                      Infrastructure
+                    </span>
+                  </div>
+                  <p className="text-lg font-bold text-foreground font-mono">
+                    {String(healthOverview.infrastructure_health ?? "—")}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-surface p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Clock className="size-3.5 text-amber" />
+                    <span className="text-xs font-semibold text-foreground">
+                      Redis
+                    </span>
+                  </div>
+                  <p className="text-lg font-bold text-foreground font-mono">
+                    {String(healthOverview.redis_health ?? "—")}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <UnavailablePanel
+                title="CEJOS Health Overview"
+                note="/api/admin/cejos/health/overview not reachable"
+              />
+            )}
+          </div>
+
+          {/* Autonomous CEJOS */}
+          <div className="mb-6">
+            <p className="text-[10px] text-muted uppercase tracking-wider mb-3">
+              Autonomous CEJOS
+            </p>
+            {autonomous ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-border bg-surface p-5">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Terminal className="size-4 text-blue" />
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Containers
+                    </h3>
+                  </div>
+                  {autonomous.containers ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-foreground/80">
+                          Total
+                        </span>
+                        <span className="text-sm font-mono text-foreground">
+                          {autonomous.containers.total}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-foreground/80">
+                          Running
+                        </span>
+                        <span className="text-sm font-mono text-emerald">
+                          {autonomous.containers.running}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">
+                      {String(autonomous.containers ?? "unavailable")}
+                    </p>
+                  )}
+                </div>
+                <div className="rounded-xl border border-border bg-surface p-5">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Zap className="size-4 text-violet" />
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Gate Jobs
+                    </h3>
+                  </div>
+                  {autonomous.gateJobs ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-foreground/80">
+                          Last check
+                        </span>
+                        <span className="text-xs text-muted font-mono">
+                          {String(autonomous.gateJobs.timestamp ?? "—")}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">
+                      {String(autonomous.gateJobs ?? "unavailable")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <UnavailablePanel
+                title="Autonomous CEJOS"
+                note="/api/sysadmin/autonomous-cejos not reachable"
+              />
+            )}
           </div>
         </>
       )}

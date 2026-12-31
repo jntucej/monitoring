@@ -26,12 +26,19 @@ interface RelayMsg {
   auto_release_at: string | null;
   requires_ack: boolean;
 }
-interface OpenRequest {
+interface CollectiveRequest {
   id: string;
   category_code: string;
   title: string;
   status: string;
-  priority: string;
+  created_at: string;
+  student_id: string;
+}
+interface LevelIssue {
+  id: string;
+  topic: string;
+  status: string;
+  request_count: number;
   created_at: string;
 }
 
@@ -40,7 +47,8 @@ export default function CoordinatorPage() {
   const [isCoord, setIsCoord] = useState<boolean | null>(null);
   const [scopeId, setScopeId] = useState<string | null>(null);
   const [relayInbox, setRelayInbox] = useState<RelayMsg[]>([]);
-  const [openReqs, setOpenReqs] = useState<OpenRequest[]>([]);
+  const [collectiveReqs, setCollectiveReqs] = useState<CollectiveRequest[]>([]);
+  const [levelIssues, setLevelIssues] = useState<LevelIssue[]>([]);
   const [collectTitle, setCollectTitle] = useState("");
   const [collectBody, setCollectBody] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -80,12 +88,15 @@ export default function CoordinatorPage() {
     if (d.success) setRelayInbox((d.data ?? []).filter((m: RelayMsg) => m.urgency || m.body));
   }, [user?.id, scopeId]);
 
-  // Class's open requests (read-only, D3).
+  // Class's collective requests + aggregate issues (CR lane).
   const loadReqs = useCallback(async () => {
     if (!user?.id || !scopeId) return;
     const res = await fetch(`/api/class-requests?queue=class&classId=${encodeURIComponent(scopeId)}`, { headers: getAuthHeaders(), cache: "no-store" });
     const d = await res.json();
-    if (d.success) setOpenReqs(d.data ?? []);
+    if (d.success) {
+      setCollectiveReqs(d.data?.collectiveRequests ?? []);
+      setLevelIssues(d.data?.levelIssues ?? []);
+    }
   }, [user?.id, scopeId]);
 
   useEffect(() => { void loadInbox(); void loadReqs(); }, [loadInbox, loadReqs]);
@@ -131,6 +142,39 @@ export default function CoordinatorPage() {
       const d = await res.json();
       setMsg(d.success ? { ok: true, text: "Concern raised on behalf of the class." } : { ok: false, text: d.error?.message ?? "Could not raise the concern." });
       setCollectTitle(""); setCollectBody("");
+      void loadReqs();
+    } catch { setMsg({ ok: false, text: "Network error." }); }
+    setBusy(false);
+  }
+
+  // Escalate a collective (rep-raised) request or the CR's own request to the
+  // next authority. Never touches another student's individual request.
+  async function escalate(id: string) {
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch(`/api/class-requests/${id}/escalate`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ reason: "Escalated by class representative" }),
+      });
+      const d = await res.json();
+      setMsg(d.success ? { ok: true, text: "Escalated to the next authority." } : { ok: false, text: d.error?.message ?? "Escalate failed." });
+      void loadReqs();
+    } catch { setMsg({ ok: false, text: "Network error." }); }
+    setBusy(false);
+  }
+
+  // Close the CR's own collective request (the CR is the requester / rep).
+  async function closeOwn(id: string) {
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch(`/api/class-requests/${id}/resolve`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({}),
+      });
+      const d = await res.json();
+      setMsg(d.success ? { ok: true, text: "Your collective request was closed." } : { ok: false, text: d.error?.message ?? "Could not close." });
       void loadReqs();
     } catch { setMsg({ ok: false, text: "Network error." }); }
     setBusy(false);
@@ -245,22 +289,65 @@ export default function CoordinatorPage() {
       {/* CR lane sections below only make sense when the viewer is a CR */}
       {isCoord && (
         <div>
-          {/* Class's open requests (read-only) */}
+          {/* Collective requests raised by the CR (or other reps) — actionable */}
           <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Class open requests</h2>
-        {openReqs.length === 0 ? (
-          <p className="text-xs text-text-muted italic">No open requests.</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {openReqs.map(r => (
-              <li key={r.id} className="flex items-center justify-between gap-2">
-                <span className="text-xs text-text-primary truncate">{r.title}</span>
-                <span className="text-[10px] text-text-muted shrink-0">{r.status}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+            <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Collective requests</h2>
+            {collectiveReqs.length === 0 ? (
+              <p className="text-xs text-text-muted italic">No collective requests.</p>
+            ) : (
+              <ul className="space-y-2">
+                {collectiveReqs.map((r) => (
+                  <li key={r.id} className="rounded-lg border border-border-subtle bg-bg-surface p-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs text-text-primary truncate">{r.title}</p>
+                        <p className="text-[10px] text-text-muted">{r.category_code} · {r.status}</p>
+                      </div>
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => escalate(r.id)}
+                          className="rounded bg-action-primary px-2 py-1 text-[10px] font-semibold text-white disabled:opacity-50"
+                        >
+                          Escalate
+                        </button>
+                        {r.student_id === user?.id && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => closeOwn(r.id)}
+                            className="rounded border border-border-subtle px-2 py-1 text-[10px] font-semibold text-text-secondary disabled:opacity-50"
+                          >
+                            Close mine
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Aggregate class-level issues (read-only; escalate via collective requests) */}
+          <section className="space-y-2">
+            <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Class-level issues</h2>
+            {levelIssues.length === 0 ? (
+              <p className="text-xs text-text-muted italic">No open class-level issues.</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {levelIssues.map((i) => (
+                  <li key={i.id} className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-text-primary truncate">
+                      {i.topic} <span className="text-text-muted">({i.request_count} requests)</span>
+                    </span>
+                    <span className="text-[10px] text-text-muted shrink-0">{i.status}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       )}
       <DrillDownNav links={ [

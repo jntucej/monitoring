@@ -354,7 +354,7 @@ export default function VisitorQRApprovalPanel() {
                   </button>
                 </>
               )}
-              {!canScan && validatedPass && (
+              {!canScan && !!validatedPass && (
                 <p className="text-xs text-text-muted">
                   Cannot approve — {usesRemaining <= 0 ? "no uses remaining" : "pass not active"}.
                 </p>

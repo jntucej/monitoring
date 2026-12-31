@@ -424,7 +424,7 @@ const user = useAuthStore((s) => s.user);
                 </button>
               </div>
             </div>
-          ) : !loading && data && (counts.pending ?? 0) + (counts.escalated ?? 0) + (counts.overdue ?? 0) +  (emergency?.length ?? 0) === 0 ? (
+          ) : !loading  && !!data && (counts.pending ?? 0) + (counts.escalated ?? 0) + (counts.overdue ?? 0) +  (emergency?.length ?? 0) === 0 ? (
             <EmptyState
               title="All clear"
               description="No pending approvals, escalations, or active emergencies. Your queue is empty."

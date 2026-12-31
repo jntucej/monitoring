@@ -339,7 +339,7 @@ function IssueRow({
           )}
         </td>
       </tr>
-      {isOpen && shownDetail && (
+      {isOpen && !!shownDetail && (
         <tr className="bg-bg-elevated/30">
           <td colSpan={6} className="px-4 py-4">
             <div className="grid gap-4 md:grid-cols-2">

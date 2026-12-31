@@ -397,7 +397,7 @@ function LiveAttendanceInner() {
         }
       />
 
-      {session && refreshedAt && (
+      {session && !!refreshedAt && (
         <p className="-mt-3 text-xs text-text-muted">
           Updated {refreshedAt.toLocaleTimeString()}
         </p>

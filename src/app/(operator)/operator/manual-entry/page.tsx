@@ -318,7 +318,7 @@ function ManualEntryInner() {
         </OperatorAlert>
       )}
 
-      {lookupState === "found" && result && (
+      {lookupState === "found"  && !!result && (
         <OperatorCard
           title={result.name}
           description={result.uniqueId}
@@ -406,7 +406,7 @@ function ManualEntryInner() {
         </OperatorCard>
       )}
 
-      {lookupState === "found" && result && (
+      {lookupState === "found"  && !!result && (
         <OperatorCard
           title="Record scan"
           description={`${result.name} · ${result.uniqueId}`}
@@ -511,7 +511,7 @@ function ManualEntryInner() {
               />
             </div>
 
-            {recordState === "error" && recordError && (
+            {recordState === "error" && !!recordError && (
               <OperatorAlert tone={recordError.code === "CONFLICT" ? "warning" : "danger"}>
                 <span className="block space-y-1">
                   {recordError.code === "NO_GATE_PASS" && (

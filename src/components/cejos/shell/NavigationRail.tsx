@@ -57,7 +57,7 @@ const navSections = [
   {
     label: "Studio",
     items: [
-      { href: "/studio/overview", label: "Overview", icon: Network },
+      { href: "/studio", label: "Overview", icon: Network },
       { href: "/studio/brainstorm", label: "Brainstorm", icon: PenTool },
       { href: "/studio/architecture", label: "Architecture", icon: Network },
       { href: "/studio/knowledge-graph", label: "Knowledge Graph", icon: Brain },
@@ -202,9 +202,7 @@ export default function NavigationRail({
                   const href = `${BASE}${item.href}`;
                   const isActive =
                     pathname === href ||
-                    pathname.startsWith(`${href}/`) ||
-                    (item.href === "/studio/overview" &&
-                      pathname === `${BASE}/studio`);
+                    pathname.startsWith(`${href}/`);
                   return (
                     <Link
                       key={href}

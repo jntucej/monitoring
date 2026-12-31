@@ -134,6 +134,11 @@
           "icon": "HardHat"
         },
         {
+          "label": "Registration",
+          "href": "/admin/registration",
+          "icon": "ClipboardList"
+        },
+        {
           "label": "Attendance Overview",
           "href": "/admin/attendance",
           "icon": "CalendarCheck"
@@ -142,6 +147,26 @@
           "label": "Bulk Attendance",
           "href": "/admin/attendance/bulk-import",
           "icon": "FileSpreadsheet"
+        },
+        {
+          "label": "Attendance Hierarchy",
+          "href": "/admin/attendance/hierarchy",
+          "icon": "Layers"
+        },
+        {
+          "label": "Attendance Policy",
+          "href": "/admin/attendance/policy",
+          "icon": "ScrollText"
+        },
+        {
+          "label": "Attendance Reconciliation",
+          "href": "/admin/attendance/reconciliation",
+          "icon": "Activity"
+        },
+        {
+          "label": "RFID Health",
+          "href": "/admin/attendance/rfid-health",
+          "icon": "Activity"
         }
       ]
     },
@@ -168,6 +193,11 @@
         {
           "label": "Permission Policies",
           "href": "/admin/permission-policies",
+          "icon": "Shield"
+        },
+        {
+          "label": "Resource Permissions",
+          "href": "/admin/resource-permissions",
           "icon": "Shield"
         },
         {
@@ -261,9 +291,24 @@
           "icon": "SlidersHorizontal"
         },
         {
+          "label": "Devices",
+          "href": "/admin/devices",
+          "icon": "Smartphone"
+        },
+        {
           "label": "Gate Schedule",
           "href": "/admin/gates/schedule",
           "icon": "CalendarCheck"
+        },
+        {
+          "label": "Duty Roster",
+          "href": "/admin/duty-roster",
+          "icon": "CalendarDays"
+        },
+        {
+          "label": "Duty Schedule",
+          "href": "/admin/duty-schedule",
+          "icon": "CalendarDays"
         },
         {
           "label": "Visitors",
@@ -350,6 +395,11 @@
               "icon": "ScrollText"
             },
             {
+              "label": "Import Wizard",
+              "href": "/admin/imports/wizard",
+              "icon": "FileSpreadsheet"
+            },
+            {
               "label": "Assignment Tree",
               "href": "/admin/assignment-tree",
               "icon": "Layers"
@@ -362,6 +412,11 @@
             {
               "label": "Classes",
               "href": "/admin/classes",
+              "icon": "Layers"
+            },
+            {
+              "label": "Class Lifecycle",
+              "href": "/admin/classes/lifecycle",
               "icon": "Layers"
             },
             {
@@ -502,6 +557,11 @@
           "icon": "GraduationCap"
         },
         {
+          "href": "/admin/external-mcp",
+          "title": "External MCP",
+          "icon": "Plug"
+        },
+        {
           "href": "/admin/webhooks",
           "title": "Webhooks",
           "icon": "Webhook"
@@ -535,6 +595,11 @@
           "href": "/admin/monitoring",
           "title": "Monitoring",
           "icon": "Activity"
+        },
+        {
+          "href": "/admin/spatial-map",
+          "title": "Spatial Map",
+          "icon": "Map"
         }
       ]
     },

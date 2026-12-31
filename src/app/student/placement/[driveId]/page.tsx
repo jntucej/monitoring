@@ -190,10 +190,10 @@ export default function StudentPlacementDetailPage() {
 
       {/* Action */}
       <div style={{ marginTop: 16, display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {canApply && hasExternal && (
+        {canApply && !!hasExternal && (
           <Button onClick={openExternal} disabled={externalOpened}>{externalOpened ? "Link opened" : "Apply Now (External)"}</Button>
         )}
-        {canApply && !hasExternal && hasInternalForm && (
+        {canApply && !hasExternal && !!hasInternalForm && (
           <Button onClick={() => { /* scroll to form */ }}>Apply Now (Internal)</Button>
         )}
         {!canApply && !alreadyApplied && (
@@ -203,7 +203,7 @@ export default function StudentPlacementDetailPage() {
       </div>
 
       {/* Internal form */}
-      {canApply && !hasExternal && hasInternalForm && (
+      {canApply && !hasExternal && !!hasInternalForm && (
         <Card style={{ marginTop: 16 }}><CardHeader><CardTitle>Application form</CardTitle></CardHeader><CardContent>
           <form style={{ display: "grid", gap: 12 }} onSubmit={async (e) => {
             e.preventDefault();

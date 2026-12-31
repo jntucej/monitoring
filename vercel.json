@@ -1,17 +1,1 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    {
-      "path": "/api/cron/expire-passes",
-      "schedule": "*/5 * * * *"
-    },
-    {
-      "path": "/api/cron/face-time-reconcile",
-      "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/cron/silence-ticker",
-      "schedule": "* * * * *"
-    }
-  ]
-}
+{"$schema":"https://openapi.vercel.sh/vercel.json","crons":[{"path":"/api/cron/expire-passes","schedule":"*/5 * * * *"},{"path":"/api/cron/face-time-reconcile","schedule":"* * * * *"},{"path":"/api/cron/silence-ticker","schedule":"* * * * *"},{"path":"/api/cron/gate-reconcile","schedule":"*/5 * * * *"},{"path":"/api/cron/dispatch-notifications","schedule":"*/2 * * * *"},{"path":"/api/cron/complaint-sla-sweep","schedule":"*/10 * * * *"},{"path":"/api/cron/complaint-triage","schedule":"*/10 * * * *"},{"path":"/api/cron/sla-breach","schedule":"*/10 * * * *"},{"path":"/api/cron/academic-automation","schedule":"0 2 * * *"},{"path":"/api/cron/alerts-eval","schedule":"0 */6 * * *"},{"path":"/api/cron/assignment-due-reminders","schedule":"0 8 * * *"},{"path":"/api/cron/audit-chain","schedule":"0 3 * * *"},{"path":"/api/cron/audit-rotate","schedule":"0 4 * * *"},{"path":"/api/cron/birthday-check","schedule":"0 0 * * *"},{"path":"/api/cron/class-confirmation-prompts","schedule":"0 9 * * *"},{"path":"/api/cron/class-issue-aggregation","schedule":"0 22 * * *"},{"path":"/api/cron/class-message-release","schedule":"0 7 * * *"},{"path":"/api/cron/class-reminders","schedule":"0 8 * * *"},{"path":"/api/cron/class-review-prompt","schedule":"0 18 * * *"},{"path":"/api/cron/exam-eligibility-manifest","schedule":"0 1 * * *"},{"path":"/api/cron/faculty-review","schedule":"0 6 * * *"},{"path":"/api/cron/integrity-reconcile","schedule":"0 5 * * *"},{"path":"/api/cron/leave-chain","schedule":"0 0 * * *"},{"path":"/api/cron/mess-event-tokens","schedule":"0 0 * * *"},{"path":"/api/cron/mess-finalize","schedule":"0 23 * * *"},{"path":"/api/cron/mess-no-show-check","schedule":"0 */3 * * *"},{"path":"/api/cron/mess-reconcile","schedule":"0 1 * * *"},{"path":"/api/cron/mess-reminder","schedule":"0 7,12,19 * * *"},{"path":"/api/cron/mess-review-digest","schedule":"0 20 * * *"},{"path":"/api/cron/mess-review-retention","schedule":"0 3 * * *"},{"path":"/api/cron/mess-token-cleanup","schedule":"0 4 * * *"},{"path":"/api/cron/register-open","schedule":"0 0 * * *"},{"path":"/api/cron/reports","schedule":"0 2 * * *"}]}

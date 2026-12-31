@@ -374,7 +374,7 @@ function OperatorLookupInner() {
         </OperatorAlert>
       )}
 
-      {lookupState === "found" && result && (
+      {lookupState === "found"  && !!result && (
         <>
           <OperatorCard>
             <div className="min-w-0 space-y-4">

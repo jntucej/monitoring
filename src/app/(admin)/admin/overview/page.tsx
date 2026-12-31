@@ -116,7 +116,7 @@ function AdminOverviewInner() {
         setLastUpdated(new Date());
         const a = json.data?.alerts;
         const b = prevAlerts;
-        if (a && b && (a.critical !== b.critical || a.high !== b.high || a.medium !== b.medium || a.low !== b.low)) {
+        if (a && !!b && (a.critical !== b.critical || a.high !== b.high || a.medium !== b.medium || a.low !== b.low)) {
           const critical = a.critical ?? 0;
           const high = a.high ?? 0;
           const low = (a.medium ?? 0) + (a.low ?? 0);

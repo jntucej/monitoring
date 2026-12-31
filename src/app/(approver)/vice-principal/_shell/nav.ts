@@ -49,6 +49,7 @@ export const VP_NAV: VPEntry[] = [
     children: [
       { href: "/vice-principal/academics/departments", label: "Departments" },
       { href: "/vice-principal/academics/exceptions", label: "Exceptions" },
+      { href: "/vice-principal/attendance", label: "Class Attendance" },
     ],
   },
   {

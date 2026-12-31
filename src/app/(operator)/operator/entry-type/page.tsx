@@ -118,7 +118,7 @@ export default function EntryTypePage() {
         </OperatorAlert>
       )}
       {loading && !error && <OperatorPageLoading />}
-      {!loading && !error && data && (
+      {!loading && !error  && !!data && (
         <>
           <OperatorCard title="Current Entry Type" description="For the student at this gate">
             <div className="flex items-center justify-between gap-3">
