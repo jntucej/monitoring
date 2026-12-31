@@ -166,3 +166,6 @@ rust/target/
 *.creds
 parked_legacy_*/
 .binex/
+
+# Rust build artifacts (autopilot workspace)
+autopilot/target/

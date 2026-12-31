@@ -27,8 +27,9 @@ async fn main() {
         .route("/ready", get(ready_handler))
         .route("/v1/missions", post(create_mission_handler));
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:8080").await.unwrap();
-    tracing::info!("Autopilot API listening on 127.0.0.1:8080");
+    let addr = std::env::var("AUTOPILOT_ADDR").unwrap_or_else(|_| "0.0.0.0:8401".to_string());
+    let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
+    tracing::info!("Autopilot API listening addr={}", addr);
     axum::serve(listener, app).await.unwrap();
 }
 
