@@ -86,22 +86,27 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
     }
 
     const hash = await hashPassword(password);
-    const svc = getSupabaseServiceClient();
-    const { error } = await svc
-      .from("users")
-      .update({
-        password_hash: hash,
-        password_must_change: true,
-        session_version: (target.session_version ?? 0) + 1,
-        last_password_change: new Date().toISOString(),
-        failed_login_count: 0,
-        locked_until: null,
-      })
-      .eq("id", userId);
-    if (error) {
+    // Write the credential directly through the raw pool (query runs as the
+    // app DB role, which bypasses RLS on users). The Supabase-style builder
+    // (getSupabaseServiceClient().from("users").update(...)) was silently
+    // rejected by the users SELECT-only RLS policy — 0 rows affected, no
+    // error returned — so the reset looked successful but never persisted.
+    const updateRes = await query<{ id: string }>(
+      `UPDATE public.users
+       SET password_hash = $1,
+           password_must_change = true,
+           session_version = (COALESCE(session_version, 0) + 1),
+           last_password_change = NOW(),
+           failed_login_count = 0,
+           locked_until = NULL
+       WHERE id::text = $2
+       RETURNING id`,
+      [hash, userId],
+    );
+    if (updateRes.rows.length === 0) {
       return NextResponse.json(
-        { success: false, error: { code: "DB_ERROR", message: error.message } },
-        { status: 400 }
+        { success: false, error: { code: "NOT_FOUND", message: "User not found" } },
+        { status: 404 },
       );
     }
 
