@@ -95,20 +95,19 @@ export const CLASS_ROSTER_SQL = `
           SELECT 1
             FROM public.classes c
            WHERE c.id = $1::uuid
-             AND (c.department_id::text =
+             AND c.department_id::text =
                   COALESCE(NULLIF(sd.department::text, ''), NULLIF(u.department_id::text, ''), '')
-                  AND c.year = COALESCE(sd.year, 0)
-                AND (
-                     -- unsectioned class (NULL/empty section)
-                     -- matches students with NULL/empty or legacy-default section
-                     (NULLIF(NULLIF(c.section, 'A'), '') IS NULL
-                      AND COALESCE(NULLIF(sd.section, 'A'), '') = '')
-                     OR
-                     -- sectioned class matches exact section
-                     (NULLIF(NULLIF(c.section, 'A'), '') IS NOT NULL
-                      AND NULLIF(NULLIF(sd.section, 'A'), '') = NULLIF(NULLIF(c.section, 'A'), ''))
-                   )
-             )
+             AND c.year = COALESCE(sd.year, 0)
+             AND (
+                 -- unsectioned class (NULL/empty section)
+                 -- matches students with NULL/empty or legacy-default section
+                 (NULLIF(NULLIF(c.section, 'A'), '') IS NULL
+                  AND COALESCE(NULLIF(sd.section, 'A'), '') = '')
+                 OR
+                 -- sectioned class matches exact section
+                 (NULLIF(NULLIF(c.section, 'A'), '') IS NOT NULL
+                  AND NULLIF(NULLIF(sd.section, 'A'), '') = NULLIF(NULLIF(c.section, 'A'), ''))
+               )
         )
       )
   ORDER BY sd.roll NULLS LAST, u.name
