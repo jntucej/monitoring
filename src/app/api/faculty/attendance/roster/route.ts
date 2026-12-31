@@ -110,7 +110,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
              ON ar.person_id = u.id AND ar.class_id = $1::uuid
             AND ar.date >= $2::date AND ar.date <= $3::date
           WHERE u.id = ANY($4::uuid[])
-          GROUP BY u.id, u.name, u.unique_id, sd.roll
+          GROUP BY u.id, u.name, u.unique_id, sd.roll, sd.section
           ORDER BY sd.roll NULLS LAST, u.name`,
         [classId, from, to, eligible.rows.map((r) => r.user_id)]
       )
