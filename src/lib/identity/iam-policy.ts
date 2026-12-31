@@ -70,10 +70,13 @@ export const IAM_PERMISSIONS: readonly IamPermission[] = IAM_PERMISSION_CATALOGU
 const SYSADMIN_GRANTS: readonly IamPermission[] = IAM_PERMISSIONS;
 
 /**
- * Admin runs routine user administration. Deliberately excluded: role &
- * permission authoring, provider/SSO configuration, session revocation,
- * settings, and audit export. Role *assignment* stays available because it is
- * an account operation (`manage_users`), not role authoring.
+ * Admin runs routine user administration AND manages identity/SSO
+ * infrastructure (provider config, SSO settings, diagnostics). This was
+ * intentionally sysadmin-only in the original matrix, but the admin console
+ * surfaces these pages as part of the standard admin workflow in this
+ * deployment. Role/permission authoring and audit export remain
+ * sysadmin-only. Session revocation is also kept sysadmin-only — admin can
+ * *view* sessions but not revoke them.
  */
 const ADMIN_GRANTS: readonly IamPermission[] = [
   "view_users",
@@ -82,6 +85,10 @@ const ADMIN_GRANTS: readonly IamPermission[] = [
   "manage_imports",
   "view_sessions",
   "view_audit",
+  "view_providers",
+  "manage_sso",
+  "diagnostics",
+  "manage_settings",
 ];
 
 const ELEVATED_GRANTS: Record<string, readonly IamPermission[]> = {

@@ -80,6 +80,10 @@ const EXPECTED_ADMIN_GRANTS = [
   "manage_imports",
   "view_sessions",
   "view_audit",
+  "view_providers",
+  "manage_sso",
+  "diagnostics",
+  "manage_settings",
 ].sort();
 
 describe("IAM permission policy", () => {
@@ -97,18 +101,25 @@ describe("IAM permission policy", () => {
     expect([...iamPermissionsFor("admin")].sort()).toEqual(EXPECTED_ADMIN_GRANTS);
   });
 
-  it("withholds role, permission, provider, sso, settings and audit-export from admin", () => {
+  it("withholds role/permission authoring, session revocation, and audit-export from admin", () => {
     for (const denied of [
       "manage_roles",
       "manage_permissions",
+      "revoke_sessions",
+      "export_audit",
+    ] as const) {
+      expect(hasIamPermission("admin", denied)).toBe(false);
+    }
+  });
+
+  it("grants admin provider/SSO/diagnostics/settings after the SSO console change", () => {
+    for (const granted of [
       "view_providers",
       "manage_sso",
       "diagnostics",
-      "revoke_sessions",
-      "export_audit",
       "manage_settings",
     ] as const) {
-      expect(hasIamPermission("admin", denied)).toBe(false);
+      expect(hasIamPermission("admin", granted)).toBe(true);
     }
   });
 
@@ -130,9 +141,9 @@ describe("IAM permission policy", () => {
     expect(canOpenIdentityPage("admin", "/identity/users")).toBe(true);
     expect(canOpenIdentityPage("admin", "/identity/audit")).toBe(true);
     expect(canOpenIdentityPage("admin", "/identity/roles")).toBe(false);
-    expect(canOpenIdentityPage("admin", "/identity/providers")).toBe(false);
-    expect(canOpenIdentityPage("admin", "/identity/sso")).toBe(false);
-    expect(canOpenIdentityPage("admin", "/identity/settings")).toBe(false);
+    expect(canOpenIdentityPage("admin", "/identity/providers")).toBe(true);
+    expect(canOpenIdentityPage("admin", "/identity/sso")).toBe(true);
+    expect(canOpenIdentityPage("admin", "/identity/settings")).toBe(true);
     expect(canOpenIdentityPage("sysadmin", "/identity/roles")).toBe(true);
   });
 });
@@ -220,7 +231,7 @@ describe("identity route authorization", () => {
     expect(expRes.status).toBe(403);
   });
 
-  it("denies admin role authoring and IAM settings", async () => {
+  it("denies admin role authoring, but allows SSO/identity settings after the SSO console change", async () => {
     const roles = await import("@/app/api/v1/identity/roles/route");
     const createRes = await roles.POST(
       req("http://x/api/v1/identity/roles", TOKEN.admin, {
@@ -237,7 +248,7 @@ describe("identity route authorization", () => {
       req("http://x/api/v1/identity/settings", TOKEN.admin) as never,
       { params: Promise.resolve({}) }
     );
-    expect(settingsRes.status).toBe(403);
+    expect(settingsRes.status).toBe(200);
   });
 
   it("allows sysadmin the same endpoints admin is denied", async () => {

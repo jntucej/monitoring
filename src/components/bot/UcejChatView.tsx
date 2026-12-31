@@ -629,19 +629,55 @@ export function UcejChatView({
             </div>
           )}
 
-          {/* Copy button */}
+          {/* Message actions row: copy / helpful / not helpful / retry */}
           {msg.status === "done" && msg.content && (
-            <div className="mt-1 flex items-center gap-1" style={{ ...(isUser ? { justifyContent: "flex-end" } : {}) }}>
+            <div
+              className="mt-1.5 flex items-center gap-1 flex-wrap"
+              style={{ ...(isUser ? { justifyContent: "flex-end" } : {}) }}
+            >
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(msg.content!);
                   playAudioFeedback("warning");
                 }}
                 className="text-xs px-2 py-0.5 rounded bg-bg-tertiary text-text-muted hover:text-primary hover:bg-primary/10 transition-colors flex items-center gap-1"
+                title="Copy"
               >
-                <Copy className="w-3 h-3" />
-                Copy
+                <Copy className="w-3 h-3" /> Copy
               </button>
+              {!isUser && (
+                <>
+                  <button
+                    onClick={() => useBotStore.getState().setFeedback(msg.id, 1)}
+                    className={`text-xs px-2 py-0.5 rounded transition-colors flex items-center gap-1 ${
+                      msg.feedback === 1
+                        ? "bg-emerald-500/20 text-emerald-400"
+                        : "bg-bg-tertiary text-text-muted hover:text-emerald-400 hover:bg-emerald-500/10"
+                    }`}
+                    title="Helpful"
+                  >
+                    <ThumbsUp className="w-3 h-3" /> {msg.feedback === 1 ? "Helpful" : "Up"}
+                  </button>
+                  <button
+                    onClick={() => useBotStore.getState().setFeedback(msg.id, -1)}
+                    className={`text-xs px-2 py-0.5 rounded transition-colors flex items-center gap-1 ${
+                      msg.feedback === -1
+                        ? "bg-red-500/20 text-red-400"
+                        : "bg-bg-tertiary text-text-muted hover:text-red-400 hover:bg-red-500/10"
+                    }`}
+                    title="Not helpful"
+                  >
+                    <ThumbsDown className="w-3 h-3" /> {msg.feedback === -1 ? "Not helpful" : "Down"}
+                  </button>
+                  <button
+                    onClick={() => handleSend(msg.content!.slice(0, 500))}
+                    className="text-xs px-2 py-0.5 rounded bg-bg-tertiary text-text-muted hover:text-primary hover:bg-primary/10 transition-colors flex items-center gap-1"
+                    title="Ask again"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Retry
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>

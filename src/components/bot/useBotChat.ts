@@ -3,7 +3,7 @@ import { errMsg } from "@/lib/err-msg";
 import { useCallback, useEffect, useRef } from "react";
 import { useBotStore, type Citation } from "./store";
 import { useApi } from "@/hooks/useApi";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore, tokenStorage } from "@/stores/authStore";
 import { broadcastBot } from "./crossTab";
 import type { AgentToolName } from "@/lib/agent/toolGateway";
 
@@ -54,7 +54,14 @@ export function useBotChat() {
     const text = raw.trim();
     if (!text || inflightRef.current) return;
 
-    const token = useAuthStore.getState().token;
+    // Read the token from both the live Zustand store AND the on-disk
+    // tokenStorage. The store's `token` field is hydrated from tokenStorage
+    // in `onRehydrateStorage`, but that runs *after* store creation — a
+    // first-paint send (suggested-prompt click or queued agent message)
+    // can race the rehydrate and see `token: null` even when the user is
+    // logged in. Falling back to tokenStorage.get() eliminates the false
+    // "unauthenticated" banner.
+    const token = useAuthStore.getState().token ?? tokenStorage.get().token;
     if (!token) { setError("unauthenticated"); return; }
 
     inflightRef.current = true;
