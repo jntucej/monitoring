@@ -16,6 +16,36 @@ import { useEntityInspector } from "@/components/shared/useEntityInspector";
 import { EntityInspector, KVPairs, InspectorButton, type EntityInspection } from "@/components/shared/EntityInspector";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
+/**
+ * Branch-code → human-readable label. The DB stores short codes
+ * (EEE, ME, CSE, ECE, IT) plus M.Tech specialization codes (EPS, CYS, DSCE, ED).
+ * The Branch column and the inspector use these full names; roll-decoded codes
+ * (via ROLL_DEPT_CODES) are mapped the same way so a roll with no branch
+ * column still displays correctly.
+ */
+const BRANCH_LABELS: Record<string, string> = {
+  EEE: "EEE (Electrical & Electronics)",
+  ME: "MECH (Mechanical)",
+  MECH: "MECH (Mechanical)",
+  CSE: "CSE (Computer Science)",
+  ECE: "ECE (Electronics & Communication)",
+  IT: "IT (Information Technology)",
+  EPS: "EPS (Electrical & Power Systems · M.Tech)",
+  CYS: "CYS (Cyber Security · M.Tech)",
+  DSCE: "DSCE (Data Science & AI · M.Tech)",
+  ED: "ED (Electrical · M.Tech)",
+  CIVIL: "Civil",
+  ADMIN: "Administration",
+  LIBRARY: "Library",
+  "—": "Unassigned",
+};
+
+export function branchLabel(code: string | null | undefined): string {
+  if (!code || code === "") return "Unassigned";
+  const upper = code.trim().toUpperCase();
+  return BRANCH_LABELS[upper] ?? code;
+}
+
 interface StudentRecord {
   id: string;
   uniqueId?: string;
@@ -159,22 +189,30 @@ const api = useApi();
     setLoading(true);
     setLoadError(null);
     try {
-      // Load the roster once per refresh. The empty state is legitimate when
-      // the DB has 0 students (a bulk import is pending), so no auto-retry —
-      // the retry-on-empty path was compounding the 429s this page was
-      // getting, and it was a leftover from the Supabase-cache era.
-      const res = await fetch("/api/students", {
+      // Load the full roster in bounded pages (500 per request) so the UI
+      // sees every student, not just the API's default limit=20. The
+      // paged path avoids the Supabase-cache-era retry-on-empty bug and
+      // keeps each request well under the rate-limit budget.
+      const first = await fetch("/api/students?limit=500&offset=0", {
         headers: api.getHeaders(),
         cache: "no-store",
       });
-      const json = await res.json().catch(() => ({ success: false, error: { message: "Invalid server response." } }));
-      if (res.ok && json.success && Array.isArray(json.data)) {
-        setStudents(json.data);
-      } else {
-        const msg = json.error?.message || `Failed to load student roster (HTTP ${res.status})`;
+      const json = await first.json().catch(() => ({ success: false, error: { message: "Invalid server response." } }));
+      if (!first.ok || !json.success || !Array.isArray(json.data)) {
+        const msg = json.error?.message || `Failed to load student roster (HTTP ${first.status})`;
         setLoadError(msg);
         addToast({ variant: "error", title: "Error", message: msg });
+        return;
       }
+      const total: number = json.total ?? json.data.length;
+      const PAGE = 500;
+      let all = json.data.slice(0, PAGE);
+      for (let off = PAGE; off < total; off += PAGE) {
+        const r = await fetch(`/api/students?limit=${PAGE}&offset=${off}`, { headers: api.getHeaders(), cache: "no-store" });
+        const p = await r.json().catch(() => ({ success: false }));
+        if (r.ok && p.success && Array.isArray(p.data)) all = all.concat(p.data); else break;
+      }
+      setStudents(all);
     } catch {
       const msg = "Network error loading students";
       setLoadError(msg);
@@ -374,7 +412,18 @@ const api = useApi();
     });
   };
 
-  // Canonical course label for a student, always "B.Tech" or "M.Tech".
+  // Canonical year for display: prefer the DB column, fall back to the
+  // roll-derived year (admissionYear → current academic year 1–4).
+  // Catches rows where student_details.year is null or out of range
+  // (e.g. year=9, year=2026 from test imports).
+  const yearOf = useCallback((s: StudentRecord): number | null => {
+    const dbYear = s.year ?? s.studentDetails?.year;
+    if (typeof dbYear === "number" && dbYear >= 1 && dbYear <= 4) return dbYear;
+    if (typeof dbYear === "string" && /^\d$/.test(dbYear) && Number(dbYear) >= 1 && Number(dbYear) <= 4) return Number(dbYear);
+    const fromRoll = s.roll ? getStudentYearFromRoll(s.roll) : null;
+    if (fromRoll && fromRoll >= 1 && fromRoll <= 4) return fromRoll;
+    return dbYear != null ? Number(dbYear) || null : null;
+  }, []);
   // The s.course column is now DB-derived (trg_sync_student_derived,
   // migration 20261227000002), so prefer it; fall back to the roll-derived
   // programme if the column is still polluted (e.g. a row missed by the
@@ -562,8 +611,8 @@ const api = useApi();
     const overview: Array<{ label: string; value: React.ReactNode }> = [
       { label: "Roll", value: <code className="font-mono">{s.roll || "—"}</code> },
       { label: "Course", value: courseOf(s) },
-      { label: "Branch", value: branchOf(s) },
-      { label: "Year", value: s.year != null ? `Year ${s.year}` : "—" },
+      { label: "Branch", value: branchLabel(branchOf(s)) },
+      { label: "Year", value: (() => { const y = yearOf(s); return y ? `Year ${y}` : "—"; })() },
       { label: "Email", value: s.email || "—" },
       { label: "Phone", value: s.phone || d.mobile || "—" },
       { label: "Guardian", value: d.guardianName ?? d.fatherGuardianName ?? "—" },
@@ -861,8 +910,8 @@ const api = useApi();
                           {courseOf(s)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-text-secondary text-xs font-semibold">{branchOf(s)}</td>
-                      <td className="px-4 py-3 text-text-secondary text-xs">{s.year ? `Year ${s.year}` : "—"}</td>
+                      <td className="px-4 py-3 text-text-secondary text-xs font-semibold">{branchLabel(branchOf(s))}</td>
+                      <td className="px-4 py-3 text-text-secondary text-xs">{(() => { const y = yearOf(s); return y ? `Year ${y}` : "—"; })()}</td>
                       <td className="px-4 py-3">
                         <select
                           value={s.status}
