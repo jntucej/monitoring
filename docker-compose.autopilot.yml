@@ -49,7 +49,7 @@
   },
   "networks": {
     "gate-net": {
-      "name": "compose_gate-net",
+      "name": "monitoring_gate-net",
       "external": true
     }
   }

@@ -10,7 +10,7 @@ BASE_DIR="/opt/monitoring"
 ENV_FILE="${BASE_DIR}/env/production.env"
 LOG_FILE="/var/log/gate-comprehensive-heal.log"
 TELEGRAM_SCRIPT="${COMPOSE_DIR}/scripts/telegram-notify.sh"
-COMPOSE=(docker compose --project-directory "$BASE_DIR" -f "${COMPOSE_DIR}/docker-compose.yml" --env-file "$ENV_FILE")
+COMPOSE=(docker compose --project-directory "$BASE_DIR" -f "${COMPOSE_DIR}/docker-compose.yml" -f "${COMPOSE_DIR}/docker-compose.autopilot.yml" --env-file "$ENV_FILE")
 
 log() {
   echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
@@ -24,7 +24,7 @@ cd "$COMPOSE_DIR" || exit 1
 heal_needed=0
 
 # 1. Every expected container must exist and be running.
-expected="gate_postgres gate_redis gate_web gate_caddy gate_worker gate_prometheus gate_keycloak gate_keycloak_postgres gate_alertmanager gate_llm_proxy"
+expected="gate_postgres gate_redis gate_web gate_caddy gate_worker gate_prometheus gate_keycloak gate_keycloak_postgres gate_alertmanager gate_llm_proxy gate_autopilot"
 for c in $expected; do
   state=$(docker inspect -f '{{.State.Status}}' "$c" 2>/dev/null || echo missing)
   if [ "$state" != "running" ]; then
