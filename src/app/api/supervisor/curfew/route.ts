@@ -4,6 +4,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/roles";
+import { log } from "@/lib/log";
 
 const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
@@ -37,7 +38,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
       ORDER BY s.score ASC, u.name ASC
       LIMIT 500`,
     params
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
 
   // Overnight movement (last 24h) — who is in/out of campus now.
   const { rows: occupancy } = await query<{
@@ -59,7 +60,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
       WHERE u.role = 'student' AND u.status = 'ACTIVE'
       ORDER BY u.name ASC
       LIMIT 500`
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
 
   const totalScores = scores.length;
   const lateCount = scores.filter((s: { late_returns: number }) => s.late_returns > 0).length;

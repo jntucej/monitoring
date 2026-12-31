@@ -236,7 +236,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
           AND sender_kind = 'agent'
           AND created_at >= NOW() - INTERVAL '1 minute'`,
       [membership.id],
-    ).catch(() => ({ rows: [{ cnt: 0 }] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ cnt: 0 }] }); });
 
     if ((rateRows[0]?.cnt ?? 0) >= 10) {
       return fail("RATE_LIMITED", "Too many @agent requests in this group. Please wait a minute.", 429);
@@ -345,7 +345,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
           AND metadata->>'bot' IS NOT NULL
           AND created_at >= NOW() - INTERVAL '1 minute'`,
       [membership.id],
-    ).catch(() => ({ rows: [{ cnt: 0 }] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ cnt: 0 }] }); });
     if ((botRateRows[0]?.cnt ?? 0) >= 5) {
       return fail("RATE_LIMITED", "Too many @bot requests in this group. Please wait a minute.", 429);
     }

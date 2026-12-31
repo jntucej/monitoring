@@ -4,6 +4,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/supervisor/shift
@@ -17,7 +18,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     query<{ count: string }>(
       `SELECT COUNT(*) AS count FROM alerts
        WHERE resolved = FALSE AND severity IN ('critical', 'high')`
-    ).catch(() => ({ rows: [{ count: "0" }] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ count: "0" }] }); }),
 
     query<{ total: string; staffed: string }>(
       `SELECT
@@ -26,26 +27,22 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
        FROM locations g
        WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))`,
       [auth.supervisedGates && auth.supervisedGates.length > 0 ? auth.supervisedGates : null]
-    ).catch(() => ({ rows: [{ total: "0", staffed: "0" }] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ total: "0", staffed: "0" }] }); }),
 
     query<{
       shift_id: string;
       started_at: string;
       ends_at: string;
     }>(
-      `SELECT
-         '${new Date().toISOString().slice(0, 13)}' AS shift_id,
-         date_trunc('hour', NOW())::text AS started_at,
-         (date_trunc('hour', NOW()) + INTERVAL '8 hours')::text AS ends_at`
-    ).catch(() => ({
-      rows: [
-        {
-          shift_id: new Date().toISOString().slice(0, 13),
-          started_at: new Date().toISOString(),
-          ends_at: new Date(Date.now() + 8 * 3600_000).toISOString(),
-        },
-      ],
-    })),
+      `SELECT id::text AS shift_id, starts_at::text AS started_at, ends_at::text AS ends_at
+         FROM public.security_shifts
+        WHERE supervisor_id = $1::uuid
+          AND status IN ('active','published','scheduled')
+          AND ends_at >= NOW()
+        ORDER BY starts_at ASC
+        LIMIT 1`,
+      [auth.userId],
+    ),
   ]);
 
   const incidentsCount = Number(incidentsRes.rows[0]?.count || 0);
@@ -53,14 +50,16 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   const staffedGates = Number(gatesRes.rows[0]?.staffed || 0);
   const isClean = incidentsCount === 0 && (totalGates === 0 || staffedGates === totalGates);
 
-  const shift = shiftRes.rows[0];
+  const shift = shiftRes.rows[0] ?? null;
 
   return ok({
-    shift: {
-      shiftId: shift.shift_id,
-      startedAt: shift.started_at,
-      endsAt: shift.ends_at,
-    },
+    shift: shift
+      ? {
+          shiftId: shift.shift_id,
+          startedAt: shift.started_at,
+          endsAt: shift.ends_at,
+        }
+      : null,
     isClean,
     unresolvedIncidents: incidentsCount,
     gateCoverage: {

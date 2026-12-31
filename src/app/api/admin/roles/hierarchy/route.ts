@@ -1,6 +1,6 @@
 // src/app/api/admin/roles/hierarchy/route.ts
-// GET /api/admin/roles/hierarchy — role hierarchy for admin composite modules.
-// Admin/sysadmin only. Reads from public.config_roles_registry.
+// GET /api/admin/roles/hierarchy — role registry for admin composite modules.
+// Admin/sysadmin only. Reads real public.config_roles_registry columns.
 
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
@@ -9,30 +9,38 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { log } from "@/lib/log";
 
+type RoleRow = {
+  code: string;
+  display_name: string;
+  is_privileged: boolean;
+  is_super: boolean;
+  is_active: boolean;
+  created_at: string;
+};
+
 async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
-    const { rows } = await query(
-      `SELECT role_key, role_value, scope, parent_role, is_active, created_at
+    const { rows } = await query<RoleRow>(
+      `SELECT code, display_name, is_privileged, is_super, is_active, created_at
        FROM public.config_roles_registry
-       ORDER BY role_key`
-    ).catch((err) => {
-      log.error({ msg: "admin.roles.hierarchy.query.failed", err: String(err) });
-      return { rows: [] as never[] };
-    });
+       ORDER BY code`
+    );
 
     return ok({
       count: rows.length,
-      hierarchy: rows.map((row: Record<string, unknown>) => ({
-        key: row.role_key,
-        value: row.role_value,
-        scope: row.scope,
-        parentRole: row.parent_role,
+      hierarchy: rows.map((row) => ({
+        key: row.code,
+        value: row.display_name,
+        scope: row.is_super ? "super" : row.is_privileged ? "privileged" : "standard",
+        parentRole: null,
         isActive: row.is_active,
+        isPrivileged: row.is_privileged,
+        isSuper: row.is_super,
         createdAt: row.created_at,
       })),
     });
   } catch (err) {
-    console.error("admin/roles/hierarchy GET:", err);
+    log.error({ msg: "admin.roles.hierarchy.query.failed", err: String(err) });
     return fail("INTERNAL_ERROR", "Failed to load role hierarchy.", 500);
   }
 }

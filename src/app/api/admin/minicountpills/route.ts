@@ -1,5 +1,5 @@
 // src/app/api/admin/minicountpills/route.ts
-// GET /api/admin/minicountpills — mini count pills widget data.
+// GET /api/admin/minicountpills — user count pills for admin widgets.
 // Admin/sysadmin only.
 
 import { NextRequest } from "next/server";
@@ -7,23 +7,32 @@ import { withAuthorization } from "@/middleware/authorization";
 import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
-import { log } from "@/lib/log";
 
 async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
-    const [{ rows: users }] = await Promise.all([
-      query(`SELECT count(*) as total FROM public.users`)
-        .catch(() => ({ rows: [{ total: 0 }] })),
-      query(`SELECT count(*) as active FROM public.users WHERE status = 'active'`)
-        .catch(() => ({ rows: [{ active: 0 }] })),
-      query(`SELECT count(*) as pending FROM public.users WHERE status = 'pending'`)
-        .catch(() => ({ rows: [{ pending: 0 }] })),
-    ]);
+    const { rows } = await query<{
+      total: number;
+      active: number;
+      suspended: number;
+      locked: number;
+      disabled: number;
+    }>(
+      `SELECT count(*)::int AS total,
+              count(*) FILTER (WHERE status = 'ACTIVE')::int AS active,
+              count(*) FILTER (WHERE status = 'SUSPENDED')::int AS suspended,
+              count(*) FILTER (WHERE status = 'LOCKED')::int AS locked,
+              count(*) FILTER (WHERE status = 'DISABLED')::int AS disabled
+         FROM public.users
+        WHERE deleted_at IS NULL`,
+    );
+    const row = rows[0];
 
     return ok({
-      totalUsers: Number(users[0]?.total ?? 0),
-      activeUsers: Number(users[0]?.active ?? 0),
-      pendingUsers: Number(users[0]?.pending ?? 0),
+      totalUsers: Number(row?.total ?? 0),
+      activeUsers: Number(row?.active ?? 0),
+      suspendedUsers: Number(row?.suspended ?? 0),
+      lockedUsers: Number(row?.locked ?? 0),
+      disabledUsers: Number(row?.disabled ?? 0),
     });
   } catch (err) {
     console.error("admin/minicountpills GET:", err);

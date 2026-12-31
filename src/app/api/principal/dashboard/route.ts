@@ -49,9 +49,9 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
                AND updated_at::date = CURRENT_DATE
            ) AS today_decisions
          FROM permissions`
-      ).catch(() => ({
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({
         rows: [{ pending: "0", escalated: "0", overdue: "0", today_decisions: "0" }],
-      })),
+      }); }),
 
       // Priority items — permissions table has `status`, not `resolved`;
       // qualify the column to avoid the "ambiguous" error when joined.
@@ -90,7 +90,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
          JOIN users u ON u.id = p.requester_user_id
          WHERE p.current_stage = 'principal'
            AND p.status IN ('PENDING','ESCALATED')`
-      ).catch(() => ({ rows: [{ students: "0", faculty: "0", total: "0" }] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ students: "0", faculty: "0", total: "0" }] }); }),
 
       // Pending breakdown by workflow type (student / faculty / hostel / exam / staff_leave / other)
       query<{ workflow_type: string; pending: string; escalated: string; overdue: string }>(
@@ -103,7 +103,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
            AND p.status IN ('PENDING','ESCALATED')
          GROUP BY p.workflow_type
          ORDER BY COUNT(*) DESC`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       // Waiting time: median + max days any pending item has sat in the principal queue
       query<{ median_days: string; max_days: string }>(
@@ -116,7 +116,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
            WHERE p.current_stage IN ('principal','warden_or_principal')
              AND p.status IN ('PENDING','ESCALATED')
          ) t`
-      ).catch(() => ({ rows: [{ median_days: "0", max_days: "0" }] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ median_days: "0", max_days: "0" }] }); }),
 
       // Delegation health
       query<{
@@ -133,7 +133,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
            0 AS expired_today
          FROM delegation_rules
          WHERE workflow_type IN ('hostel','exam','memo','staff_leave')`
-      ).catch(() => ({ rows: [{ active: "0", expiring_soon: "0", expired_today: "0" }] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ active: "0", expiring_soon: "0", expired_today: "0" }] }); }),
 
       // Emergency items
       query<{
@@ -167,7 +167,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
               AND user_id IN (SELECT id FROM users WHERE role = 'student')) AS today_candidates
          FROM permissions
          WHERE workflow_type = 'exam'`
-      ).catch(() => ({ rows: [{ pending_clearances: "0", today_candidates: "0" }] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ pending_clearances: "0", today_candidates: "0" }] }); }),
 
       // Legacy fallback for alerts (PrincipalDashboardPanel, RoleConsole, etc.).
       // alerts table has no location_name column — join gates for the name.

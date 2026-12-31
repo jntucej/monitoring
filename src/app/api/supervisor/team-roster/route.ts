@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
-import { ok } from "@/server/http/response";
+import { fail, ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/supervisor/team-roster
@@ -34,7 +35,7 @@ async function handleGet(req: NextRequest) {
     whereCategory = ` AND ed.staff_category = $${params.length}`;
   }
 
-  const { rows } = await query<{
+  let rows: Array<{
     id: string;
     name: string;
     role: string;
@@ -46,8 +47,22 @@ async function handleGet(req: NextRequest) {
     first_in_time: string | null;
     photo_url: string | null;
     phone_tail: string | null;
-  }>(
-    `SELECT
+  }>;
+  try {
+    const result = await query<{
+      id: string;
+      name: string;
+      role: string;
+      staff_category: string | null;
+      designation: string | null;
+      location_id: string | null;
+      location_name: string | null;
+      current_status: "IN" | "OUT" | null;
+      first_in_time: string | null;
+      photo_url: string | null;
+      phone_tail: string | null;
+    }>(
+      `SELECT
        u.id, u.name, u.role,
        ed.staff_category, ed.designation,
        COALESCE(co.last_location_id, u.location_id) AS location_id,
@@ -73,9 +88,14 @@ async function handleGet(req: NextRequest) {
        g.name NULLS LAST,
        ed.staff_category NULLS LAST,
        u.name
-     LIMIT 500`,
-    params
-  ).catch(() => ({ rows: [] }));
+       LIMIT 500`,
+      params
+    );
+    rows = result.rows;
+  } catch (err) {
+    log.error({ msg: "supervisor.team_roster.get.failed", err: String(err) });
+    return fail("INTERNAL_ERROR", "Failed to load team roster.", 500);
+  }
 
   // Group by category for the UI
   const groups: Record<string, Array<(typeof rows)[number]>> = {};

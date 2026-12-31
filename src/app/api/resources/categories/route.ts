@@ -3,12 +3,13 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { z } from "zod";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /** GET /api/resources/categories — predefined library categories (extensible). */
 export const GET = withApiChain(async () => {
   const { rows } = await query<{ code: string; name: string }>(
     `SELECT code, name FROM public.resource_categories ORDER BY sort_order, code`,
-  ).catch(() => ({ rows: [] as { code: string; name: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as { code: string; name: string }[] }); });
 
   // Fall back to the canonical predefined set if no categories have been
   // configured yet. This is the only place the list is defined.

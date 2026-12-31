@@ -7,6 +7,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface StaffRecordRow {
   id: string;
@@ -42,7 +43,7 @@ async function implGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCont
       WHERE u.id = $1::uuid
       LIMIT 1`,
     [staffId],
-  ).catch(() => ({ rows: [] as StaffRecordRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as StaffRecordRow[] }); });
 
   const r = rows[0];
   if (!r) return fail("NOT_FOUND", "Staff/faculty record not found", 404);

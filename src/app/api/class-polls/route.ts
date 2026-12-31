@@ -19,6 +19,7 @@ import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import { logAuditEvent } from "@/lib/audit";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 const ALL_CHAT_ROLES = [
   "student", "faculty", "staff", "hod", "deputy_warden", "hostel_manager",
@@ -158,7 +159,7 @@ async function notifyClassCr(groupClassId: string | null, pollId: string, questi
         JSON.stringify({ pollId, question, anonymous, type: "poll" }),
         groupClassId,
       ],
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as { n: number }[] }); });
     if (ins.length === 0) {
       // fall back to the role lane (no CR row → notify the CR role generally)
       await query(

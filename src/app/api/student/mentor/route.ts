@@ -56,7 +56,7 @@ async function implGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       WHERE person_id = $1
         AND date > now() - INTERVAL '60 days'`,
     [studentId],
-  ).catch(() => ({ rows: [{ present: "0", total: "0" }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ present: "0", total: "0" }] }); });
 
   const present = Number(attRes.rows[0]?.present ?? 0);
   const total = Number(attRes.rows[0]?.total ?? 0);
@@ -66,17 +66,16 @@ async function implGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT COUNT(*)::text AS n
        FROM public.complaints
       WHERE (on_behalf_of_id = $1 OR raised_by = $1)
-        AND deleted_at IS NULL
         AND status = 'submitted'`,
     [studentId],
-  ).catch(() => ({ rows: [{ n: "0" }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: "0" }] }); });
 
   const noteRes = await query<{ n: string }>(
     `SELECT COUNT(*)::text AS n
        FROM public.mentee_counseling_notes
       WHERE student_id = $1`,
     [studentId],
-  ).catch(() => ({ rows: [{ n: "0" }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: "0" }] }); });
 
   return ok({
     mentor: row

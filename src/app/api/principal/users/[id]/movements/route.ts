@@ -16,6 +16,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface MovementRow {
   id: string;
@@ -142,7 +143,7 @@ async function implGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCont
       WHERE u.id = $1::uuid
       LIMIT 1`,
     [userId],
-  ).catch(() => ({ rows: [] as PersonRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as PersonRow[] }); });
 
   const person = personRows[0];
   if (!person) return fail("NOT_FOUND", "User not found", 404);
@@ -165,7 +166,7 @@ async function implGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCont
       ORDER BY ml.timestamp DESC
       LIMIT 500`,
     params,
-  ).catch(() => ({ rows: [] as MovementRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as MovementRow[] }); });
 
   const analytics = buildAnalytics(mvtRows);
 

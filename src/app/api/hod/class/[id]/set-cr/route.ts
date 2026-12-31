@@ -17,6 +17,7 @@ import { assertCsrf } from "@/lib/csrf";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 function getId(req: NextRequest): string {
   const segments = new URL(req.url).pathname.split("/").filter(Boolean);
@@ -31,14 +32,14 @@ async function chairedDepartments(userId: string): Promise<string[]> {
   const home = await query<{ department_id: string | null }>(
     `SELECT department_id FROM public.users WHERE id = $1::uuid LIMIT 1`,
     [userId],
-  ).catch(() => ({ rows: [] as { department_id: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as { department_id: string | null }[] }); });
   const homeCode = home.rows[0]?.department_id;
   if (homeCode) codes.add(homeCode);
 
   const junction = await query<{ department_id: string }>(
     `SELECT department_id FROM public.user_departments WHERE user_id = $1::uuid`,
     [userId],
-  ).catch(() => ({ rows: [] as { department_id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as { department_id: string }[] }); });
   for (const r of junction.rows) if (r.department_id) codes.add(r.department_id);
 
   return Array.from(codes);
@@ -94,7 +95,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
        WHERE sd.user_id = $1::uuid
        LIMIT 1`,
     [studentId, classId],
-  ).catch(() => ({ rows: [] as { user_id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as { user_id: string }[] }); });
 
   // Fall back to an explicit class_id link if the department-triple join misses
   // (some rosters are linked directly via student_details.class_id).
@@ -104,7 +105,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
       `SELECT user_id::text AS user_id FROM public.student_details
         WHERE user_id = $1::uuid AND class_id = $2::uuid LIMIT 1`,
       [studentId, classId],
-    ).catch(() => ({ rows: [] as { user_id: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as { user_id: string }[] }); });
     isInClass = direct.length > 0;
   }
   if (!isInClass) {

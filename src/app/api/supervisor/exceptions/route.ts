@@ -4,6 +4,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/roles";
+import { log } from "@/lib/log";
 
 const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
@@ -39,7 +40,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
       ORDER BY ml.timestamp DESC
       LIMIT 500`,
     [date]
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
 
   // Repeated-scan suspects: same user, same gate, same direction within 60s.
   const { rows: repeats } = await query<{
@@ -70,7 +71,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
       ORDER BY b.scan_count DESC, b.window_start DESC
       LIMIT 100`,
     [date]
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
 
   return ok({
     date,

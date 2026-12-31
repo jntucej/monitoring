@@ -5,6 +5,7 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
 import type { Role } from "@/lib/roles";
+import { log } from "@/lib/log";
 
 const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
@@ -38,7 +39,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
            FROM public.locations
           WHERE latitude IS NOT NULL AND longitude IS NOT NULL
           ORDER BY name ASC`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       // Duty posts with coordinates.
       query<{
@@ -50,12 +51,12 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
         lng: number | null;
       }>(
         `SELECT sp.id::text, sp.code, sp.name, sp.kind,
-                cl.latitude::float8 AS lat, cl.longitude::float8 AS lng
+                cl.lat::float8 AS lat, cl.lng::float8 AS lng
            FROM public.security_posts sp
            LEFT JOIN public.campus_locations cl ON cl.id = sp.location_id
           WHERE sp.active = TRUE
           ORDER BY sp.code ASC`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       // Guard GPS observations (real rows only, with staleness window).
       query<{
@@ -75,7 +76,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
            JOIN public.users u ON u.id = sgl.user_id
           WHERE sgl.updated_at > NOW() - INTERVAL '10 minutes'
           ORDER BY sgl.updated_at DESC`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       // Open assistance requests (student/guardian dispatch).
       query<{
@@ -94,7 +95,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
           WHERE r.status IN ('open','assigned','en_route')
             AND r.created_at > NOW() - INTERVAL '24 hours'
           ORDER BY r.created_at DESC LIMIT 50`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       // Post occupancy (which posts are uncovered → marker attention).
       query<{ post_id: string; post_code: string; post_name: string }> (
@@ -106,7 +107,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
                WHERE spa.post_id = p.id AND spa.status = 'checked_in' AND spa.checked_out_at IS NULL
             )
           ORDER BY p.code ASC`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
     ]);
 
   // Merge guard GPS + assistance into one marker list, marking each source.

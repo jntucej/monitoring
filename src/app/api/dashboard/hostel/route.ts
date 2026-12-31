@@ -22,7 +22,7 @@ async function handleGet() {
        LEFT JOIN student_details sd ON sd.user_id = u.id
       WHERE p.workflow_type = 'hostel'
         AND p.status IN ('PENDING','ESCALATED')`
-    ).catch(() => ({ rows: [{ boys_pending: 0, girls_pending: 0, pending: 0 }] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ boys_pending: 0, girls_pending: 0, pending: 0 }] }); }),
     // Stage funnel
     query(
       `SELECT p.current_stage AS stage, COUNT(*)::int AS count
@@ -55,7 +55,7 @@ async function handleGet() {
          (SELECT COUNT(*) FROM users WHERE role = 'operator' AND biometric_gate_at IS NOT NULL) AS gate_done
          FROM student_details sd
          LEFT JOIN users u ON u.id = sd.user_id`
-    ).catch(() => ({ rows: [{ hostel_total: 0, hostel_done: 0, gate_total: 0, gate_done: 0 }] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ hostel_total: 0, hostel_done: 0, gate_total: 0, gate_done: 0 }] }); }),
   ]);
 
   const c = countsRes.rows[0];

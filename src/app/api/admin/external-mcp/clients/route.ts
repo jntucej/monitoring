@@ -14,13 +14,13 @@ import { withAdminMutation } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import {
   registerExternalClient,
-  listExternalClientsForOwner,
   getExternalClient,
   suspendExternalClient,
   revokeExternalClient,
   reactivateExternalClient,
 } from "@/lib/mcp/security/client-registry";
 import { recordMcpRevocation } from "@/lib/mcp/security/telemetry";
+import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
 // ── GET: list clients ────────────────────────────────────────────────────────
@@ -32,20 +32,57 @@ async function handleGet(
   const url = new URL(req.url);
   const ownerId = url.searchParams.get("ownerId");
 
-  // If ownerId is provided, list that owner's clients; otherwise list all
-  // (admin-only access). In production, RLS on external_mcp_clients would
-  // enforce this; for the in-memory dev phase, the route itself is the gate.
-  if (ownerId) {
-    const clients = await listExternalClientsForOwner(ownerId);
-    return ok({ clients: clients.map(toPublicRecord) });
-  }
+  // List clients from the real public.external_mcp_clients table. ownerId
+  // narrows the result to one owner; admin/sysadmin can list all.
+  const { rows } = ownerId
+    ? await query<{
+        client_id: string;
+        name: string;
+        owner_id: string;
+        scopes: unknown;
+        status: string;
+        created_at: string;
+        expires_at: string | null;
+        last_activity_at: string | null;
+      }>(
+        `SELECT client_id::text AS client_id, name, owner_id::text AS owner_id,
+                scopes, status, created_at::text AS created_at,
+                expires_at::text AS expires_at, last_activity_at::text AS last_activity_at
+           FROM public.external_mcp_clients
+          WHERE owner_id = $1::uuid
+          ORDER BY created_at DESC`,
+        [ownerId],
+      )
+    : await query<{
+        client_id: string;
+        name: string;
+        owner_id: string;
+        scopes: unknown;
+        status: string;
+        created_at: string;
+        expires_at: string | null;
+        last_activity_at: string | null;
+      }>(
+        `SELECT client_id::text AS client_id, name, owner_id::text AS owner_id,
+                scopes, status, created_at::text AS created_at,
+                expires_at::text AS expires_at, last_activity_at::text AS last_activity_at
+           FROM public.external_mcp_clients
+          ORDER BY created_at DESC
+          LIMIT 500`,
+      );
 
-  // List all — for admin visibility. In production this would query the DB.
-  // For the in-memory phase, we expose a minimal summary.
-  return ok({
-    clients: [],
-    note: "In-memory registry: use ownerId filter to list a specific owner's clients. DB persistence pending.",
-  });
+  const clients = rows.map((r) => ({
+    clientId: r.client_id,
+    name: r.name,
+    ownerId: r.owner_id,
+    scopes: Array.isArray(r.scopes) ? (r.scopes as string[]) : [],
+    status: r.status as "active" | "suspended" | "revoked",
+    createdAt: r.created_at,
+    expiresAt: r.expires_at,
+    lastActivityAt: r.last_activity_at,
+  }));
+
+  return ok({ clients: clients.map(toPublicRecord) });
 }
 
 function toPublicRecord(client: {
@@ -59,14 +96,16 @@ function toPublicRecord(client: {
   lastActivityAt: string | null;
 }) {
   return {
+    id: client.clientId,
     clientId: client.clientId,
     name: client.name,
     ownerId: client.ownerId,
     scopes: client.scopes,
     status: client.status,
     createdAt: client.createdAt,
-    expiresAt: client.expiresAt,
+    expiresAt: client.expiresAt ?? "",
     lastActivityAt: client.lastActivityAt,
+    lastUsed: client.lastActivityAt ?? "—",
     // secretHash is NEVER exposed.
   };
 }

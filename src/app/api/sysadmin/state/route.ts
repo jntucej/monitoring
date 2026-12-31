@@ -279,13 +279,13 @@ async function pgDatabaseStats() {
          COUNT(*) FILTER (WHERE state = 'active')::int AS active,
          COUNT(*) FILTER (WHERE state = 'idle')::int AS idle
        FROM pg_stat_activity WHERE datname = current_database()`,
-    ).catch(() => ({ rows: [{ total: 0, active: 0, idle: 0 }] } as never)),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ total: 0, active: 0, idle: 0 }] } as never); }),
     query<{ size_bytes: number }>(
       `SELECT pg_database_size(current_database())::bigint AS size_bytes`,
-    ).catch(() => ({ rows: [{ size_bytes: 0 }] } as never)),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ size_bytes: 0 }] } as never); }),
     query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM pg_locks WHERE NOT granted`,
-    ).catch(() => ({ rows: [{ n: 0 }] } as never)),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] } as never); }),
   ]);
   return {
     connections: {

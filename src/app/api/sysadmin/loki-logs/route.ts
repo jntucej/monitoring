@@ -35,7 +35,7 @@ async function handleGet(req: NextRequest) {
 
   try {
     const [labelsRes, rangeRes] = await Promise.all([
-      lokiLabelValues("container").catch(() => ({ data: [] as string[] })),
+      lokiLabelValues("container"),
       lokiQueryRange(logql, startNs.toString(), endNs.toString(), limit),
     ]);
 
@@ -73,47 +73,57 @@ async function handleGet(req: NextRequest) {
   } catch (err: unknown) {
     // Graceful fallback to DB audit/security/worker logs if mon_loki is not on the same Docker network
     const fallbackEntries: LokiLogEntry[] = [];
+    let auditRes;
+    let alertRes;
+    let workerRes;
     try {
-      const [auditRes, alertRes, workerRes] = await Promise.all([
+      [auditRes, alertRes, workerRes] = await Promise.all([
         query<{ action: string; role: string; created_at: string }>(
-          `SELECT action, role, created_at FROM public.audit_events ORDER BY created_at DESC LIMIT 40`
-        ).catch(() => ({ rows: [] })),
-        query<{ severity: string; alert_type: string; message: string; source: string; created_at: string }>(
-          `SELECT severity, alert_type, message, source, created_at FROM public.security_alerts ORDER BY created_at DESC LIMIT 30`
-        ).catch(() => ({ rows: [] })),
+          `SELECT action, role_context AS role, created_at FROM public.audit_events ORDER BY created_at DESC LIMIT 40`
+        ),
+        query<{ severity: string; status: string; message: string; created_at: string }>(
+          `SELECT severity, status, COALESCE(message, '') AS message, created_at FROM public.security_alerts ORDER BY created_at DESC LIMIT 30`
+        ),
         query<{ job_name: string; last_status: string; last_error: string | null; last_run_at: string }>(
           `SELECT job_name, last_status, last_error, last_run_at FROM public.worker_job_heartbeats ORDER BY last_run_at DESC LIMIT 20`
-        ).catch(() => ({ rows: [] })),
+        ),
       ]);
-
-      for (const r of redactSensitiveFields(auditRes.rows) as Array<{ action: string; role: string; created_at: string }>) {
-        fallbackEntries.push({
-          ts: new Date(r.created_at).toISOString(),
-          container: "gate_web (audit)",
-          level: "info",
-          line: `[${r.role}] ${r.action}`,
-        });
-      }
-      for (const r of redactSensitiveFields(alertRes.rows) as Array<{ severity: string; alert_type: string; message: string; source: string; created_at: string }>) {
-        fallbackEntries.push({
-          ts: new Date(r.created_at).toISOString(),
-          container: `gate_security (${r.source || "alert"})`,
-          level: r.severity === "critical" || r.severity === "high" ? "error" : "warn",
-          line: `[${r.alert_type}] ${r.message}`,
-        });
-      }
-      for (const r of redactSensitiveFields(workerRes.rows) as Array<{ job_name: string; last_status: string; last_error: string | null; last_run_at: string }>) {
-        fallbackEntries.push({
-          ts: new Date(r.last_run_at).toISOString(),
-          container: "gate_worker",
-          level: r.last_status === "error" ? "error" : "info",
-          line: `job=${r.job_name} status=${r.last_status}${r.last_error ? ` err=${r.last_error}` : ""}`,
-        });
-      }
-      fallbackEntries.sort((a, b) => (a.ts < b.ts ? 1 : -1));
-    } catch {
-      /* ignore */
+    } catch (dbErr) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "LOG_FALLBACK_FAILED",
+          message: "Loki is unreachable and the database log fallback also failed.",
+        },
+        { status: 503 },
+      );
     }
+
+    for (const r of redactSensitiveFields(auditRes.rows) as Array<{ action: string; role: string; created_at: string }>) {
+      fallbackEntries.push({
+        ts: new Date(r.created_at).toISOString(),
+        container: "gate_web (audit)",
+        level: "info",
+        line: `[${r.role}] ${r.action}`,
+      });
+    }
+    for (const r of redactSensitiveFields(alertRes.rows) as Array<{ severity: string; status: string; message: string; created_at: string }>) {
+      fallbackEntries.push({
+        ts: new Date(r.created_at).toISOString(),
+        container: "gate_security (alert)",
+        level: r.severity === "critical" || r.severity === "high" ? "error" : "warn",
+        line: `[${r.severity}/${r.status}] ${r.message}`,
+      });
+    }
+    for (const r of redactSensitiveFields(workerRes.rows) as Array<{ job_name: string; last_status: string; last_error: string | null; last_run_at: string }>) {
+      fallbackEntries.push({
+        ts: new Date(r.last_run_at).toISOString(),
+        container: "gate_worker",
+        level: r.last_status === "error" ? "error" : "info",
+        line: `job=${r.job_name} status=${r.last_status}${r.last_error ? ` err=${r.last_error}` : ""}`,
+      });
+    }
+    fallbackEntries.sort((a, b) => (a.ts < b.ts ? 1 : -1));
 
     const filtered = safeSearch
       ? fallbackEntries.filter((e) => e.line.toLowerCase().includes(safeSearch.toLowerCase()) || e.container.toLowerCase().includes(safeSearch.toLowerCase()))

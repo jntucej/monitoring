@@ -76,9 +76,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
          JOIN users u ON u.id = p.requester_user_id
          WHERE u.department_id = ANY($1::text[])`,
         [deptIn]
-      ).catch(() => ({
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({
         rows: [{ pending: "0", escalated: "0", overdue: "0", today_decisions: "0" }],
-      })),
+      }); }),
 
       // Top-priority approvals
       query<{
@@ -138,9 +138,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
            AND u.role IN ('faculty','hod')
            AND u.status = 'ACTIVE'`,
         [deptIn]
-      ).catch(() => ({
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({
         rows: [{ total: "0", present_today: "0", late_today: "0", absent_today: "0" }],
-      })),
+      }); }),
 
       // Student counts for the department
       query<{ total: string; on_campus: string; off_campus: string }>(
@@ -153,7 +153,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
          WHERE u.department_id = ANY($1::text[])
            AND u.role = 'student'`,
         [deptIn]
-      ).catch(() => ({ rows: [{ total: "0", on_campus: "0", off_campus: "0" }] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ total: "0", on_campus: "0", off_campus: "0" }] }); }),
 
       // Department ranking vs peers (today's attendance)
       query<{
@@ -191,9 +191,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           ORDER BY rate DESC
           LIMIT 1`,
         [deptIn]
-      ).catch(() => ({
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({
         rows: [{ my_dept: deptId, my_rate: "0", college_avg: "0", my_rank: "0", total_depts: "0" }],
-      })),
+      }); }),
 
       // Today's class schedule
       query<{
@@ -285,7 +285,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
                       AND p.updated_at >= NOW() - INTERVAL '7 days'), 0)::numeric AS avg_response_sec
          FROM buckets`,
         [deptIn]
-      ).catch(() => ({ rows: [{ this_week: "0", last_week: "0", avg_response_sec: "0" }] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ this_week: "0", last_week: "0", avg_response_sec: "0" }] }); }),
     ]);
 
   const c = countsRes.rows[0];

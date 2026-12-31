@@ -36,7 +36,7 @@ async function messInchargeState(
   // Approved >=3-day rebates for today (live rebate-or-bill state).
   const rebates = await query<{ n: number }>(
     `SELECT COUNT(*) AS n FROM mess_rule_violations WHERE lower(severity)='low'`,
-  ).catch(() => ({ rows: [{ n: 0 }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] }); });
   const activeRebateAbsentees = Number(rebates.rows[0]?.n ?? 0);
   const netPlates = Math.max(0, totalResidents - activeRebateAbsentees);
 
@@ -109,7 +109,7 @@ async function messInchargeState(
             COUNT(*) AS review_count
        FROM mess_meal_reviews r
       WHERE r.created_at > now() - interval '7 days'`,
-  ).catch(() => ({ rows: [{ avg_rating: 0, review_count: 0 }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ avg_rating: 0, review_count: 0 }] }); });
 
   return {
     role: "MESS_INCHARGE",

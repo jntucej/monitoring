@@ -57,15 +57,20 @@ export default function SysadminConsoleLayout({
   // Poll the aggregator; every successful refresh replaces the whole payload so
   // the sidebar minis + badges re-derive live. `json.data ?? null` because the
   // envelope is ok(payload) but we tolerate a bare payload too.
-  // The sysadmin console is a dark mission console. On light-mode OSes the
-  // surface tokens would otherwise render white. Force the dark slate palette
-  // on <html> for the lifetime of any sysadmin page so the whole console (and
-  // every sub-route) stays dark — no per-page scope to forget.
+  // The sysadmin console uses the light graphite palette. Force light mode on
+  // <html> for the lifetime of any sysadmin page so a persisted dark theme or
+  // OS dark preference cannot tint the console, then restore on unmount.
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute("data-mode", "dark");
+    const prevMode = root.getAttribute("data-mode");
+    const prevTheme = root.getAttribute("data-theme");
+    root.setAttribute("data-mode", "light");
+    root.setAttribute("data-theme", "default");
     return () => {
-      root.removeAttribute("data-mode");
+      if (prevMode === null) root.removeAttribute("data-mode");
+      else root.setAttribute("data-mode", prevMode);
+      if (prevTheme === null) root.removeAttribute("data-theme");
+      else root.setAttribute("data-theme", prevTheme);
     };
   }, []);
   useEffect(() => {

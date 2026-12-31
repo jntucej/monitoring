@@ -1,13 +1,14 @@
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
-import { ok } from "@/server/http/response";
+import { fail, ok } from "@/server/http/response";
+import { log } from "@/lib/log";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
 type Surface = "all" | "student" | "faculty" | "approver" | "operator" | "admin";
 type Timeframe = "24h" | "7d" | "30d";
 
-async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
+async function handleGetImpl(req: NextRequest, _context?: { auth: AuthContext }) {
   const surface = (req.nextUrl.searchParams.get("surface") || "all") as Surface;
   const timeframe = (req.nextUrl.searchParams.get("timeframe") || "24h") as Timeframe;
   const hours = timeframe === "30d" ? 720 : timeframe === "7d" ? 168 : 24;
@@ -28,11 +29,11 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
          COUNT(*) FILTER (WHERE role IN ('faculty', 'hod')) AS faculty,
          COUNT(*) FILTER (WHERE role NOT IN ('student', 'faculty', 'hod')) AS staff
        FROM users WHERE status = 'ACTIVE'`
-    ).catch(() => ({ rows: [{ total: "0", students: "0", faculty: "0", staff: "0" }] })),
+    ),
 
     query<{ active: string }>(
       `SELECT COUNT(*) AS active FROM sessions WHERE revoked_at IS NULL AND expires_at > NOW()`
-    ).catch(() => ({ rows: [{ active: "0" }] })),
+    ),
 
     query<{ total: string; approved: string; rejected: string; avg_mins: string }>(
       `SELECT
@@ -43,7 +44,7 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
        FROM permissions
        WHERE created_at >= NOW() - ($1 || ' hours')::interval`,
       [String(hours)]
-    ).catch(() => ({ rows: [{ total: "0", approved: "0", rejected: "0", avg_mins: "2.4" }] })),
+    ),
 
     query<{ hr: string; cnt: string }>(
       `SELECT EXTRACT(HOUR FROM created_at)::int AS hr, COUNT(*) AS cnt
@@ -51,17 +52,17 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
        WHERE created_at >= NOW() - ($1 || ' hours')::interval
        GROUP BY 1 ORDER BY 1`,
       [String(hours)]
-    ).catch(() => ({ rows: [] })),
+    ),
 
     query<{ dept: string; cnt: string }>(
       `SELECT COALESCE(department_id, 'General') AS dept, COUNT(*) AS cnt
        FROM users WHERE status = 'ACTIVE'
        GROUP BY 1 ORDER BY 2 DESC LIMIT 6`
-    ).catch(() => ({ rows: [] })),
+    ),
 
     query<{ total: string }>(
       `SELECT COUNT(*) AS total FROM announcements`
-    ).catch(() => ({ rows: [{ total: "0" }] })),
+    ),
 
     query<{ action: string; cnt: string }>(
       `SELECT action, COUNT(*) AS cnt
@@ -69,7 +70,7 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
        WHERE created_at >= NOW() - ($1 || ' hours')::interval
        GROUP BY 1 ORDER BY 2 DESC LIMIT 6`,
       [String(hours)]
-    ).catch(() => ({ rows: [] })),
+    ),
   ]);
 
   const totalPeople = Number(peopleRes.rows[0]?.total ?? 0);
@@ -171,6 +172,15 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
     ],
     collectedAt: new Date().toISOString(),
   });
+}
+
+async function handleGet(req: NextRequest, ctx?: { auth: AuthContext }) {
+  try {
+    return await handleGetImpl(req, ctx);
+  } catch (err) {
+    log.error({ msg: "analytics.campus.get.failed", err: String(err) });
+    return fail("INTERNAL_ERROR", "Failed to load analytics.", 500);
+  }
 }
 
 export const GET = withAuthorization(handleGet, {

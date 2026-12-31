@@ -1,11 +1,22 @@
-// src/app/api/admin/monitoring/health/overview/route.ts
-// GET /api/admin/monitoring/health/overview
-// Admin Monitoring Health overview aggregator — mirrors the health architecture in
-// src/app/api/admin/health/overview/route.ts and src/app/api/admin/monitoring/**,
-// querying api_metrics, pg_stat_activity, Prometheus container counts, Redis health,
-// and system_settings.
+// src/app/api/admin/health/overview/route.ts
+// GET /api/admin/health/overview
+// Sysadmin Health overview aggregator — feeds the 4-tab Health page
+// (app / database / infra / redis).
 //
-// Conforms to HealthData from @/components/sysadmin/domains/cejos/types.
+// All reads use the server-side Postgres pool (`query` from @/lib/postgres),
+// NOT Supabase. Prometheus is used best-effort where a Prometheus source is
+// the canonical signal.
+//
+// Real vs stubbed:
+//   app      — REAL: per-hour error rates from api_metrics (last 24h) when the
+//              table exists; empty array otherwise.
+//   database — REAL: pg_stat_activity connection count + active pool count.
+//   infra    — REAL: container_last_seen count via Prometheus when reachable;
+//              stub 0/0 when Prometheus is not.
+//   redis    — REAL: health-engine redis + worker status;
+//              queueDepth stub 0 (no persistent queue table exists yet).
+//
+// admin-scoped: requiredRole ['sysadmin','admin'].
 
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
@@ -25,21 +36,20 @@ function promNum(result: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-interface SystemSettingRow {
-  id: string;
-  value: unknown;
-  updated_at: string;
-}
+export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContext }): Promise<Response> => {
+      void req;
+      void ctx;
 
-export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthContext }): Promise<Response> => {
       // ── app: 24-hour per-hour error rate from api_metrics ─────────
+      // Reuses the SQL from src/app/api/sysadmin/application-health for the
+      // 5xx proxy and the api_metrics table from schema.sql.
       let errorRate24h: number[] = Array(24).fill(0);
       try {
-        const tableExists = await query<{ exists: boolean }>(
+        const tableExists = await query(
           `SELECT to_regclass('public.api_metrics') IS NOT NULL AS exists`
         );
-        if (tableExists.rows[0]?.exists) {
-          const res = await query<{ hour_bucket: string | number; error_rate: string | number }>(
+        if ((tableExists.rows[0] as { exists?: boolean })?.exists) {
+          const res = await query(
             `
             SELECT
               FLOOR(EXTRACT(EPOCH FROM timestamp) / 3600) AS hour_bucket,
@@ -52,7 +62,7 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
             `
           );
           const byBucket = new Map<number, number>(
-            res.rows.map((r) => [
+            (res.rows as Array<Record<string, unknown>>).map((r) => [
               Number(r.hour_bucket),
               Number(r.error_rate ?? 0),
             ])
@@ -64,23 +74,24 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
           );
         }
       } catch {
-        // api_metrics unavailable or query failed — safe zero fallback
+        // api_metrics unavailable or locked — leave the zero stub
       }
 
       // ── database: connection counts from pg_stat_activity ───────
+      // Mirrors the pg_stat_activity SQL used by src/app/api/sysadmin/
+      // database-health.
       let conns = 0;
       let pool = 0;
-      const lastCheckIso = new Date().toISOString();
       try {
-        const dbRes = await query<{ total: number; active: number }>(
+        const dbRes = await query(
           `
           SELECT
-            count(*)::int AS total,
+            count(*)::int                              AS total,
             count(*) FILTER (WHERE state = 'active')::int AS active
           FROM pg_stat_activity
           `
         );
-        const row = dbRes.rows[0];
+        const row = dbRes.rows[0] as { total?: number; active?: number } | undefined;
         conns = Number(row?.total ?? 0);
         pool = Number(row?.active ?? 0);
       } catch {
@@ -101,17 +112,32 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
         );
         running = promNum(runningRes);
       } catch {
-        // Prometheus unreachable in current container network — 0 fallback
+        // Prometheus unreachable — containers/running stay 0
       }
 
       // ── redis: health-engine status + worker liveness ────────────
-      const queueDepth = 0;
+      // Real queue depth from notification queues when the tables exist.
+      let queueDepth = 0;
+      try {
+        const qRes = await query<{ n: string | number }>(
+          `SELECT COALESCE(
+                 (SELECT COUNT(*)::text FROM notification_push_queue WHERE status = 'PENDING'),
+                 '0') + COALESCE(
+                 (SELECT COUNT(*)::text FROM notification_sms_queue WHERE status = 'PENDING'),
+                 '0') + COALESCE(
+                 (SELECT COUNT(*)::text FROM notification_email_queue WHERE status = 'PENDING'),
+                 '0') AS n`
+        );
+        queueDepth = Number(qRes.rows[0]?.n ?? 0);
+      } catch {
+        // notification queue tables not migrated yet — leave 0
+      }
       let workerHealthy = false;
       try {
         const { checkSystemHealth } = await import("@/lib/health");
         const health = await checkSystemHealth();
         const redis = health.components.redis;
-        const services = health.components.services as Record<string, { status?: string }> | undefined;
+        const services = health.components.services as Record<string, { status?: string }>;
         const workerStatus = services?.worker?.status;
         workerHealthy =
           (redis?.status === "healthy" && workerStatus === undefined) ||
@@ -120,76 +146,12 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
         // health engine unavailable — workerHealthy stays false
       }
 
-      // ── system_settings: health-relevant operational configurations ─
-      let systemSettings: SystemSettingRow[] = [];
-      try {
-        const settingsRes = await query<SystemSettingRow>(
-          `
-          SELECT
-            id,
-            value,
-            updated_at::text AS updated_at
-          FROM system_settings
-          ORDER BY id ASC
-          `
-        );
-        systemSettings = settingsRes.rows;
-      } catch {
-        // system_settings unavailable — empty fallback
-      }
-
-      const peakError = errorRate24h.length > 0 ? Math.max(...errorRate24h) : 0;
-      const avgError =
-        errorRate24h.length > 0
-          ? errorRate24h.reduce((a, b) => a + b, 0) / errorRate24h.length
-          : 0;
-
-      // Populate items with typed entities representing monitored services
-      const items = [
-        {
-          id: "app",
-          name: "API Application Health",
-          status: peakError > 0.05 ? "degraded" : "healthy",
-          peak_error_rate: peakError,
-          avg_error_rate: avgError,
-        },
-        {
-          id: "database",
-          name: "PostgreSQL Database Activity",
-          status: conns > 0 ? "healthy" : "warning",
-          active_connections: conns,
-          active_pool_slots: pool,
-          last_check: lastCheckIso,
-        },
-        {
-          id: "infra",
-          name: "Container Fleet",
-          status: containers > 0 && running === containers ? "healthy" : "warning",
-          containers_total: containers,
-          containers_running: running,
-        },
-        {
-          id: "redis",
-          name: "Redis & Background Worker",
-          status: workerHealthy ? "healthy" : "degraded",
-          queue_depth: queueDepth,
-          worker_healthy: workerHealthy,
-        },
-        ...systemSettings.map((s) => ({
-          id: `setting-${s.id}`,
-          name: `System Config: ${s.id}`,
-          status: "configured",
-          updated_at: s.updated_at,
-          value: s.value,
-        })),
-      ];
-
       return ok({
         app: { errorRate24h },
         database: {
           conns,
           pool,
-          last_check: lastCheckIso,
+          last_check: new Date().toISOString(),
         },
         infra: {
           containers,
@@ -199,11 +161,9 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
           queue_depth: queueDepth,
           worker_healthy: workerHealthy,
         },
-        system_settings: systemSettings,
-        items,
       });
     }, {
-  route: "/api/admin/monitoring/health/overview",
+  route: "/api/admin/cejos/health/overview",
   auth: "user",
   requiredRole: ["sysadmin", "admin"],
   rateLimit: { windowMs: 60_000, maxRequests: 60 },

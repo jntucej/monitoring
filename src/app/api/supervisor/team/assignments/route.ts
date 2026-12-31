@@ -11,6 +11,7 @@ import {
   loadPostOccupancy,
 } from "@/server/services/shifts/workforce";
 import { publishNotification } from "@/lib/notifications/bus";
+import { log } from "@/lib/log";
 
 const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
@@ -39,7 +40,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
       WHERE spa.checked_out_at IS NULL OR spa.checked_out_at > NOW() - INTERVAL '1 day'
       ORDER BY spa.checked_in_at DESC NULLS LAST
       LIMIT 200`
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
   const { stats } = await loadPostOccupancy();
   return ok({ assignments: rows, occupancy: { stats } });
 }
@@ -64,7 +65,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     const sh = await query<{ starts_at: string; ends_at: string }>(
       `SELECT starts_at::text, ends_at::text FROM public.security_shifts WHERE id = $1::uuid`,
       [shiftId]
-    ).catch(() => ({ rows: [] as any[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
     const win = sh.rows[0];
     if (win) {
       const conflicts = await findScheduleConflicts(operatorId, win.starts_at, win.ends_at);

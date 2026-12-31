@@ -22,6 +22,7 @@ import { getCase, addCaseEvent } from "@/lib/institutional/cases";
 import { query } from "@/lib/postgres";
 import type { Actor } from "@/lib/institutional/contracts";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 const WRITE_ROLES: AuthContext["role"][] = [
   "principal", "vice_principal", "admin", "sysadmin",
@@ -84,7 +85,7 @@ async function implGet(req: NextRequest) {
         WHERE case_id = $1
         ORDER BY added_at DESC`,
       [id],
-    ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as Array<Record<string, unknown>> }); });
 
     return ok({
       case: { ...c, payload },

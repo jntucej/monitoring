@@ -28,10 +28,20 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
 
   // Zero the outstanding fee balance for the ward.
   const bal = await query<{ sum: string }>(
-    `SELECT COALESCE(SUM(amount - coalesce(paid,0)),0)::text AS sum
-       FROM fee_items WHERE user_id=$1 AND amount > coalesce(paid,0)`,
+    `WITH outstanding AS (
+       SELECT id, amount - COALESCE(paid, 0) AS due
+         FROM fee_items
+        WHERE student_id = $1 AND amount > COALESCE(paid, 0)
+     ), updated AS (
+       UPDATE fee_items f
+          SET paid = f.amount, paid_at = NOW(), status = 'PAID'
+         FROM outstanding o
+        WHERE f.id = o.id
+     RETURNING o.due
+     )
+     SELECT COALESCE(SUM(due), 0)::text AS sum FROM updated`,
     [body.ward_user_id],
-  ).catch(() => ({ rows: [{ sum: "0" }] }));
+  );
   const cleared = Number(bal.rows[0]?.sum ?? 0);
 
   await query(
@@ -41,13 +51,12 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   );
   await query(
     `INSERT INTO domain_outbox (event_type, payload, status, attempts, next_retry_at, idempotency_key)
-     VALUES ('DUES_CLEARED',$2,'PENDING',0,now(),$3)`,
+     VALUES ('DUES_CLEARED',$1,'PENDING',0,now(),$2)`,
     [
-      null,
       JSON.stringify({ ward_user_id: body.ward_user_id, utr_number: body.utr_number, cleared_inr: cleared }),
       `utr:${body.utr_number}`,
     ],
-  ).catch(() => {});
+  );
 
   return ok({
     duplicate: false,

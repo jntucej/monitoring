@@ -18,6 +18,7 @@ const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
  */
 
 import { csvSafe, csvCell, toCsvRows } from "@/server/services/shifts/csv";
+import { log } from "@/lib/log";
 
 const REPORTS = [
   "duty_records",
@@ -71,7 +72,7 @@ async function runReport(
          AND ($3::uuid IS NULL OR spa.operator_id = $3)
        ORDER BY sh.starts_at, sp.code`,
         [from, to, workerId]
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
       return {
         headers: ["assignment_id","worker_code","worker","role","post_code","post","scheduled_start","scheduled_end","actual_start","actual_end","status"],
         rows: rows as Record<string, unknown>[],
@@ -97,7 +98,7 @@ async function runReport(
             AND sh.ends_at::date BETWEEN $2::date AND $3::date
           ORDER BY sh.starts_at`,
         [workerId, from, to]
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
       return {
         headers: ["assignment_id","post_code","post","scheduled_start","scheduled_end","actual_start","actual_end","status"],
         rows: rows as Record<string, unknown>[],
@@ -124,7 +125,7 @@ async function runReport(
           WHERE sp.active = true
           ORDER BY sp.code`,
         []
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
       return {
         headers: ["post_code","post","kind","current_holder","holder_role","duty_start","scheduled_end","actual_end","occupancy_status"],
         rows: rows as Record<string, unknown>[],
@@ -145,7 +146,7 @@ async function runReport(
           WHERE e.created_at BETWEEN $1::timestamptz AND ($2::date + INTERVAL '1 day')
           ORDER BY e.completed_at DESC NULLS LAST`,
         [from, to]
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
       return {
         headers: ["handover_id","post_code","post","outgoing","incoming","outgoing_confirmed_at","incoming_confirmed_at","completed_at","method","supervisor","override_reason"],
         rows: rows as Record<string, unknown>[],
@@ -172,7 +173,7 @@ async function runReport(
             AND ($3::uuid IS NULL OR u.id = $3)
           ORDER BY u.name, sh.starts_at`,
         [from, to, workerId]
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
       return {
         headers: ["worker","worker_code","role","shift_date","scheduled_start","scheduled_end","actual_start","actual_end","worked_seconds","lateness"],
         rows: rows as Record<string, unknown>[],
@@ -196,7 +197,7 @@ async function runReport(
             AND COALESCE(spa.checked_out_at, ses.ended_at, sh.ends_at) > sh.ends_at
           ORDER BY overtime_seconds DESC`,
         [from, to]
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
       return {
         headers: ["worker","worker_code","shift_start","scheduled_end","actual_end","overtime_seconds"],
         rows: rows as Record<string, unknown>[],
@@ -219,7 +220,7 @@ async function runReport(
           ORDER BY ml.timestamp DESC
           LIMIT 5000`,
         [from, to, gateId, eventType]
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
       return {
         headers: ["event_id","gate","event","timestamp_utc","is_correction","person_name","person_code","person_role"],
         rows: rows as Record<string, unknown>[],
@@ -238,7 +239,7 @@ async function runReport(
           WHERE a.timestamp BETWEEN $1::timestamptz AND ($2::date + INTERVAL '1 day')
           ORDER BY a.timestamp DESC`,
         [from, to]
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
       return {
         headers: ["incident_id","severity","title","reported_at","resolved_at","reporter","gate"],
         rows: rows as Record<string, unknown>[],

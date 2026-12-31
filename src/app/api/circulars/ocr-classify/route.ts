@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { assertCsrf } from "@/lib/csrf";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 import { ok, fail } from "@/server/http/response";
 import {
   classifyCircularTargets,
@@ -12,7 +13,7 @@ import { sanitizeAgentPayload } from "@/lib/agent/redactor";
 import type { AuthContext } from "@/lib/authContext";
 import { createAiRuntime } from "../../../../../model-runtime";
 
-async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
+async function handlePostImpl(req: NextRequest, { auth }: { auth: AuthContext }) {
   const csrfErr = assertCsrf(req);
   if (csrfErr) return csrfErr;
 
@@ -75,7 +76,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
       ORDER BY g.updated_at DESC
       LIMIT 10`,
     [auth.userId],
-  ).catch(() => ({ rows: [] }));
+  );
 
   const primarySlug =
     (typeof b?.target_group_slug === "string" && b.target_group_slug.trim()) ||
@@ -101,6 +102,15 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     suggested_groups: sanitizeAgentPayload(suggestedGroups, auth.role),
     pre_announcement: preAnnouncement,
   });
+}
+
+async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
+  try {
+    return await handlePostImpl(req, ctx);
+  } catch (err) {
+    log.error({ msg: "circulars.ocr_classify.failed", err: String(err) });
+    return fail("INTERNAL_ERROR", "Failed to classify circular.", 500);
+  }
 }
 
 export const POST = withAuthorization(handlePost, {

@@ -6,6 +6,7 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { publishNotification } from "@/lib/notifications/bus";
 import type { Role } from "@/lib/roles";
+import { log } from "@/lib/log";
 
 const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
@@ -41,7 +42,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
         WHERE r.status IN ('open','assigned','en_route')
           AND r.created_at > NOW() - INTERVAL '24 hours'
         ORDER BY r.created_at DESC LIMIT 100`
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
     query<{ id: string; name: string; role: string; location_name: string | null }>(
       `SELECT u.id::text, u.name, u.role, g.name AS location_name
          FROM public.users u
@@ -49,7 +50,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
         WHERE u.status = 'ACTIVE'
           AND u.role IN ('operator','supervisor','worker','staff','caretaker','deputy_warden','hostel_manager')
         ORDER BY u.role, u.name ASC LIMIT 200`
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
   ]);
 
   return ok({

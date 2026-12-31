@@ -54,37 +54,39 @@ async function canViewOrPayFees(): Promise<boolean> {
 async function wardAcademicPulse(wardUserId: string) {
   // Aggregate attendance % (live attendance_records).
   const att = await query<{ n: number; present: number }>(
-    `SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE attended) AS present
-       FROM attendance_records WHERE user_id=$1 AND record_date >= now() - interval '90 days'`,
+    `SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE LOWER(status) = 'present') AS present
+       FROM attendance_records WHERE person_id=$1 AND date >= now() - interval '90 days'`,
     [wardUserId],
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number; present: number }[] }; });
   const total = Number(att.rows[0]?.n ?? 0);
   const present = Number(att.rows[0]?.present ?? 0);
   const attendancePct = total > 0 ? Math.round((present / total) * 100) : null;
 
-  // Subject-wise (zero-hardcoded: distinct subjects from the live register).
+  // Subject-wise (zero-hardcoded: distinct classes from the live register).
   const subject = await query<Record<string, unknown>>(
-    `SELECT subject_code,
+    `SELECT COALESCE(c.name, c.id::text, 'unassigned') AS subject_code,
             COUNT(*) AS total,
-            COUNT(*) FILTER (WHERE attended) AS present
-       FROM attendance_records
-      WHERE user_id=$1 AND record_date >= now() - interval '90 days'
-      GROUP BY subject_code ORDER BY subject_code`,
+            COUNT(*) FILTER (WHERE LOWER(ar.status) = 'present') AS present
+       FROM attendance_records ar
+       LEFT JOIN classes c ON c.id = ar.class_id
+      WHERE ar.person_id=$1 AND ar.date >= now() - interval '90 days'
+      GROUP BY COALESCE(c.name, c.id::text, 'unassigned') ORDER BY 1`,
     [wardUserId],
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Dues: live fee_items balance (sum of unpaid).
   const dues = await query<{ balance: string }>(
     `SELECT COALESCE(SUM(amount - coalesce(paid, 0)), 0)::text AS balance
-       FROM fee_items WHERE user_id=$1 AND amount > coalesce(paid, 0)`,
+       FROM fee_items WHERE student_id=$1 AND amount > coalesce(paid, 0)`,
     [wardUserId],
-  ).catch(() => ({ rows: [{ balance: "0" }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [{ balance: "0" }] }; });
   const duesBalance = Number(dues.rows[0]?.balance ?? 0);
 
-  // Recent UPI/SBI receipts (utr_number).
+  // Recent UPI/SBI receipts (utr_ref).
   const receipts = await query<Record<string, unknown>>(
-    `SELECT utr_number, amount, paid_at FROM fee_payment_references
-      WHERE user_id=$1 ORDER BY paid_at DESC NULLS LAST LIMIT 5`,
+    `SELECT utr_ref AS utr_number, amount_inr AS amount, pay_method, created_at AS paid_at
+       FROM fee_payment_references
+      WHERE student_id=$1 ORDER BY created_at DESC NULLS LAST LIMIT 5`,
     [wardUserId],
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
@@ -119,7 +121,7 @@ async function pendingConsents(wardUserId: string, allowedTypes: string[] | null
       WHERE gp.user_id=$1 AND gp.guardian_status='PENDING'
       ${allowedTypes ? "AND gp.reason = ANY($2::text[])" : ""}
       ORDER BY gp.requested_at DESC LIMIT 20`,
-    allowedTypes ? [wardUserId, JSON.stringify(allowedTypes)] : [wardUserId],
+    allowedTypes ? [wardUserId, allowedTypes] : [wardUserId],
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
   // For GUARDIAN, mark which are within scope (allowed pass types).
   return res.rows.map((r) => ({

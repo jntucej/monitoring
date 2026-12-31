@@ -4,6 +4,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hod/os/approvals/1click — approve a routine faculty request.
@@ -39,7 +40,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
         AND required_approvers_count = 1
         AND status = 'DRY_RUN_VERIFIED'`,
     [kind],
-  ).catch(() => ({ rows: [{ n: 0 }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] }); });
   if (scope.rows[0]?.n === 0) {
     // Not in the HOD 1-click set → it's quorum-locked. Refuse here; the UI
     // must surface the QuorumGateModal + StepUpModal instead.

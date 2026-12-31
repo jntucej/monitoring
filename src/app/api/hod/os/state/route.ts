@@ -390,7 +390,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string; name: string | null; n: number }[] }; });
     const mentee = await query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.mentee_assignments WHERE status <> 'TERMINATED'`,
-    ).catch(() => ({ rows: [{ n: 0 }] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] }); });
     for (const f of fac.rows) {
       facultyRoster.push({
         id: f.user_id,
@@ -403,8 +403,8 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     // Leave delegations / reschedule / lab-swap requests live in
     // faculty_leave_requests (status PENDING) — null-safe.
     const leave = await query<{ n: number }>(
-      `SELECT COUNT(*)::int AS n FROM public.faculty_leave_requests WHERE status = 'PENDING'`,
-    ).catch(() => ({ rows: [{ n: 0 }] }));
+      `SELECT COUNT(*)::int AS n FROM public.faculty_leave_requests WHERE status = 'REQUESTED'`,
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] }); });
     approvals.leaveDelegations = leave.rows[0]?.n ?? 0;
   }
 
@@ -491,16 +491,16 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   const [iqac, bo, drc, examRev] = await Promise.all([
     query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.policy_change_requests WHERE change_type ILIKE '%iqac%'`,
-    ).catch(() => ({ rows: [{ n: 0 }] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] }); }),
     query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.policy_change_requests WHERE change_type ILIKE '%board_of_studies%' OR change_type ILIKE '%curriculum%'`,
-    ).catch(() => ({ rows: [{ n: 0 }] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] }); }),
     query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.policy_change_requests WHERE change_type ILIKE '%research%' OR change_type ILIKE '%drc%'`,
-    ).catch(() => ({ rows: [{ n: 0 }] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] }); }),
     query<{ n: number }>(
-      `SELECT COUNT(*)::int AS n FROM public.internal_exam_proposals WHERE status = 'PENDING'`,
-    ).catch(() => ({ rows: [{ n: 0 }] })),
+      `SELECT COUNT(*)::int AS n FROM public.internal_exam_proposals WHERE status = 'PROPOSED'`,
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] }); }),
   ]);
 
   // ── LLM circuit state ────────────────────────────────────────────
@@ -596,7 +596,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE ar.date = CURRENT_DATE
         AND au.department_id = $1`,
     [dept?.id ?? ""],
-  ).catch(() => ({ rows: [{ n: 0, total: 0 }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0, total: 0 }] }); });
   const weekAtt = await query<{ n: number; total: number }>(
     `SELECT COUNT(*) FILTER (WHERE LOWER(ar.status) = 'present')::int AS n,
             COUNT(*)::int AS total
@@ -605,7 +605,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE ar.date >= CURRENT_DATE - 6
         AND au.department_id = $1`,
     [dept?.id ?? ""],
-  ).catch(() => ({ rows: [{ n: 0, total: 0 }] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0, total: 0 }] }); });
   const todayRate = todayAtt.rows[0]?.total ? (todayAtt.rows[0].n / todayAtt.rows[0].total) * 100 : null;
   const weekRate = weekAtt.rows[0]?.total ? (weekAtt.rows[0].n / weekAtt.rows[0].total) * 100 : null;
   const delta = todayRate != null && weekRate != null ? Math.round(todayRate - weekRate) : null;

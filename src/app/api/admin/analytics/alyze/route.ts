@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
-import { ok } from "@/server/http/response";
+import { fail, ok } from "@/server/http/response";
+import { log } from "@/lib/log";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -15,7 +16,7 @@ import type { AuthContext } from "@/lib/authContext";
  * No seeded(), no Math.random(), no fabricated percentages, no
  * document.execCommand-style DOM mutation.
  */
-async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
+async function handleGetImpl(req: NextRequest, _context?: { auth: AuthContext }) {
   const surface = req.nextUrl.searchParams.get("surface") || "all";
   const timeframe = req.nextUrl.searchParams.get("timeframe") || "24h";
   const roleFilter = req.nextUrl.searchParams.get("role") || "";
@@ -49,11 +50,11 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
          AND ($1::text = '' OR role = $1)
          AND ($2::text = '' OR department_id = $2)`,
       [roleFilter, deptFilter]
-    ).catch(() => ({ rows: [{ total: "0", students: "0", faculty: "0", staff: "0" }] })),
+    ),
 
     query<{ active: string }>(
       `SELECT COUNT(*) AS active FROM sessions WHERE revoked_at IS NULL AND expires_at > NOW()`
-    ).catch(() => ({ rows: [{ active: "0" }] })),
+    ),
 
     query<{ total: string; approved: string; rejected: string; pending: string; escalated: string; auto_cancelled: string; avg_mins: string }>(
       `SELECT
@@ -68,7 +69,7 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
        FROM permissions
        WHERE created_at >= NOW() - ($1 || ' hours')::interval`,
       [String(hours)]
-    ).catch(() => ({ rows: [{ total: "0", approved: "0", rejected: "0", pending: "0", escalated: "0", auto_cancelled: "0", avg_mins: "0" }] })),
+    ),
 
     query<{ hr: string; cnt: string }>(
       `SELECT EXTRACT(HOUR FROM created_at)::int AS hr, COUNT(*) AS cnt
@@ -76,18 +77,18 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
        WHERE created_at >= NOW() - ($1 || ' hours')::interval
        GROUP BY 1 ORDER BY 1`,
       [String(hours)]
-    ).catch(() => ({ rows: [] })),
+    ),
 
     query<{ dept: string; cnt: string }>(
       `SELECT COALESCE(department_id, 'General') AS dept, COUNT(*) AS cnt
        FROM users WHERE status = 'ACTIVE'
        GROUP BY 1 ORDER BY 2 DESC LIMIT 6`
-    ).catch(() => ({ rows: [] })),
+    ),
 
     query<{ total: string; published: string }>(
       `SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE is_published) AS published
        FROM announcements`
-    ).catch(() => ({ rows: [{ total: "0", published: "0" }] })),
+    ),
 
     query<{ action: string; cnt: string }>(
       `SELECT action, COUNT(*) AS cnt
@@ -95,7 +96,7 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
        WHERE created_at >= NOW() - ($1 || ' hours')::interval
        GROUP BY 1 ORDER BY 2 DESC LIMIT 6`,
       [String(hours)]
-    ).catch(() => ({ rows: [] })),
+    ),
 
     // Top real resources touched in the audit window (e.g. leave_requests, complaints, exam_eligibility_manifests, mess_tokens).
     query<{ resource: string; cnt: string }>(
@@ -104,22 +105,22 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
        WHERE created_at >= NOW() - ($1 || ' hours')::interval
        GROUP BY 1 ORDER BY 2 DESC LIMIT 6`,
       [String(hours)]
-    ).catch(() => ({ rows: [] })),
+    ),
 
     query<{ count: string }>(
       `SELECT COUNT(*) AS count FROM locations`
-    ).catch(() => ({ rows: [{ count: "0" }] })),
+    ),
 
     query<{ location_id: string; label: string; scans: string }>(
       `SELECT g.id::text AS location_id, COALESCE(g.name, g.id::text) AS label, COUNT(s.id)::text AS scans
        FROM locations g
        LEFT JOIN scans s ON s.location_id = g.id
        GROUP BY 1, 2 ORDER BY 3 DESC`
-    ).catch(() => ({ rows: [] })),
+    ),
 
     query<{ total: string }>(
       `SELECT COUNT(*) AS total FROM location_device_events`
-    ).catch(() => ({ rows: [{ total: "0" }] })),
+    ),
 
     // Device/browser mix from the real user_agent strings on active sessions.
     query<{ mobile: string; desktop: string; total_ua: string; by_browser: string }>(
@@ -142,14 +143,14 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
            'count', COUNT(*)::bigint
          ) FILTER (WHERE user_agent IS NOT NULL AND user_agent <> '') WITHIN GROUP (ORDER BY COUNT(*) DESC), '[]'::jsonb)::text AS by_browser
        FROM ua`
-    ).catch(() => ({ rows: [] })),
+    ),
 
     query<{ conversations: string; messages: string; kb: string }>(
       `SELECT
          (SELECT COUNT(*) FROM bot_conversations)::text AS conversations,
          (SELECT COUNT(*) FROM bot_messages)::text AS messages,
          (SELECT COUNT(*) FROM kb_chunks)::text AS kb`
-    ).catch(() => ({ rows: [{ conversations: "0", messages: "0", kb: "0" }] })),
+    ),
 
     // Real stage-history action distribution across recent permissions (for the Sankey).
     query<{ action: string; cnt: string }>(
@@ -164,7 +165,7 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
        FROM elems
        GROUP BY 1 ORDER BY 2 DESC`,
       [String(hours)]
-    ).catch(() => ({ rows: [] })),
+    ),
   ]);
 
   const totalPeople = Number(peopleRes.rows[0]?.total ?? 0);
@@ -336,6 +337,15 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
     gates: { count: gatesCount, scanEvents: gateDeviceEventsTotal },
     collectedAt: new Date().toISOString(),
   });
+}
+
+async function handleGet(req: NextRequest, ctx?: { auth: AuthContext }) {
+  try {
+    return await handleGetImpl(req, ctx);
+  } catch (err) {
+    log.error({ msg: "admin.analytics.get.failed", err: String(err) });
+    return fail("INTERNAL_ERROR", "Failed to load analytics.", 500);
+  }
 }
 
 export const GET = withAuthorization(handleGet, {

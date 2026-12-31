@@ -4,6 +4,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/roles";
+import { log } from "@/lib/log";
 
 const ROLES: Role[] = ["supervisor", "principal", "vice_principal", "admin", "sysadmin"];
 
@@ -102,7 +103,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       ORDER BY ml.timestamp DESC
       LIMIT $${params.length + 1}`,
     [...params, limit]
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
 
   return ok({
     events: rows,

@@ -5,6 +5,7 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/roles";
 import { isDutyEligible } from "@/server/services/shifts/workforce";
+import { log } from "@/lib/log";
 
 const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
@@ -53,7 +54,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
         ORDER BY (u.id::text = $1) DESC, u.name ASC
         LIMIT 1`,
       [lookup]
-    ).catch(() => ({ rows: [] as any[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
     const w = rows[0];
     if (!w) return ok({ worker: null });
 
@@ -76,7 +77,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
         WHERE spa.operator_id = $1::uuid AND spa.checked_out_at IS NULL
         ORDER BY spa.checked_in_at DESC NULLS LAST LIMIT 1`,
       [w.id]
-    ).catch(() => ({ rows: [] as any[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
 
     const upcoming = await query<{
       shift_id: string;
@@ -95,7 +96,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
           AND sh.ends_at > NOW()
         ORDER BY sh.starts_at ASC LIMIT 10`,
       [w.id]
-    ).catch(() => ({ rows: [] as any[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
 
     return ok({
       worker: {

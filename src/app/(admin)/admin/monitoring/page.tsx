@@ -26,9 +26,10 @@ export default function AdminMonitoringPage() {
       const res = await fetch("/api/admin/monitoring");
       const body = await res.json().catch(() => null);
       if (res.ok && body?.success) {
-        setHealth(body.health ?? []);
-        setAlerts(body.alerts ?? []);
-        setActivity(body.activity ?? []);
+        const payload = body.data ?? body;
+        setHealth(payload.health ?? []);
+        setAlerts(payload.alerts ?? []);
+        setActivity(payload.activity ?? []);
       } else {
         setHealth([]); setAlerts([]); setActivity([]);
       }

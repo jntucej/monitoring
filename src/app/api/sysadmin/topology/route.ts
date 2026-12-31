@@ -4,6 +4,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok } from "@/server/http/response";
 import { query, withTransaction } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/sysadmin/topology — 1-click course / gate / hostel-network
@@ -159,7 +160,7 @@ export const POST = withApiChain(implPost, {
 async function implGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
   const { rows } = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.departments`,
-  ).catch(() => ({ rows: [{ n: 0 }] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] as { n: number }[] }); });
   return ok({ departments: rows[0]?.n ?? 0, note: "Topology is managed via POST." });
 }
 

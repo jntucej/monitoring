@@ -68,7 +68,7 @@ async function handleGet(req: NextRequest) {
     `SELECT COUNT(*)::int AS n FROM public.audit_logs
       WHERE action = 'REFRESH_REUSE_DETECTED'
         AND timestamp > NOW() - INTERVAL '5 minutes'`
-  ).catch(() => ({ rows: [{ n: 0 }] as Array<{ n: number }> }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [{ n: 0 }] as Array<{ n: number }> }); });
   const reuseCount = Number((reuseRows as Array<{ n: number }>)[0]?.n ?? 0);
   lines.push("# HELP refresh_reuse_detected_total Refresh-token reuse events (last 5m)");
   lines.push("# TYPE refresh_reuse_detected_total gauge");

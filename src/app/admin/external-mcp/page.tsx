@@ -21,9 +21,24 @@ interface RoleContext {
 import { useApiResource } from "@/hooks/useApiResource";
 
 export default function ExternalMcpAdminPage() {
-  const { data: clients } = useApiResource<McpClient[]>("/api/admin/external-mcp/clients");
-  const { data: tools } = useApiResource<McpTool[]>("/api/admin/external-mcp/tools");
-  const { data: roleContext } = useApiResource<RoleContext>("/api/admin/external-mcp/context");
+  const { data: clientsRes } = useApiResource<{ data?: { clients?: McpClient[] }; clients?: McpClient[] }>(
+    "/api/admin/external-mcp/clients",
+  );
+  const { data: toolsRes } = useApiResource<{ tools?: McpTool[]; data?: { tools?: McpTool[] } }>(
+    "/api/admin/external-mcp/tools",
+  );
+  const { data: roleContextRes } = useApiResource<{ data?: RoleContext } & Partial<RoleContext>>(
+    "/api/admin/external-mcp/context",
+  );
+
+  const clients = clientsRes?.data?.clients ?? clientsRes?.clients ?? [];
+  const tools = toolsRes?.data?.tools ?? toolsRes?.tools ?? [];
+  const rawContext = roleContextRes?.data ?? roleContextRes;
+  const roleContext: RoleContext = {
+    activeRoles: rawContext?.activeRoles ?? [],
+    assignments: rawContext?.assignments ?? [],
+    authorizedDepartments: rawContext?.authorizedDepartments ?? [],
+  };
 
   return (
     <AuthGuard allowedRoles={["admin", "sysadmin"]}>
@@ -35,7 +50,7 @@ export default function ExternalMcpAdminPage() {
         </p>
 
         <ExternalMcpManagement
-          clients={clients ?? []}
+          clients={clients}
           onRevoke={async (id) => {
             await fetch(`/api/admin/external-mcp/clients/${id}/revoke`, { method: "POST" });
           }}
@@ -48,10 +63,7 @@ export default function ExternalMcpAdminPage() {
           killSwitchActive={false}
         />
 
-        <McpToolVisibility
-          tools={tools ?? []}
-          roleContext={roleContext ?? { activeRoles: [], assignments: [], authorizedDepartments: [] }}
-        />
+        <McpToolVisibility tools={tools} roleContext={roleContext} />
       </div>
     </AuthGuard>
   );

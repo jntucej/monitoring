@@ -4,6 +4,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/roles";
+import { log } from "@/lib/log";
 
 const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
@@ -44,7 +45,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
        LEFT JOIN public.locations g ON g.id = u.location_id
       WHERE u.id = $1::uuid`,
     [workerId]
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
   const p = profileRes.rows[0];
   if (!p) return ok({ notFound: true }, 404);
 
@@ -90,7 +91,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
           ORDER BY COALESCE(spa.checked_in_at, sh.starts_at, spa.created_at) DESC
           LIMIT 100`,
         [workerId]
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       // 5.2 — working hours. Scheduled hours come from shift windows;
       // actual from check-in/out (or duty-session close). Interval-union
@@ -108,7 +109,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
             WHERE spa.operator_id = $1::uuid
               AND COALESCE(spa.checked_out_at, ses.ended_at, sh.ends_at) >= NOW() - INTERVAL '90 days'`,
           [workerId]
-        ).catch(() => ({ rows: [] as any[] }));
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
         // Interval union: sort by start, merge overlaps, sum.
         const intervals = actualRes.rows
           .map((r) => ({ s: new Date(r.start).getTime(), e: new Date(r.end).getTime() }))
@@ -161,7 +162,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
           WHERE e.outgoing_operator_id = $1::uuid OR e.incoming_operator_id = $1::uuid
           ORDER BY e.completed_at DESC NULLS LAST LIMIT 50`,
         [workerId]
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       query<{
         direction: string;
@@ -174,7 +175,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
           WHERE ml.user_id = $1::uuid AND ml.timestamp::date = CURRENT_DATE
           ORDER BY ml.timestamp DESC LIMIT 50`,
         [workerId]
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       query<{
         id: string;
@@ -184,17 +185,17 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
       }>(
         `SELECT id::text, title, severity, timestamp::text FROM public.alerts
           WHERE resolved = FALSE
-            AND (user_unique_id = $1 OR details::text LIKE '%' || $1 || '%')
+            AND (user_unique_id = $1::uuid::text OR message ILIKE '%' || $1 || '%' OR title ILIKE '%' || $1 || '%')
           LIMIT 20`,
         [workerId]
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
 
       query<{ action: string; details: string; timestamp: string }>(
         `SELECT action, details::text, timestamp::text FROM public.audit_logs
           WHERE user_id = $1::uuid
           ORDER BY timestamp DESC LIMIT 50`,
         [workerId]
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); }),
     ]);
 
   return ok({

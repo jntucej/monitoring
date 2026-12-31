@@ -11,6 +11,7 @@ import {
 } from "@/server/services/shifts/handover";
 
 import type { Role } from "@/lib/roles";
+import { log } from "@/lib/log";
 const HANDOVER_ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
 /**
@@ -40,7 +41,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
        LEFT JOIN public.security_posts sp ON sp.id = e.post_id
       ORDER BY e.completed_at DESC NULLS LAST
       LIMIT 100`
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as any[] }); });
   return ok({ handovers: rows });
 }
 

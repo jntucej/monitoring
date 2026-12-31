@@ -7,6 +7,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 export interface StudentRequestRow {
   id: string;
@@ -45,16 +46,15 @@ async function implGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCont
         ORDER BY p.created_at DESC
         LIMIT 50`,
       [studentId],
-    ).catch(() => ({ rows: [] as StudentRequestRow[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as StudentRequestRow[] }); }),
     query<StudentComplaintRow>(
       `SELECT c.id, c.title, c.status, c.created_at
          FROM public.complaints c
         WHERE c.on_behalf_of_id = $1
-          AND c.deleted_at IS NULL
         ORDER BY c.created_at DESC
         LIMIT 30`,
       [studentId],
-    ).catch(() => ({ rows: [] as StudentComplaintRow[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [] as StudentComplaintRow[] }); }),
   ]);
 
   return ok({

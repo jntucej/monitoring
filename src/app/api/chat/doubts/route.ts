@@ -1,35 +1,70 @@
 // src/app/api/chat/doubts/route.ts
-// GET /api/chat/doubts — student doubts chat.
-// Authenticated users only.
+// GET /api/chat/doubts — student doubts routed privately to authority.
+// Reads class_doubt_escalations (migration 20270131000041); never a fabricated
+// chat_doubts table. Students see their own doubts; faculty/admin/sysadmin
+// see the escalation queue.
 
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
+import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
-import { ok, fail } from "@/server/http/response";
+import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
-import { log } from "@/lib/log";
 
-async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
-  try {
-    const limit = Number(req.nextUrl.searchParams.get("limit") ?? "25");
-    const { rows } = await query(
-      `SELECT id, user_id, subject, message, status, created_at
-       FROM public.chat_doubts
-       ORDER BY created_at DESC
-       LIMIT $1`,
-      [limit]
-    ).catch(() => ({ rows: [] }));
-
-    return ok({
-      doubts: rows,
-      count: rows.length,
-    });
-  } catch (err) {
-    console.error("chat/doubts GET:", err);
-    return fail("INTERNAL_ERROR", "Failed to load doubts.", 500);
-  }
+interface DoubtRow {
+  id: string;
+  topic: string;
+  question: string;
+  target_role: string;
+  status: string;
+  authority_reply: string | null;
+  answered_at: string | null;
+  created_at: string;
 }
 
-export const GET = withAuthorization(handleGet, {
-  requiredRole: ["student", "faculty", "admin", "sysadmin"],
+async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
+  const rawLimit = Number(req.nextUrl.searchParams.get("limit") ?? "25");
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(1, Math.trunc(rawLimit)), 100) : 25;
+
+  const isStudent = ctx.auth.role === "student" || ctx.auth.role === "parent" || ctx.auth.role === "guardian";
+  const { rows } = isStudent
+    ? await query<DoubtRow>(
+        `SELECT id::text AS id, topic, question, target_role, status,
+                authority_reply, answered_at::text AS answered_at, created_at::text AS created_at
+           FROM public.class_doubt_escalations
+          WHERE asked_by = $1::uuid
+          ORDER BY created_at DESC
+          LIMIT $2`,
+        [ctx.auth.userId, limit],
+      )
+    : await query<DoubtRow>(
+        `SELECT id::text AS id, topic, question, target_role, status,
+                authority_reply, answered_at::text AS answered_at, created_at::text AS created_at
+           FROM public.class_doubt_escalations
+          ORDER BY created_at DESC
+          LIMIT $1`,
+        [limit],
+      );
+
+  const doubts = rows.map((r) => ({
+    id: r.id,
+    category: r.topic,
+    question: r.question,
+    routed_to_role: r.target_role,
+    status: r.status,
+    reply: r.authority_reply,
+    answeredAt: r.answered_at,
+    createdAt: r.created_at,
+  }));
+
+  return ok({ doubts, count: doubts.length });
+}
+
+export const GET = withApiChain(implGet, {
+  route: "/api/chat/doubts",
+  auth: "user",
+  requiredRole: ["student", "faculty", "admin", "sysadmin", "hod", "parent", "guardian"],
+  rateLimit: { keyPrefix: "chat-doubts", maxRequests: 60, windowMs: 60_000 },
 });
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";

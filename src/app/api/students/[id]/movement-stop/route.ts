@@ -78,7 +78,7 @@ async function implPost(req: NextRequest, { auth }: ApiChainContext<unknown, Aut
       const { rows: [callerRow] } = await query<{ assigned_hostel: string | null }>(
         `SELECT assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
         [auth.userId],
-      ).catch(() => ({ rows: [ { assigned_hostel: null } as { assigned_hostel: string | null } ] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return ({ rows: [ { assigned_hostel: null } as { assigned_hostel: string | null } ] }); });
       const callerBlock = callerRow.assigned_hostel;
       if (callerBlock && callerBlock !== targetBlock) {
         allowed = false;

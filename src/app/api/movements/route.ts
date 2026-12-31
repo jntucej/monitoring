@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
-import { ok } from "@/server/http/response";
+import { fail, ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
@@ -37,31 +38,36 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   }
   params.push(limit);
 
-  const { rows } = await query<{
-    id: string;
-    user_id: string;
-    direction: string;
-    reason: string | null;
-    location_id: string | null;
-    location_name: string | null;
-    operator_id: string | null;
-    operator_name: string | null;
-    timestamp: string;
-    is_manual: boolean;
-    category: string | null;
-    event_type: string | null;
-  }>(
-    `SELECT id, user_id, direction, reason, location_id, location_name,
-            operator_id, operator_name, timestamp, is_manual, category, event_type
-       FROM public.movement_logs
-      WHERE ${where}
-      ORDER BY timestamp DESC
-      LIMIT $${params.length}`,
-    params,
-    { currentUserId: auth.userId, currentRole: auth.role },
-  ).catch(() => ({ rows: [] }));
+  try {
+    const { rows } = await query<{
+      id: string;
+      user_id: string;
+      direction: string;
+      reason: string | null;
+      location_id: string | null;
+      location_name: string | null;
+      operator_id: string | null;
+      operator_name: string | null;
+      timestamp: string;
+      is_manual: boolean;
+      category: string | null;
+      event_type: string | null;
+    }>(
+      `SELECT id, user_id, direction, reason, location_id, location_name,
+              operator_id, operator_name, timestamp, is_manual, category, event_type
+         FROM public.movement_logs
+        WHERE ${where}
+        ORDER BY timestamp DESC
+        LIMIT $${params.length}`,
+      params,
+      { currentUserId: auth.userId, currentRole: auth.role },
+    );
 
-  return ok({ data: rows });
+    return ok({ data: rows });
+  } catch (err) {
+    log.error({ msg: "movements.get.failed", err: String(err) });
+    return fail("INTERNAL_ERROR", "Failed to load movement logs.", 500);
+  }
 }
 
 export const GET = withAuthorization(handleGet);

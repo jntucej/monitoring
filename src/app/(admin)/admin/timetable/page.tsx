@@ -36,7 +36,8 @@ export default function AdminTimetablePage() {
     try {
       const res = await fetch("/api/admin/timetable");
       const body = await res.json().catch(() => null);
-      if (res.ok && body?.success) setEntries(body.entries ?? []);
+      const payload = body?.data ?? body;
+      if (res.ok && body?.success) setEntries(payload?.entries ?? []);
       else setEntries([]);
     } catch {
       addToast({ variant: "error", title: "Load failed", message: "Could not load timetable." });

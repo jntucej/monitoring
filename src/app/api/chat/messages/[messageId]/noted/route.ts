@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { assertCsrf } from "@/lib/csrf";
 import { query } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
+import { log } from "@/lib/log";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -20,6 +21,9 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   const parts = new URL(req.url).pathname.split("/");
   const messageId = parts[parts.length - 2];
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(messageId)) {
+    return fail("VALIDATION", "messageId must be a UUID.", 400);
+  }
 
   const { rows: msgRows } = await query<{
     id: string;
@@ -61,7 +65,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     const { rows: cRows } = await query<{ feed_item_id: string | null }>(
       `SELECT feed_item_id FROM public.circular_requests WHERE id = $1::uuid LIMIT 1`,
       [msg.ref_id],
-    ).catch(() => ({ rows: [] }));
+    );
     const feedId = cRows[0]?.feed_item_id;
     if (feedId) {
       await query(
@@ -81,7 +85,10 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     userId: auth.userId,
     role: auth.role,
     details: { messageId: msg.id, refKind: msg.ref_kind },
-  }).catch(() => {});
+  }).catch((err) => {
+    // Audit failure must not block the user's receipt write, but must be visible.
+    log.error({ msg: "chat.message.noted.audit.failed", err: String(err) });
+  });
 
   return ok({ noted: true });
 }

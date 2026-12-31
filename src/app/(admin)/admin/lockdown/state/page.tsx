@@ -27,7 +27,8 @@ export default function AdminLockdownStatePage() {
     try {
       const res = await fetch("/api/admin/lockdown/state");
       const body = await res.json().catch(() => null);
-      if (res.ok && body?.success !== false) setState(body ?? null);
+      const payload = body?.data ?? body;
+      if (res.ok && body?.success !== false) setState(payload ?? null);
       else setState(null);
     } catch {
       addToast({ variant: "error", title: "Load failed", message: "Could not load lockdown state." });
