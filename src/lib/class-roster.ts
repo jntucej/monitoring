@@ -95,7 +95,7 @@ export const CLASS_ROSTER_SQL = `
           SELECT 1
             FROM public.classes c
            WHERE c.id = $1::uuid
-               (c.department_id::text =
+             AND (c.department_id::text =
                   COALESCE(NULLIF(sd.department::text, ''), NULLIF(u.department_id::text, ''), '')
                   AND c.year = COALESCE(sd.year, 0)
                 AND (
