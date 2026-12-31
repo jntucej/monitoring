@@ -244,8 +244,137 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
         </div>
       )}
 
-      {/* Middle Row: Department / Role Occupancy */}
-      <div className="grid grid-cols-1 gap-6">
+      {/* Middle Row: Gate Matrix + Department Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Gate × Role Heatmap — reactive: each cell drills to movements */}
+        {scope.showMatrix && (
+          <div className="lg:col-span-2 rounded-2xl border border-border bg-bg-elevated p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 className="text-sm font-semibold">Live Presence Matrix (Location × Role)</h2>
+                <p className="text-xs text-text-muted">
+                  Who is inside each location right now. Click any cell to drill into movements.
+                </p>
+              </div>
+              <div className="flex items-center gap-4 text-xs text-text-muted">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded bg-emerald-500" /> In
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded bg-sky-400" /> Out
+                </span>
+              </div>
+            </div>
+
+            {matrix && matrix.gates.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse min-w-[400px]">
+                  <thead>
+                    <tr>
+                      <th className="p-2 text-left text-[10px] font-bold text-text-muted uppercase">Role ↓</th>
+                      {matrix.gates.map((g) => (
+                        <th key={g.id} className="p-2 text-center">
+                          <div className="text-[10px] font-bold">{g.code || g.name}</div>
+                          <div className="text-[9px] text-text-muted capitalize">{g.audience}</div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRoles.map((r) => {
+                      const rowMax = Math.max(
+                        ...matrix.gates.map((g) => matrix.matrix[g.id]?.[r] ?? 0)
+                      );
+                      const roleColor =
+                        r === "student" ? "#38bdf8" :
+                        r === "faculty" ? "#10b981" :
+                        r === "staff" ? "#a78bfa" :
+                        r === "worker" ? "#fbbf24" :
+                        r === "operator" ? "#34d399" :
+                        "#94a3b8";
+                      return (
+                        <tr key={r}>
+                          <td className="p-2 border-r border-border">
+                            <button
+                              type="button"
+                              onClick={() => drillTo(scope.drillTo.movements?.replace("/admin", "").includes("/") ? undefined : undefined)}
+                              className="text-left"
+                            >
+                              <span className="text-xs font-bold" style={{ color: roleColor }}>
+                                {r.toUpperCase()}
+                              </span>
+                              <div className="text-[9px] text-text-muted mt-0.5 tabular-nums">
+                                {rowMax} peak
+                              </div>
+                            </button>
+                          </td>
+                          {matrix.gates.map((g) => {
+                            const v = matrix.matrix[g.id]?.[r] ?? 0;
+                            const maxCell = Math.max(
+                              ...matrix.gates.map((gg) =>
+                                visibleRoles.reduce((s, rr) => s + (matrix.matrix[gg.id]?.[rr] ?? 0), 0)
+                              )
+                            );
+                            const bg = heatColor(v, maxCell);
+                            return (
+                              <td key={g.id} className="p-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (v > 0 && scope.drillTo.movements) {
+                                      router.push(`${scope.drillTo.movements}?gate=${g.id}&role=${r}`);
+                                    }
+                                  }}
+                                  className="w-full h-12 rounded-lg flex flex-col items-center justify-center transition-all hover:ring-2 hover:ring-white/30 cursor-pointer"
+                                  style={{ backgroundColor: bg }}
+                                  title={`${r} at ${g.name}: ${v} inside — click to drill`}
+                                >
+                                  <span className="text-sm font-black text-white tabular-nums">{v}</span>
+                                  <span className="text-[8px] text-white/70 flex items-center gap-0.5">
+                                    {v === 1 ? "person" : "people"}
+                                    {v > 0 && <ChevronRight className="w-2.5 h-2.5" />}
+                                  </span>
+                                </button>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+
+                {/* Legend */}
+                <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t border-border text-[10px] text-text-muted mt-2">
+                  <span className="font-bold">Heat:</span>
+                  {[0, 0.15, 0.3, 0.5, 0.7, 0.85, 1.0].map((pct) => (
+                    <div key={pct} className="flex items-center gap-1">
+                      <div
+                        className="w-4 h-3 rounded"
+                        style={{
+                          backgroundColor:
+                            pct === 0 ? "rgba(59,130,246,0.06)" :
+                            pct === 0.15 ? "rgba(59,130,246,0.30)" :
+                            pct === 0.3 ? "rgba(45,212,191,0.45)" :
+                            pct === 0.5 ? "rgba(74,222,128,0.60)" :
+                            pct === 0.7 ? "rgba(250,204,21,0.70)" :
+                            pct === 0.85 ? "rgba(251,146,60,0.80)" :
+                            "rgba(239,68,68,0.90)",
+                        }}
+                      />
+                      <span>{pct === 0 ? "0" : `${Math.round(pct * 100)}%`}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-text-muted py-8 text-center">
+                No gate data yet. The matrix will populate as movement logs are recorded.
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Department / Role Occupancy — reactive: each bar links to filtered view */}
         <div className="rounded-2xl border border-border bg-bg-elevated p-5 flex flex-col justify-between">
           <div>
