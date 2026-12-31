@@ -87,8 +87,8 @@ async function handleGet(
         scope === "campus"
           ? ""
           : scope === "department"
-            ? `AND u.department_id = $1::text`
-            : `AND u.id = $2::uuid`
+            ? "AND u.department_id = $1::text"
+            : "AND u.id = $1::uuid"
       }
     ),
     presence AS (

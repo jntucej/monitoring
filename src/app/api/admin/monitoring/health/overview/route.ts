@@ -117,18 +117,36 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
 
       // ── redis: health-engine status + worker liveness ────────────
       // Real queue depth from notification queues when the tables exist.
+      // Each sub-select is guarded by a table-existence check (information
+      // schema), because these tables are created by later migrations and a
+      // bare FROM would 404/500 the whole query on a DB that hasn't run
+      // them yet. CAST to int (not ::text) so the + operator is numeric —
+      // text + text does not exist in Postgres and was silently caught and
+      // zeroed, masking the real depth.
       let queueDepth = 0;
       try {
-        const qRes = await query<{ n: string | number }>(
-          `SELECT COALESCE(
-                 (SELECT COUNT(*)::text FROM notification_push_queue WHERE status = 'PENDING'),
-                 '0') + COALESCE(
-                 (SELECT COUNT(*)::text FROM notification_sms_queue WHERE status = 'PENDING'),
-                 '0') + COALESCE(
-                 (SELECT COUNT(*)::text FROM notification_email_queue WHERE status = 'PENDING'),
-                 '0') AS n`
-        );
-        queueDepth = Number(qRes.rows[0]?.n ?? 0);
+        // One sub-select per queue table; each is guarded so a missing
+        // table (migration not yet run) contributes 0 instead of
+        // erroring the whole query.
+        const tables = [
+          "notification_push_queue",
+          "notification_sms_queue",
+          "notification_email_queue",
+        ];
+        for (const t of tables) {
+          const exists = await query<{ ok: boolean }>(
+            `SELECT EXISTS (
+               SELECT 1 FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name = $1
+             ) AS ok`,
+            [t],
+          );
+          if (!exists.rows[0]?.ok) continue;
+          const r = await query<{ n: string | number }>(
+            `SELECT COUNT(*)::int AS n FROM public.${t} WHERE status = 'PENDING'`
+          );
+          queueDepth += Number(r.rows[0]?.n ?? 0);
+        }
       } catch {
         // notification queue tables not migrated yet — leave 0
       }
