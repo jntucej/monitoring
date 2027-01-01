@@ -318,6 +318,22 @@
           "pollMs": 15000
         },
         {
+          "id": "biometric",
+          "route": "biometric",
+          "title": "Biometric Gates",
+          "kind": "cards",
+          "pollMs": 15000,
+          "sse": "/api/biometric/stream",
+          "api": {
+            "events": "/api/biometric/events",
+            "devices": "/api/biometric/devices",
+            "gates": "/api/biometric/gates",
+            "enrollments": "/api/biometric/enrollments",
+            "health": "/api/biometric/health",
+            "commands": "/api/biometric/commands"
+          }
+        },
+        {
           "id": "devices",
           "route": "devices",
           "title": "Devices",

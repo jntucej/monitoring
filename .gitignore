@@ -153,6 +153,7 @@ credentials (seed) data files
 
 # Rust build artifacts (gate workspace)
 rust/target/
+services/biometric-gateway/target/
 
 # Agent skill bundles — purged from history 2026-12-14.
 # See docs/repo-hygiene/skill-bundles.md. Use `git add -f` to track deliberately.
