@@ -312,8 +312,6 @@ export interface KpiDef {
 export function buildKpis(
   scope: RoleScope,
   data: {
-    totalInside: number;
-    activeGates: number;
     openAnomalies: number;
     musterActive: boolean;
     musterCount: number;
@@ -323,28 +321,6 @@ export function buildKpis(
   const kpis: KpiDef[] = [];
 
   if (scope.showKpis) {
-    if (scope.showMatrix) {
-      kpis.push({
-        key: "on-campus",
-        label: "On Campus Now",
-        value: data.totalInside.toLocaleString(),
-        delta: "live matrix",
-        color: "#10b981",
-        href: scope.drillTo.presence,
-        icon: "users",
-      });
-    }
-    if (scope.showMatrix) {
-      kpis.push({
-        key: "gates",
-        label: "Active Gates",
-        value: data.activeGates.toString(),
-        delta: "all checkpoints",
-        color: "#38bdf8",
-        href: scope.drillTo.movements,
-        icon: "wifi",
-      });
-    }
     if (scope.showAnomalies) {
       kpis.push({
         key: "anomalies",

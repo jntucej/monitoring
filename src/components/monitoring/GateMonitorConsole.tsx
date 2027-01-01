@@ -13,7 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 import { getAuthHeaders } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
-import { getRoleScope, buildKpis, filterRoles, type KpiDef } from "@/lib/monitoring/role-hierarchy";
+import { getRoleScope, buildKpis, type KpiDef } from "@/lib/monitoring/role-hierarchy";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -51,12 +51,6 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
   const router = useRouter();
   const scope = useMemo(() => getRoleScope(role), [role]);
 
-  const [matrix, setMatrix] = useState<{
-    gates: Array<{ id: string; name: string; code: string; audience: string }>;
-    roles: string[];
-    matrix: Record<string, Record<string, number>>;
-  } | null>(null);
-
   const [feed, setFeed] = useState<{
     events: Array<Record<string, unknown>>;
     heatmap: Array<{ gate: string; hour: number; count: number }>;
@@ -90,12 +84,10 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
   const load = useCallback(async () => {
     try {
       const [m, f, a, mu] = await Promise.all([
-        fetchJson("/api/occupancy/presence-matrix"),
         fetchJson("/api/movements/feed"),
         fetchJson("/api/anomalies?status=OPEN&limit=50"),
         fetchJson("/api/muster/active?expand=groups"),
       ]);
-      if (m?.gates?.length) setMatrix(m);
       if (f?.events) setFeed(f);
       if (a?.rows) setAnomalies(a.rows);
       if (mu?.active) setMuster(mu);
@@ -114,32 +106,14 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
 
   /* ── Derived data ────────────────────────────────────────────────── */
 
-  const totalInside = useMemo(
-    () =>
-      matrix
-        ? Object.values(matrix.matrix).reduce(
-            (s, row) => s + Object.values(row).reduce((a, b) => a + (b as number), 0),
-            0
-          )
-        : 0,
-    [matrix]
-  );
-
   const kpis = useMemo(() => {
     return buildKpis(scope, {
-      totalInside,
-      activeGates: matrix?.gates.length ?? 0,
       openAnomalies: anomalies.length,
       musterActive: !!muster?.active,
       musterCount: muster?.active?.total_present_snapshot ?? 0,
       feedEvents: feed?.events?.length ?? 0,
     });
-  }, [scope, totalInside, matrix, anomalies, muster, feed]);
-
-  const visibleRoles = useMemo(
-    () => (matrix ? filterRoles(matrix.roles, scope) : []),
-    [matrix, scope]
-  );
+  }, [scope, anomalies, muster, feed]);
 
   const scanRows = useMemo<ScanRow[]>(() => {
     if (!feed?.events?.length) return [];
@@ -152,29 +126,6 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
       time: String((e as Record<string, unknown>).last_punch_at ?? "—").slice(11, 19),
     }));
   }, [feed]);
-
-  const deptRows = useMemo(() => {
-    if (!matrix) return [];
-    const byRole: Record<string, number> = {};
-    for (const gate of matrix.gates) {
-      for (const r of visibleRoles) {
-        const v = matrix.matrix[gate.id]?.[r] ?? 0;
-        byRole[r] = (byRole[r] ?? 0) + v;
-      }
-    }
-    const total = Object.values(byRole).reduce((a, b) => a + b, 0);
-    const palette = ["#10b981", "#38bdf8", "#a78bfa", "#fbbf24", "#fb7185", "#34d399", "#f472b6", "#60a5fa", "#f97316", "#94a3b8"];
-    return visibleRoles
-      .filter((r) => (byRole[r] ?? 0) > 0 || r === "student")
-      .map((r, i) => ({
-        key: r,
-        label: r.toUpperCase(),
-        count: byRole[r] ?? 0,
-        total: total,
-        pct: total ? Math.round(((byRole[r] ?? 0) / total) * 100) : 0,
-        color: palette[i % palette.length],
-      }));
-  }, [matrix, visibleRoles]);
 
   /* ── Navigation helpers (reactive drill-downs) ───────────────────── */
 
@@ -243,85 +194,6 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
           })}
         </div>
       )}
-
-      {/* Middle Row: Department / Role Occupancy */}
-      <div className="grid grid-cols-1 gap-6">
-        {/* Department / Role Occupancy — reactive: each bar links to filtered view */}
-        <div className="rounded-2xl border border-border bg-bg-elevated p-5 flex flex-col justify-between">
-          <div>
-            <h2 className="text-sm font-semibold mb-1">Occupancy by Role</h2>
-            <p className="text-xs text-text-muted mb-4">
-              Live presence per role group. Click a bar to filter.
-            </p>
-            <div className="space-y-3">
-              {deptRows.length > 0 ? (
-                deptRows.map((row) => (
-                  <button
-                    key={row.key}
-                    type="button"
-                    onClick={() => {
-                      if (scope.drillTo.presence) {
-                        router.push(`${scope.drillTo.presence}?role=${row.key}`);
-                      }
-                    }}
-                    className="w-full text-left group"
-                  >
-                    <div className="flex justify-between text-xs mb-1.5">
-                      <span className="font-medium group-hover:text-action-primary transition">
-                        {row.label}
-                      </span>
-                      <span className="tabular-nums font-mono text-text-muted">
-                        {row.count} / {row.total} ({row.pct}%)
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-bg-base overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500 group-hover:brightness-110"
-                        style={{ width: `${row.pct}%`, backgroundColor: row.color }}
-                      />
-                    </div>
-                  </button>
-                ))
-              ) : (
-                <p className="text-xs text-text-muted py-4">No occupancy data yet.</p>
-              )}
-            </div>
-          </div>
-
-          {/* Muster Quick Card — reactive: links to muster page */}
-          {scope.showMuster && muster?.active && (
-            <button
-              type="button"
-              onClick={() => drillTo(scope.drillTo.muster)}
-              className="mt-4 pt-4 border-t border-border w-full text-left group"
-            >
-              <div className="flex items-center justify-between text-xs mb-2">
-                <span className="text-text-muted group-hover:text-rose-400 transition">
-                  Muster Active
-                </span>
-                <span className="font-bold tabular-nums text-rose-400 flex items-center gap-1">
-                  {muster.active.safe_now + muster.active.needs_assist_now}/{muster.active.total_present_snapshot}
-                  <ChevronRight className="w-3 h-3" />
-                </span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-bg-base overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-rose-500 transition-all duration-500"
-                  style={{
-                    width: `${muster.active.total_present_snapshot > 0
-                      ? Math.round(
-                          ((muster.active.safe_now + muster.active.needs_assist_now) /
-                            muster.active.total_present_snapshot) *
-                            100
-                        )
-                      : 0}%`,
-                  }}
-                />
-              </div>
-            </button>
-          )}
-        </div>
-      </div>
 
       {/* Bottom Row: Live Scan Feed + Anomaly Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
