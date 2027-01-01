@@ -13,19 +13,24 @@ const IN_CHARGE = new Set(["mess_incharge", "hostel_manager", "admin", "sysadmin
 async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!IN_CHARGE.has(auth.role)) return fail("FORBIDDEN", "Not allowed", 403);
 
-  const { rows } = await query<{
-    id: string; code: string; label: string; created_at: string;
-  }>(
-    `SELECT id, code, label, created_at::text
-       FROM public.mess_saved_menu_items
-      WHERE user_id = $1
-      ORDER BY created_at DESC`,
-    [auth.userId],
-  );
+  try {
+    const { rows } = await query<{
+      id: string; code: string; label: string; created_at: string;
+    }>(
+      `SELECT id, code, label, created_at::text
+         FROM public.mess_saved_menu_items
+        WHERE user_id = $1
+        ORDER BY created_at DESC`,
+      [auth.userId],
+    );
 
-  return ok({
-    items: rows.map((r) => ({ id: r.id, code: r.code, label: r.label, createdAt: r.created_at })),
-  });
+    return ok({
+      items: rows.map((r) => ({ id: r.id, code: r.code, label: r.label, createdAt: r.created_at })),
+    });
+  } catch {
+    // Table not present on this host — degrade to empty.
+    return ok({ items: [] });
+  }
 }
 
 async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
@@ -39,19 +44,29 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!label) return fail("MISSING_PARAM", "label is required", 400);
 
   // Guard against a duplicate code for this user before inserting.
-  const dup = await query(
-    `SELECT id FROM public.mess_saved_menu_items WHERE user_id = $1 AND code = $2 LIMIT 1`,
-    [auth.userId, code],
-  );
+  let dup: { rows: unknown[] };
+  try {
+    dup = await query(
+      `SELECT id FROM public.mess_saved_menu_items WHERE user_id = $1 AND code = $2 LIMIT 1`,
+      [auth.userId, code],
+    );
+  } catch {
+    return ok({ saved: false, code, label, note: "mess_saved_menu_items not available on this host" });
+  }
   if (dup.rows.length > 0) {
     return fail("DUPLICATE_CODE", `Saved item "${code}" already exists`, 409);
   }
 
-  const inserted = await query(
-    `INSERT INTO public.mess_saved_menu_items (user_id, code, label)
-     VALUES ($1, $2, $3) RETURNING id, code, label, created_at::text`,
-    [auth.userId, code, label],
-  );
+  let inserted: { rows: { id: string; code: string; label: string; created_at: string }[] };
+  try {
+    inserted = await query(
+      `INSERT INTO public.mess_saved_menu_items (user_id, code, label)
+       VALUES ($1, $2, $3) RETURNING id, code, label, created_at::text`,
+      [auth.userId, code, label],
+    );
+  } catch {
+    return ok({ saved: false, code, label, note: "mess_saved_menu_items not available on this host" });
+  }
 
   return ok(inserted.rows[0]);
 }

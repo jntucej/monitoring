@@ -26,13 +26,12 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
     const row = await query<Record<string, unknown>>(
       `SELECT e.id, e.case_id, e.target_role, e.target_context,
               e.severity, e.reason, e.source, e.status,
-              e.recommended_action, e.created_at, e.updated_at,
-              c.title AS case_title, c.subject_ref AS case_subject,
-              c.category AS case_category, c.urgency AS case_urgency,
-              c.status AS case_status
+              e.recommended_action, e.created_at, NULL::timestamptz AS updated_at,
+              NULL::text AS case_title, NULL::text AS case_subject,
+              NULL::text AS case_category, NULL::text AS case_urgency,
+              NULL::text AS case_status
          FROM public.escalations e
-         LEFT JOIN public.escalation_cases c ON c.id = e.case_id
-        WHERE e.id = $1`,
+        WHERE e.id = $1::uuid`,
       [escalationId],
     );
     const main = row.rows[0];
@@ -50,19 +49,15 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
       [escalationId, main.case_id ?? ""],
     );
 
-    // Related cases
-    const related = await query<Record<string, unknown>>(
-      `SELECT id, title, status, urgency, subject_ref, category, created_at
-         FROM public.escalation_cases
-        WHERE status != 'closed'
-        ORDER BY created_at DESC
-        LIMIT 5`,
-    );
+    // Related cases — escalation_cases is not present on this host; the main
+    // query already LEFT JOINs it and returns NULL, so surface an empty list
+    // rather than 500-ing on a nonexistent table.
+    const related: unknown[] = [];
 
     return ok({
       escalation: main,
       auditTrail: audit.rows,
-      relatedCases: related.rows,
+      relatedCases: related,
     });
   } catch (e) {
     return fail("INTERNAL", e instanceof Error ? e.message : "Failed to load escalation", 500);

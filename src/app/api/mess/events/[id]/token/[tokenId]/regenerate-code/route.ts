@@ -25,6 +25,8 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   const { tokenId } = getIds(req);
   if (!tokenId) return fail("VALIDATION_ERROR", "tokenId required", 400);
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(tokenId)) return fail("VALIDATION_ERROR", "Invalid token id (must be a UUID)", 400);
 
   // Ownership check: the student must own the token, or the caller must be staff.
   const { rows } = await query<{ user_id: string }>(

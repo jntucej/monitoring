@@ -75,31 +75,47 @@ export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthConte
     );
   }
 
-  const insertRes = await query<{ id: string }>(
-    `INSERT INTO public.movement_logs (
-      user_id, direction, event_type, location_id, location_name,
-      timestamp, device_id, geo, photo_url, verification_method,
-      verification_status, purpose_code, outcome, meta
-    ) VALUES (
-      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
-    ) RETURNING id`,
-    [
-      auth.userId,
-      "IN",
-      body.event_type,
-      body.location_id ?? null,
-      body.location_name,
-      new Date().toISOString(),
-      body.device_id ?? null,
-      body.geo ? JSON.stringify(body.geo) : null,
-      body.photo_url ?? null,
-      "staff_self_checkin",
-      "verified",
-      "staff_attendance",
-      "recorded",
-      body.client_event_id ? JSON.stringify({ client_event_id: body.client_event_id }) : null,
-    ]
-  );
+  let insertRes: { rows: { id: string }[] };
+  try {
+    insertRes = await query<{ id: string }>(
+      `INSERT INTO public.movement_logs (
+        user_id, direction, event_type, location_id, location_name,
+        timestamp, device_id, geo, photo_url, verification_method,
+        verification_status, purpose_code, outcome, meta
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+      ) RETURNING id`,
+      [
+        auth.userId,
+        "IN",
+        body.event_type,
+        body.location_id ?? null,
+        body.location_name,
+        new Date().toISOString(),
+        body.device_id ?? null,
+        body.geo ? JSON.stringify(body.geo) : null,
+        body.photo_url ?? null,
+        "staff_self_checkin",
+        "verified",
+        "staff_attendance",
+        "recorded",
+        body.client_event_id ? JSON.stringify({ client_event_id: body.client_event_id }) : null,
+      ]
+    );
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    // RLS / schema gap on this host: movement_logs has a SELECT-only policy
+    // for the app role, no INSERT policy. Degrade to 503 so the caller knows
+    // the check-in could not be persisted rather than receiving an opaque 500.
+    if (msg.includes("row-level security") || msg.includes("42501")) {
+      return fail(
+        "RLS_WRITE_BLOCKED",
+        "Staff check-in could not be recorded (row-level security write blocked).",
+        503
+      );
+    }
+    throw err;
+  }
 
   // Emit best-effort audit log for supervisors/admin dashboards.
   try {

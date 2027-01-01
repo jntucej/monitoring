@@ -61,6 +61,15 @@ export async function summarizeFeedForUser(userId: string) {
 }
 
 export async function markFeedSeen(userId: string, feedId: string) {
+  // The receipt has an FK to campus_feed_items(id). If the feed item does not
+  // exist (or the table is empty on this host), a plain INSERT throws a FK
+  // violation → 500. Guard with an EXISTS check and no-op otherwise, so an
+  // unknown feed id is a clean no-op rather than an internal error.
+  const exists = await query<{ ok: boolean }>(
+    `SELECT EXISTS(SELECT 1 FROM public.campus_feed_items WHERE id = $1::uuid) AS ok`,
+    [feedId],
+  );
+  if (!exists.rows[0]?.ok) return;
   await query(
     `INSERT INTO public.campus_feed_receipts (feed_id, user_id, seen_at)
      VALUES ($1::uuid, $2::uuid, NOW())
@@ -71,6 +80,13 @@ export async function markFeedSeen(userId: string, feedId: string) {
 }
 
 export async function dismissFeedItem(userId: string, feedId: string) {
+  // Same FK guard as markFeedSeen: no receipt can be written for a feed item
+  // that does not exist. No-op is correct (nothing to dismiss).
+  const exists = await query<{ ok: boolean }>(
+    `SELECT EXISTS(SELECT 1 FROM public.campus_feed_items WHERE id = $1::uuid) AS ok`,
+    [feedId],
+  );
+  if (!exists.rows[0]?.ok) return;
   await query(
     `INSERT INTO public.campus_feed_receipts (feed_id, user_id, seen_at, dismissed_at)
      VALUES ($1::uuid, $2::uuid, NOW(), NOW())

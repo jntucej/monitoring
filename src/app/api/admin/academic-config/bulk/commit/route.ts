@@ -13,6 +13,7 @@
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
+import { log } from "@/lib/log";
 import {
   commitAcademicConfig,
   type ImportMode,
@@ -90,9 +91,21 @@ export const POST = withApiChain(
       return fail("VALIDATION", "payload is required", 400);
     }
 
-    const result = await commitAcademicConfig(parsed.payload, parsed.mode, auth, {
-      skipInvalid: parsed.skipInvalid,
-    });
+    let result;
+    try {
+      result = await commitAcademicConfig(parsed.payload, parsed.mode, auth, {
+        skipInvalid: parsed.skipInvalid,
+      });
+    } catch (err) {
+      // Schema-drift / unexpected null in the live DB — degrade to a clean 500
+      // rather than an unhandled TypeError stack trace.
+      log.error({ msg: "academic_config.commit_unhandled", err: String(err) });
+      return fail(
+        "INTERNAL_ERROR",
+        "Academic config commit failed on this host's schema",
+        500,
+      );
+    }
 
     if (!result.committed) {
       if (result.reason === "VALIDATION_FAILED") {

@@ -17,26 +17,32 @@ async function handleGet(req: NextRequest) {
   }
 
   try {
-    // Get database size
-    const dbSizeResult = await query(`SELECT pg_size_pretty(pg_database_size('cejos')) as size`);
+    // Get database size — use the current database (the app connects to gate_monitor,
+    // not a 'cejos' DB on this host).
+    const dbSizeResult = await query(`SELECT pg_size_pretty(pg_database_size(current_database())) as size`);
     const databaseSize = dbSizeResult.rows[0]?.size || 'N/A';
 
-    // Get total backups count (from the backup table if exists, or estimate)
+    // Get total tables in the public schema
     const tables = await query(
-      `SELECT table_name FROM information_schema.tables 
+      `SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'public'`
     );
-    
+
     const totalTables = tables.rows.length;
 
-    // Get latest migration timestamp as proxy for latest activity
-    const latestMigration = await query(
-      `SELECT applied_at FROM schema_migrations ORDER BY applied_at DESC LIMIT 1`
-    );
-    
-    const latestBackup = latestMigration.rows[0]?.applied_at 
-      ? new Date(latestMigration.rows[0].applied_at).toLocaleString() 
-      : null;
+    // Latest migration timestamp as proxy for latest activity
+    // (table may not exist; degrade to null).
+    let latestBackup: string | null = null;
+    try {
+      const latestMigration = await query(
+        `SELECT applied_at FROM schema_migrations ORDER BY applied_at DESC LIMIT 1`
+      );
+      if (latestMigration.rows[0]?.applied_at) {
+        latestBackup = new Date(latestMigration.rows[0].applied_at).toLocaleString();
+      }
+    } catch {
+      /* schema_migrations not present — leave null */
+    }
 
     // Disk usage - read from /proc/diskstats or use df
     // This will be populated by the frontend calling a system endpoint

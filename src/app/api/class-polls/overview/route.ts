@@ -44,7 +44,7 @@ async function implGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
            WHERE cm.message_type = 'poll'
              AND g.class_id IS NOT NULL
            GROUP BY g.class_id
-       ) o ON o.class_id = c.id
+       ) o ON o.class_id = c.id::text
        LEFT JOIN (
          SELECT g.class_id, COUNT(v.id)::int AS total_votes
             FROM public.class_poll_votes v
@@ -52,7 +52,7 @@ async function implGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
             JOIN public.chat_groups g ON g.id = cm.group_id
            WHERE g.class_id IS NOT NULL
            GROUP BY g.class_id
-       ) v ON v.class_id = c.id
+       ) v ON v.class_id = c.id::text
       WHERE c.is_active = true AND c.name IS NOT NULL
       ORDER BY c.department_id, c.year, c.section`,
     [],

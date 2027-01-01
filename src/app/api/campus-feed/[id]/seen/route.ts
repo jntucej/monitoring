@@ -11,6 +11,10 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   const parts = new URL(req.url).pathname.split("/");
   const feedId = parts[parts.length - 2];
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(feedId)) {
+    return Response.json({ success: false, error: { code: "VALIDATION_ERROR", message: "Invalid feed item id" } }, { status: 400 });
+  }
   await markFeedSeen(auth.userId, feedId);
   return ok({ seen: true, feed_id: feedId });
 }

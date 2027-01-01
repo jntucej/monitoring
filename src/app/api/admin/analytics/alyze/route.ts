@@ -132,16 +132,18 @@ async function handleGetImpl(req: NextRequest, _context?: { auth: AuthContext })
          COALESCE(SUM(CASE WHEN user_agent ~* '(iphone|ipod|android|mobile|mobi|blackberry|iemobile)'::text THEN 1 ELSE 0 END), 0)::text AS mobile,
          COALESCE(SUM(CASE WHEN user_agent ~* '(macintosh|windows|linux)'::text AND NOT user_agent ~* 'mobile'::text THEN 1 ELSE 0 END), 0)::text AS desktop,
          COUNT(*)::text AS total_ua,
-         COALESCE(jsonb_agg(jsonb_build_object(
-           'name', COALESCE(
-             CASE WHEN user_agent ~* 'chrome|chromium'::text THEN 'Chrome'
-                  WHEN user_agent ~* 'safari|version/.*safari'::text THEN 'Safari'
-                  WHEN user_agent ~* 'firefox'::text THEN 'Firefox'
-                  WHEN user_agent ~* 'edge|edg'::text THEN 'Edge'
-                  ELSE 'Other'
-             END),
-           'count', COUNT(*)::bigint
-         ) FILTER (WHERE user_agent IS NOT NULL AND user_agent <> '') WITHIN GROUP (ORDER BY COUNT(*) DESC), '[]'::jsonb)::text AS by_browser
+         COALESCE(jsonb_agg(
+           jsonb_build_object(
+             'name', COALESCE(
+               CASE WHEN user_agent ~* 'chrome|chromium'::text THEN 'Chrome'
+                    WHEN user_agent ~* 'safari|version/.*safari'::text THEN 'Safari'
+                    WHEN user_agent ~* 'firefox'::text THEN 'Firefox'
+                    WHEN user_agent ~* 'edge|edg'::text THEN 'Edge'
+                    ELSE 'Other'
+               END),
+             'count', 0::bigint
+           )
+         ) FILTER (WHERE user_agent IS NOT NULL AND user_agent <> ''), '[]'::jsonb)::text AS by_browser
        FROM ua`
     ),
 

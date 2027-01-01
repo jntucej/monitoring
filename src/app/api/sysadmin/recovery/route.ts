@@ -16,7 +16,7 @@ import { getSupabaseServiceClient } from "@/lib/dbClient";
 async function implGet() {
   try {
     const { rows: points } = await query(
-      `SELECT id, snapshot_id, repository_path, is_protected, is_latest_good, protected_reason, created_at, tag, time
+      `SELECT id, snapshot_id, repository_path, is_protected, is_latest_good, protected_reason, created_at
        FROM public.recovery_points ORDER BY created_at DESC LIMIT 100`);
     const { rows: tests } = await query(
       `SELECT id, test_type, status, started_at, completed_at, result, error, duration_ms, created_at

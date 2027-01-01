@@ -37,14 +37,12 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }): Pro
   const isPrivileged = auth.role === "admin" || auth.role === "sysadmin";
 
   const sql = isPrivileged
-    ? `SELECT id, recipient_id, recipient_type, type, title, message, body,
-              kind, priority, audience, created_at, read_at,
-              data, ticket_number
+    ? `SELECT id, recipient_id, recipient_type, type, title, message, data,
+              priority, created_at, read_at
          FROM public.notifications
         WHERE id = $1`
-    : `SELECT id, recipient_id, recipient_type, type, title, message, body,
-              kind, priority, audience, created_at, read_at,
-              data, ticket_number
+    : `SELECT id, recipient_id, recipient_type, type, title, message, data,
+              priority, created_at, read_at
          FROM public.notifications
         WHERE id = $1
           AND (
@@ -63,14 +61,10 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }): Pro
     type: string;
     title: string;
     message: string | null;
-    body: string | null;
-    kind: string | null;
+    data: Record<string, unknown> | null;
     priority: string | null;
-    audience: string | null;
     created_at: string;
     read_at: string | null;
-    data: Record<string, unknown> | null;
-    ticket_number: string | null;
   }>(sql, params);
 
   if (!rowCount || !rows[0]) return fail("NOT_FOUND", "Notification not found", 404);

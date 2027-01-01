@@ -81,7 +81,7 @@ async function handleGet(
         THEN 'Full — recommend moving new students to another room or block'
         ELSE NULL
       END AS recommendation,
-      COALESCE(stu.occupants, '[]'::jsonb) AS occupants
+      COALESCE(stu.occupants, ARRAY[]::jsonb[]) AS occupants
     FROM public.hostel_rooms r
     JOIN public.hostel_buildings hb ON hb.id = r.building_id
     LEFT JOIN (

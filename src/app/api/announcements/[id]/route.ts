@@ -25,23 +25,21 @@ async function handleGet(req: NextRequest): Promise<Response> {
     id: string;
     title: string;
     message: string | null;
-    body: string | null;
-    kind: string | null;
     priority: string | null;
     audience: string | null;
     created_at: string;
     expires_at: string | null;
     source: string;
   }>(
-    `SELECT id, title, message, body, kind, priority, audience,
+    `SELECT id::text, title, message, priority, audience,
               created_at, expires_at, 'announcements' AS source
          FROM public.announcements
-        WHERE id = $1
+        WHERE id = $1::text
     UNION ALL
-    SELECT id, title, message, body, kind, priority, audience,
-              created_at, expires_at, 'campus_feed' AS source
+    SELECT id::text, title, body_md, priority, target_scope,
+              posted_at AS created_at, expires_at, 'campus_feed' AS source
          FROM public.campus_feed_items
-        WHERE id = $1`,
+        WHERE id = $1::uuid`,
     [id]
   );
 

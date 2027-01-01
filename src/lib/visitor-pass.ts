@@ -340,7 +340,7 @@ export async function listVisitorPasses(
     SELECT vp.*, g.name AS location_name, u.name AS issued_by_name
     FROM public.visitor_passes vp
     LEFT JOIN public.locations g ON g.id = vp.location_id
-    LEFT JOIN public.users u ON u.id = vp.issued_by
+    LEFT JOIN public.users u ON u.id = vp.host_user_id
     WHERE 1=1
   `;
   const params: unknown[] = [];

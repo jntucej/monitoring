@@ -25,6 +25,8 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (csrf) return csrf;
 
   const id = getId(req);
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(id)) return fail("VALIDATION_ERROR", "Invalid review id", 400);
   const body = (await req.json().catch(() => ({}))) as {
     satisfaction?: string;
     comment?: string;

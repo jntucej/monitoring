@@ -38,8 +38,8 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
               d.timestamp AS decision_at
          FROM public.audit_events ae
          LEFT JOIN public.users u ON u.id = ae.actor_id
-         LEFT JOIN public.decisions d ON d.case_id = ae.resource_id
-        WHERE ae.event_id = $1`,
+         LEFT JOIN public.decisions d ON d.case_id = CASE WHEN ae.resource_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN ae.resource_id::uuid END
+        WHERE ae.event_id = $1::uuid`,
       [eventId],
     );
 
@@ -81,8 +81,8 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
     const actorRecent = await query<Record<string, unknown>>(
       `SELECT event_id, action, resource, created_at
          FROM public.audit_events
-        WHERE actor_id = $1
-          AND event_id != $2
+        WHERE actor_id = $1::uuid
+          AND event_id != $2::uuid
         ORDER BY created_at DESC
         LIMIT 3`,
       [row.actor_id ?? "", eventId],

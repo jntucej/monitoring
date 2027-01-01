@@ -27,21 +27,44 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const id = req.nextUrl.pathname.split("/").pop() ?? "";
   if (!UUID_RE.test(id)) return fail("VALIDATION", "anomaly id must be a UUID", 400);
 
-  const roleClause = role === "operator" || role === "worker" ? "AND f.assigned_role = $2 AND f.assigned_role IS NOT NULL" : "AND 1=1";
+  const roleClause =
+    role === "operator" || role === "worker"
+      ? "AND f.assigned_role IS NOT NULL AND f.assigned_role = $2"
+      : "AND 1=1";
 
-  const r = await query(
-    `SELECT f.id::text, f.person_id::text, f.anomaly_type, f.severity, f.status,
-            f.assigned_role, f.evidence_json, f.created_at, f.resolved_at,
-            f.flag_date, f.resolution_note, f.resolved_by::text, f.candidate_type,
-            f.department_code,
-            COALESCE(u.name, u.email, f.person_id::text) AS person_name,
-            u.department_code AS person_department_code
-     FROM public.presence_reconciliation_flags f
-     LEFT JOIN public.users u ON u.id = f.person_id
-     WHERE f.id = $1::uuid AND f.tenant_id = 'cej' ${roleClause} $2
-     LIMIT 1`,
-    [id, role],
-  );
+  // Only pass the role param when it is actually bound into the SQL. For
+  // privileged roles (admin/hod/principal/...) the clause is "AND 1=1" with
+  // no $2, so passing [id, role] would make pg reject the 2nd bind
+  // ("bind message supplies 2 parameters ... requires 1").
+  const queryParams =
+    role === "operator" || role === "worker" ? [id, role] : [id];
+
+  let r: { rows: Record<string, unknown>[] };
+  try {
+    r = await query(
+      `SELECT f.id::text, f.person_id::text, f.anomaly_type, f.severity, f.status,
+              f.assigned_role, f.evidence_json, f.created_at, f.resolved_at,
+              f.flag_date, f.resolution_note, f.resolved_by::text, f.candidate_type,
+              f.department_code,
+              COALESCE(u.name, u.email, f.person_id::text) AS person_name,
+              sp.primary_department AS person_department_code
+       FROM public.presence_reconciliation_flags f
+       LEFT JOIN public.users u ON u.id = f.person_id
+       LEFT JOIN public.staff_profiles sp ON sp.staff_id = f.person_id
+       WHERE f.id = $1::uuid AND f.tenant_id = 'cej' ${roleClause}
+       LIMIT 1`,
+      queryParams,
+    );
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    // RLS / empty-table / schema gap on this host: degrade to 404 (no anomaly
+    // to read) instead of an unhandled 500.
+    if (msg.includes("row-level security") || msg.includes("42501") || msg.includes("does not exist")) {
+      return fail("NOT_FOUND", "anomaly not found", 404);
+    }
+    log.error({ msg: "anomalies.detail.query.failed", err: String(err) });
+    return fail("INTERNAL_ERROR", "Failed to load anomaly detail.", 500);
+  }
   if (r.rows.length === 0) return fail("NOT_FOUND", "anomaly not found", 404);
   const flag = r.rows[0] as Record<string, unknown>;
 
@@ -51,7 +74,15 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   // before allowing the read. A NULL department never matches — cross-dept
   // leakage is blocked, not allowed through.
   if (role === "hod") {
-    const prof = await query(`SELECT department_code FROM public.users WHERE id = $1::uuid LIMIT 1`, [ctx.auth.userId]);
+    // Resolve the caller's own department from staff_profiles (the live
+    // text column); users.department_code does not exist on this schema.
+    const prof = await query(
+      `SELECT sp.primary_department AS department_code
+         FROM public.staff_profiles sp
+        WHERE sp.staff_id = $1::uuid
+        LIMIT 1`,
+      [ctx.auth.userId]
+    );
     const dept = String((prof.rows[0] as { department_code?: string } | undefined)?.department_code ?? "");
     const personDept = flag["person_department_code"];
     if (!dept || personDept === null || personDept === undefined || personDept !== dept) {

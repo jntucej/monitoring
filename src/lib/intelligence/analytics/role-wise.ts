@@ -183,7 +183,7 @@ async function queryIncidentsByRole(windowMinutes: number, roles: AnalyticsRole[
   const { rows } = await query<IncidentAgg & { first_seen_raw: unknown; last_seen_raw: unknown }>(
     `SELECT
        COALESCE(
-         (detail->>'affected_roles')::jsonb->>0,
+         (detail::jsonb->>'affected_roles')::jsonb->>0,
          resource_type,
          'other'
        ) AS role,
@@ -197,7 +197,7 @@ async function queryIncidentsByRole(windowMinutes: number, roles: AnalyticsRole[
      FROM public.alerts
      WHERE timestamp > NOW() - INTERVAL '${windowMinutes} minutes'
        AND COALESCE(
-         (detail->>'affected_roles')::jsonb->>0,
+         (detail::jsonb->>'affected_roles')::jsonb->>0,
          resource_type,
          'other'
        ) IN ('${roleList}')

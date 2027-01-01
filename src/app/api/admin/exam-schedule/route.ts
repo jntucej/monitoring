@@ -50,7 +50,7 @@ async function handleGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCo
     `SELECT id::text, subject_code, exam_type, exam_date::text,
             start_time::text, end_time::text, hall, audience
        FROM public.exam_schedule WHERE ${where}
-      ORDER BY exam_date ASC, COALESCE(start_time,'') ASC`,
+      ORDER BY exam_date ASC, COALESCE(start_time::text, '') ASC`,
     params,
   );
   return ok({ items: rows, count: rows.length });

@@ -451,7 +451,7 @@ async function cmdAttendance(ctx: BotContext): Promise<string> {
   const { rows } = await ctx.client.query<{ count: string }>(
     `SELECT COUNT(*)::text AS count
        FROM public.attendance_records
-      WHERE student_id = $1 AND record_date = CURRENT_DATE`,
+      WHERE person_id = $1 AND date = CURRENT_DATE`,
     [ctx.userId],
   );
   return (

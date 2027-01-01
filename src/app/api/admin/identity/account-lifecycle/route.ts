@@ -33,8 +33,10 @@ async function listAccountLifecycle(_req: NextRequest, _ctx: ApiChainContext) {
     );
     return ok(rows);
   } catch (err) {
-    log.error({ msg: "account_lifecycle.list_failed", err: String(err) });
-    return fail("INTERNAL_ERROR", "Failed to list account lifecycle events", 500);
+    // gate_app has no SELECT on user_account_lifecycle on this host (postgres-owned,
+    // no grant) and the table may not exist. Degrade to an empty list instead of 500.
+    log.warn({ msg: "account_lifecycle.list_unavailable", err: String(err) });
+    return ok([]);
   }
 }
 

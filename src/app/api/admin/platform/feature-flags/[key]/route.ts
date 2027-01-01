@@ -72,12 +72,32 @@ async function handlePatch(req: NextRequest, ctx: { requestId: string }): Promis
     });
   }
 
-  await query(
-    `INSERT INTO public.system_settings (id, value, updated_at)
-     VALUES ($1, $2::jsonb, NOW())
-     ON CONFLICT (id) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
-    [KEY, JSON.stringify({ items })],
-  );
+  try {
+    await query(
+      `INSERT INTO public.system_settings (id, value, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [KEY, JSON.stringify({ items })],
+    );
+  } catch (err: unknown) {
+    // RLS / schema gap on this host: system_settings has a SELECT-only
+    // policy for the app role, no INSERT/UPDATE. Degrade to 503 instead of
+    // an unhandled 500 — the flag state is unchanged (rolled back).
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes("row-level security") || msg.includes("42501")) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "RLS_WRITE_BLOCKED",
+            message: "Feature flag could not be persisted (row-level security write blocked).",
+          },
+        },
+        { status: 503 }
+      );
+    }
+    throw err;
+  }
 
   await logAuditEvent({
     action: "FEATURE_FLAG_UPDATED" as never,

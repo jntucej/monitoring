@@ -25,7 +25,7 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
   const status = req.nextUrl.searchParams.get("status");
   const { rows } = await query<Row>(
     `SELECT id, user_id, student_id, pass_type, status, valid_from, valid_to FROM public.passes
-      WHERE ($1 IS NULL OR status=$1) ORDER BY created_at DESC LIMIT $2 OFFSET $3`, [status, lim(req), off(req)]);
+      WHERE ($1::text IS NULL OR status=$1::text) ORDER BY created_at DESC LIMIT $2 OFFSET $3`, [status, lim(req), off(req)]);
   return ok({ items: rows });
 }
 async function implPost(req: NextRequest, ctx: Ctx) {

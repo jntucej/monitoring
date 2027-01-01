@@ -48,8 +48,9 @@ async function handleGet(req: NextRequest) {
       const cname = s.stream?.container || s.stream?.service_name || s.stream?.job || "unknown";
       for (const [ns, line] of s.values || []) {
         const ms = Number(BigInt(ns) / BigInt(1_000_000));
+        const tsDate = new Date(ms);
         entries.push({
-          ts: new Date(ms).toISOString(),
+          ts: Number.isNaN(tsDate.getTime()) ? new Date(0).toISOString() : tsDate.toISOString(),
           container: cname,
           level: inferLevel(line),
           line,
@@ -99,9 +100,13 @@ async function handleGet(req: NextRequest) {
       );
     }
 
+    const safeTs = (s: unknown): string => {
+      const t = s == null ? NaN : Number(s);
+      return Number.isFinite(t) ? new Date(t).toISOString() : new Date(0).toISOString();
+    };
     for (const r of redactSensitiveFields(auditRes.rows) as Array<{ action: string; role: string; created_at: string }>) {
       fallbackEntries.push({
-        ts: new Date(r.created_at).toISOString(),
+        ts: safeTs(r.created_at),
         container: "gate_web (audit)",
         level: "info",
         line: `[${r.role}] ${r.action}`,
@@ -109,7 +114,7 @@ async function handleGet(req: NextRequest) {
     }
     for (const r of redactSensitiveFields(alertRes.rows) as Array<{ severity: string; status: string; message: string; created_at: string }>) {
       fallbackEntries.push({
-        ts: new Date(r.created_at).toISOString(),
+        ts: safeTs(r.created_at),
         container: "gate_security (alert)",
         level: r.severity === "critical" || r.severity === "high" ? "error" : "warn",
         line: `[${r.severity}/${r.status}] ${r.message}`,
@@ -117,7 +122,7 @@ async function handleGet(req: NextRequest) {
     }
     for (const r of redactSensitiveFields(workerRes.rows) as Array<{ job_name: string; last_status: string; last_error: string | null; last_run_at: string }>) {
       fallbackEntries.push({
-        ts: new Date(r.last_run_at).toISOString(),
+        ts: safeTs(r.last_run_at),
         container: "gate_worker",
         level: r.last_status === "error" ? "error" : "info",
         line: `job=${r.job_name} status=${r.last_status}${r.last_error ? ` err=${r.last_error}` : ""}`,

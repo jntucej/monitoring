@@ -40,7 +40,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   }>(
     `SELECT id, workflow_type, status, current_stage
        FROM public.permission_requests
-      WHERE ticket_number = $1 OR id = $1
+      WHERE ticket_number = $1::text OR id = $1::uuid
       LIMIT 1`,
     [ticketParam]
   );

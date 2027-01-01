@@ -25,6 +25,8 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const isAuthority = AUTHORITY.includes(auth.role);
   const reviewId = getReviewId(req);
   if (!reviewId) return fail("VALIDATION_ERROR", "reviewId missing", 400);
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(reviewId)) return fail("VALIDATION_ERROR", "Invalid review id (must be a UUID)", 400);
 
   const { rows } = await query<{
     id: string;

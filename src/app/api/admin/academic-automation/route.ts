@@ -23,7 +23,7 @@ type Run = { id: string; event: string; outcome: string; created_at: string };
 type Wf = { id: string; workflow_key: string; status: string };
 async function implGet(req: NextRequest, _ctx: Ctx) {
   const { rows: runs } = await query<Run>(
-    `SELECT id, event, outcome, created_at FROM public.automation_runs ORDER BY created_at DESC LIMIT $1::int`, [lim(req)]);
+    `SELECT id, event, outcome, run_at AS created_at FROM public.automation_runs ORDER BY run_at DESC LIMIT $1::int`, [lim(req)]);
   const { rows: wfs } = await query<Wf>(`SELECT id, workflow_key, status FROM public.automation_workflows ORDER BY workflow_key LIMIT 100`);
   return ok({ runs, workflows: wfs });
 }

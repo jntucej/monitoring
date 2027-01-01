@@ -30,7 +30,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             p.current_stage,
             p.requester_user_id,
             u.name            AS requester_name,
-            u.login_id       AS requester_roll,
+            u.login_identifier AS requester_roll,
             p.reason,
             p.from_date,
             p.to_date,

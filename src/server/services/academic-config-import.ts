@@ -222,7 +222,7 @@ interface DbContext {
 }
 
 function classKey(dept: string, year: number, section: string): string {
-  return `${dept.trim()}::${year}::${section.trim().toUpperCase()}`;
+  return `${(dept ?? "").trim()}::${year}::${(section ?? "").trim().toUpperCase()}`;
 }
 
 function assignmentKey(facultyId: string, classId: string, subjectCode: string): string {

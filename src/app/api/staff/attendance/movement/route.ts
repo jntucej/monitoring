@@ -66,7 +66,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     `SELECT id, direction, event_type, location_id, location_name,
             timestamp, server_received_at, verification_status,
             verification_method, device_id, is_correction, original_log_id,
-            correction_reason, photo_url, created_at
+            correction_reason, photo_url, server_received_at AS created_at
      FROM public.movement_logs
      WHERE user_id = $1
        AND timestamp >= $2

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import path from "node:path";
 import { err } from "@/lib/api-response";
 import { withApiChain } from "@/lib/api-chain";
-import { BotChatSchema } from "@/lib/schemas/bot";
+import { BotChatSchema, type BotChatInput } from "@/lib/schemas/bot";
 import { query } from "@/lib/postgres";
 
 /**
@@ -100,17 +100,8 @@ async function handler(
   req: NextRequest,
   { auth, body }: {
     auth: AuthContext;
-    body: {
-      message?: string;
-      lang?: string;
-      sourceLang?: BotLang | "auto";
-      conversationId?: string;
-      groupId?: string;
-      activeConsoleRole?: string;
-      entityContext?: Record<string, unknown>;
-      tool?: AgentToolName;
-    };
-  }
+    body: BotChatInput;
+  },
 ): Promise<Response> {
   // Batch I5: LLM kill switch. When a sysadmin sets auto_llm_enabled=FALSE
   // the route returns a clean 503 instead of streaming — the RAG/LLM
@@ -173,7 +164,7 @@ async function handler(
       }
     } catch (pipelineErr) {
       // Fail safe: an unexpected pipeline error must not leak a stack trace.
-      console.error("[bot-chat] Phase H pipeline error:", pipelineErr?.message ?? pipelineErr);
+      console.error("[bot-chat] Phase H pipeline error:", pipelineErr instanceof Error ? pipelineErr.message : pipelineErr);
       return NextResponse.json(
         { success: false, error: { code: "PIPELINE_ERROR", message: "Unable to process this request." } },
         { status: 500 },

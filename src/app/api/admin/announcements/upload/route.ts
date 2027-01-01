@@ -30,7 +30,12 @@ const ALLOWED_MIME: Record<string, string> = {
 };
 
 async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
-  const form = await req.formData();
+  const ct = String(req.headers.get("content-type") ?? "");
+  if (!(ct.includes("multipart/form-data") || ct.includes("application/x-www-form-urlencoded"))) {
+    return fail("VALIDATION_ERROR", "multipart/form-data body with a file field is required", 400);
+  }
+  const form = await req.formData().catch(() => null);
+  if (!form) return fail("VALIDATION_ERROR", "body is not a valid form upload", 400);
   const file = form.get("file");
 
   if (!(file instanceof File)) {

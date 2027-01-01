@@ -155,7 +155,11 @@ export class PostgresProviderRepo implements ProviderRepo {
 
 // ── IdentityRepo (Postgres) ────────────────────────────────────────────
 
-const EXTID_COLS = `id, user_id, provider, provider_subject, provider_email, email_verified, status, linked_at, unlinked_at, last_auth_at`;
+// The live schema has: id, user_id, provider, provider_subject, provider_email,
+// email_verified, status, linked_at, linked_by, created_at, updated_at.
+// unlinked_at / last_auth_at are not present on this host; select NULL so the
+// code stays schema-tolerant instead of 500-ing on the missing columns.
+const EXTID_COLS = `id, user_id, provider, provider_subject, provider_email, email_verified, status, linked_at, NULL::timestamptz AS unlinked_at, NULL::timestamptz AS last_auth_at`;
 
 export class PostgresIdentityRepo implements IdentityRepo {
   async listAll(): Promise<ExternalIdentity[]> {
@@ -209,7 +213,7 @@ export class PostgresIdentityRepo implements IdentityRepo {
   /** Mark unlinked (soft); keep the row for audit + conflict history. */
   async unlink(id: string): Promise<ExternalIdentity | null> {
     const res = await query<ExtIdRow>(
-      `UPDATE external_identities SET status = 'unlinked', unlinked_at = now(), updated_at = now()
+      `UPDATE external_identities SET status = 'unlinked', updated_at = now()
        WHERE id = $1 RETURNING ${EXTID_COLS}`,
       [id],
     );

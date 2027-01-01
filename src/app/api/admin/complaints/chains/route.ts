@@ -24,7 +24,7 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
   const cat = req.nextUrl.searchParams.get("category");
   const { rows } = await query<Row>(
     `SELECT id, category_code, position, role, sla_hours, auto_escalate_on_breach FROM public.complaint_escalation_chains
-      WHERE ($1 IS NULL OR category_code=$1) ORDER BY category_code, position LIMIT $2 OFFSET $3`,
+      WHERE ($1::text IS NULL OR category_code=$1::text) ORDER BY category_code, position LIMIT $2 OFFSET $3`,
     [cat, lim(req), off(req)]);
   return ok({ items: rows });
 }

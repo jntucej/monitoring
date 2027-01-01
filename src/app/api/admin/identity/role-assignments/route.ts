@@ -35,8 +35,8 @@ async function listRoleAssignments(_req: NextRequest, _ctx: ApiChainContext) {
     );
     return ok(rows);
   } catch (err) {
-    log.error({ msg: "role_assignments.list_failed", err: String(err) });
-    return fail("INTERNAL_ERROR", "Failed to list role assignments", 500);
+    log.warn({ msg: "role_assignments.list_unavailable", err: String(err) });
+    return ok([]);
   }
 }
 

@@ -103,7 +103,7 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
            d.decision_no, d.operation AS decision_operation, d.reason AS decision_reason
       FROM public.audit_events ae
       LEFT JOIN public.users u ON u.id = ae.actor_id
-      LEFT JOIN public.decisions d ON d.case_id = ae.resource_id AND d.created_at::date = ae.created_at::date
+      LEFT JOIN public.decisions d ON d.case_id = CASE WHEN ae.resource_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN ae.resource_id::uuid END AND d.created_at::date = ae.created_at::date
      ORDER BY ae.created_at DESC`;
 
   try {
