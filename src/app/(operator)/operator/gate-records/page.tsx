@@ -11,6 +11,8 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { Download, Loader2, Radio } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { GateEventForm } from "@/components/gate/GateEventForm";
+import { BiometricHistoryPanel } from "@/components/biometric/BiometricHistoryPanel";
+import { BiometricLivePanel } from "@/components/biometric/BiometricLivePanel";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { PageHeader } from "@/components/operator/shared/PageHeader";
@@ -251,6 +253,15 @@ function GateRecordsConsole() {
           </ul>
         )}
       </OperatorCard>
+
+      <div className="space-y-4">
+        <OperatorCard title="Biometric live feed" description="Sanitized, real-time biometric events (independent of the RFID feed above)">
+          <BiometricLivePanel />
+        </OperatorCard>
+        <OperatorCard title="Biometric decision history" description="Server-side authorization decisions — MATCH alone never grants access without policy + enrollment checks">
+          <BiometricHistoryPanel />
+        </OperatorCard>
+      </div>
 
       <DrillDownNav
         links={[

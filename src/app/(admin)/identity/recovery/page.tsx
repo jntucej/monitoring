@@ -78,7 +78,7 @@ export default function IdentityRecoveryPage() {
           <button onClick={() => { void doExport(); setExportOpen(true); }} disabled={exportBusy} className="flex items-center gap-2 rounded-lg bg-action-primary px-4 py-2 text-sm text-white disabled:opacity-40">
             <KeyRound className="w-4 h-4" /> {exportBusy ? "Exporting…" : "Export without secrets"}
           </button>
-          {exportOpen && exportJson && (
+          {exportOpen && !!exportJson && (
             <pre className="mt-3 max-h-60 overflow-auto rounded-lg bg-bg-surface border border-border p-3 text-[11px] font-mono text-text-secondary">{exportJson}</pre>
           )}
         </section>

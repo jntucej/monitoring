@@ -83,7 +83,7 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
 
   const load = useCallback(async () => {
     try {
-      const [m, f, a, mu] = await Promise.all([
+      const [f, a, mu] = await Promise.all([
         fetchJson("/api/movements/feed"),
         fetchJson("/api/anomalies?status=OPEN&limit=50"),
         fetchJson("/api/muster/active?expand=groups"),

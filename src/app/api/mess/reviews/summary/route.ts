@@ -7,6 +7,14 @@ import { getIstDateString } from "@/server/policy/dates";
 import type { AuthContext } from "@/lib/authContext";
 import { MEAL_TYPES, SATISFACTION_LEVELS, type MealType, type Satisfaction, satisfactionScore } from "@/lib/mess-reviews";
 
+interface DailyRow {
+  date: string;
+  mealType: MealType;
+  distribution: Record<Satisfaction, number>;
+  total: number;
+  averageScore: number;
+}
+
 const IN_CHARGE = new Set(["mess_incharge", "hostel_manager", "admin", "sysadmin"]);
 // R9: anonymity is enforced at the API layer. The mess-incharge dashboard keeps
 // identity hidden so negative feedback is more likely to be honest; only
@@ -89,7 +97,44 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     totalsByMeal[meal] = { total, averageScore: total ? Number((weighted / total).toFixed(2)) : 0 };
   }
 
-  return ok({ from, to, daily, totalsByMeal, recentComments, anonymous: !revealIdentity });
+  // Aggregate KPIs for the at-a-glance dashboard.
+  const totalReviews = daily.reduce((a, b) => a + b.total, 0);
+  const totalScore = daily.reduce((a, b) => a + b.averageScore * b.total, 0);
+  const averageScore = totalReviews ? Number((totalScore / totalReviews).toFixed(2)) : 0;
+  const lowRated = daily.reduce(
+    (a, b) => a + ((b.distribution.BAD ?? 0) + (b.distribution.VERY_BAD ?? 0)),
+    0,
+  );
+
+  // Trend: compare weighted average of the first half vs second half (chronological).
+  let trend: "improving" | "declining" | "stable" = "stable";
+  if (daily.length >= 2) {
+    const chronological = [...daily].reverse();
+    const mid = Math.ceil(chronological.length / 2);
+    const firstHalf = chronological.slice(0, mid);
+    const secondHalf = chronological.slice(mid);
+    const avgScore = (parts: DailyRow[]) => {
+      const t = parts.reduce((a, b) => a + b.total, 0);
+      const s = parts.reduce((a, b) => a + b.averageScore * b.total, 0);
+      return t ? s / t : 0;
+    };
+    const diff = avgScore(secondHalf) - avgScore(firstHalf);
+    if (diff > 0.3) trend = "improving";
+    else if (diff < -0.3) trend = "declining";
+  }
+
+  return ok({
+    from,
+    to,
+    daily,
+    totalsByMeal,
+    recentComments,
+    totalReviews,
+    averageScore,
+    lowRated,
+    trend,
+    anonymous: !revealIdentity,
+  });
 }
 
 export const GET = withAuthorization(

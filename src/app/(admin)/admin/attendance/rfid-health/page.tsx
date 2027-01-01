@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BiometricDevicesPanel } from "@/components/biometric/BiometricDevicesPanel";
 
 interface GateRow {
   id: string;
@@ -104,8 +105,8 @@ export default function AdminRfidHealthPage() {
             <Cpu className="h-4 w-4 rotate-180" />
           </Link>
           <div>
-            <h1 className="text-lg font-bold text-text-primary">RFID ingestion health</h1>
-            <p className="text-xs text-text-muted">Gate devices, readers and ingestion status</p>
+            <h1 className="text-lg font-bold text-text-primary">RFID &amp; Biometric ingestion health</h1>
+            <p className="text-xs text-text-muted">Gate devices, readers and ingestion status (RFID + biometric, independent surfaces)</p>
           </div>
         </div>
         <Button size="sm" variant="secondary" onClick={() => void load()} disabled={loading}>
@@ -251,6 +252,17 @@ export default function AdminRfidHealthPage() {
           )}
         </CardContent>
       </Card>
+
+      <div className="mt-6 rounded-xl border border-border bg-bg-surface p-4">
+        <div className="mb-3">
+          <h2 className="text-base font-semibold text-text-primary">Biometric devices</h2>
+          <p className="text-xs text-text-muted">
+            Independent biometric module — device provisioning, health, and
+            UBDA capability registry. Does not modify or gate the RFID flow above.
+          </p>
+        </div>
+        <BiometricDevicesPanel />
+      </div>
     </div>
   );
 }

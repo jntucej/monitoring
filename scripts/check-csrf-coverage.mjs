@@ -63,6 +63,15 @@ const EXEMPT_PATHS = [
   // as device-push / webhooks/* above. Write verbs are additionally denied at
   // the registry/gateway/service layers (read-only external boundary).
   "api/mcp",
+  // Biometric machine boundary (/api/biometric/events, events/batch,
+  // heartbeat, commands/ack): authenticated per request by a per-device
+  // HMAC-SHA256 signature over method/path/timestamp/nonce/body with both a
+  // timestamp window and a one-time nonce. Routes run with auth:"none" and
+  // never consult cookies or user JWTs; browser admin routes share the
+  // /api/biometric prefix but stay on auth:"user" + CSRF. See
+  // src/lib/biometric/device-auth.ts. Browsers never auto-attach the
+  // x-biometric-* headers, so this boundary is inherently CSRF-resistant.
+  "api/biometric/",
 ];
 
 const FACTORIES = [

@@ -32,6 +32,9 @@ import {
   ExternalLink,
   Menu,
   X as XIcon,
+  ThumbsUp,
+  ThumbsDown,
+  RotateCcw,
 } from "lucide-react";
 import { useBotStore, type BotMsg, type Citation } from "./store";
 import { useBotChat } from "./useBotChat";

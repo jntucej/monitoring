@@ -80,7 +80,7 @@ export function BetweenClasses({
         </div>
       )}
 
-      {next && canClearApprovals && (
+      {next && !!canClearApprovals && (
         <div className="surface-card mb-3 bg-action-warning/10 p-2.5">
           <p className="text-xs uppercase tracking-wider text-action-warning">
             You have time

@@ -28,12 +28,29 @@ export default function WorkersWorkspace() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [heartbeats, setHeartbeats] = useState<{
+    summary?: { total?: number; online?: number; degraded?: number; offline?: number };
+    rows?: unknown[];
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setWorkers(await cejosAdapter.listWorkers());
+      const [workersRes, hbRes] = await Promise.allSettled([
+        cejosAdapter.listWorkers(),
+        fetch("/api/cejos/heartbeats", { credentials: "include" }).then((r) =>
+          r.json()
+        ),
+      ]);
+
+      if (workersRes.status === "fulfilled") {
+        setWorkers(workersRes.value);
+      }
+
+      if (hbRes.status === "fulfilled" && hbRes.value?.rows) {
+        setHeartbeats(hbRes.value);
+      }
     } catch (err) {
       setError(err);
     } finally {
@@ -167,6 +184,67 @@ export default function WorkersWorkspace() {
           ))}
         </div>
       )}
+
+      {/* Worker heartbeats */}
+      <div className="mt-8">
+        <p className="text-[10px] text-muted uppercase tracking-wider mb-3">
+          Terminal Heartbeats
+        </p>
+        {heartbeats ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Terminal className="size-3.5 text-blue" />
+                <span className="text-xs font-semibold text-foreground">
+                  Total
+                </span>
+              </div>
+              <p className="text-lg font-bold text-foreground font-mono">
+                {String(heartbeats.summary?.total ?? "—")}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Terminal className="size-3.5 text-emerald" />
+                <span className="text-xs font-semibold text-foreground">
+                  Online
+                </span>
+              </div>
+              <p className="text-lg font-bold text-foreground font-mono">
+                {String(heartbeats.summary?.online ?? "—")}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Terminal className="size-3.5 text-amber" />
+                <span className="text-xs font-semibold text-foreground">
+                  Degraded
+                </span>
+              </div>
+              <p className="text-lg font-bold text-foreground font-mono">
+                {String(heartbeats.summary?.degraded ?? "—")}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Terminal className="size-3.5 text-rose" />
+                <span className="text-xs font-semibold text-foreground">
+                  Offline
+                </span>
+              </div>
+              <p className="text-lg font-bold text-foreground font-mono">
+                {String(heartbeats.summary?.offline ?? "—")}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <p className="text-xs text-muted">
+              /api/cejos/heartbeats not reachable
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

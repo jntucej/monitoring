@@ -9,7 +9,7 @@ import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
-import { getActiveCoordinators, appointCoordinator } from "@/lib/class-coordinator";
+import { getActiveCoordinators, appointCoordinator, revokeCoordinator } from "@/lib/class-coordinator";
 
 async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const allowed = ["faculty", "hod", "vice_principal", "admin", "sysadmin", "student"];
@@ -83,5 +83,47 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   return ok(result);
 }
 
+async function implDelete(req: NextRequest, { auth }: { auth: AuthContext }) {
+  const body = await req.json().catch(() => null);
+  const repId = String(body?.repId ?? req.nextUrl.searchParams.get("repId") ?? "").trim();
+  if (!repId) return fail("VALIDATION_ERROR", "repId is required", 400);
+  const reason = body?.reason ? String(body.reason).slice(0, 500) : "Revoked by administrator";
+
+  // Load the appointment so we can scope the authority check to its class.
+  const { rows: repRows } = await query<{
+    id: string;
+    scope_id: string;
+    status: string;
+    representative_type: string;
+  }>(
+    `SELECT id, scope_id, status, representative_type
+       FROM public.student_representatives WHERE id = $1::uuid LIMIT 1`,
+    [repId],
+  );
+  if (repRows.length === 0) return fail("NOT_FOUND", "Coordinator appointment not found", 404);
+  const rep = repRows[0];
+  if (rep.status !== "active") return fail("CONFLICT", "Appointment is not active", 409);
+
+  const institutionWide = auth.role === "admin" || auth.role === "sysadmin";
+  if (!institutionWide) {
+    // scope_id is the class name (or dept code when classes is empty).
+    const { rows: cls } = await query<{ class_teacher_id: string | null }>(
+      `SELECT class_teacher_id FROM public.classes
+        WHERE name = $1 OR id::text = $1 OR department_id = $1
+        LIMIT 1`,
+      [rep.scope_id],
+    );
+    const isClassTeacher = cls[0]?.class_teacher_id === auth.userId;
+    // Mirror the appoint authority: class teacher OR HOD OR admin/sysadmin.
+    if (!isClassTeacher && auth.role !== "hod") {
+      return fail("FORBIDDEN", "Only the class teacher, department HOD, or admin may revoke a coordinator", 403);
+    }
+  }
+
+  await revokeCoordinator(repId, auth.userId, reason);
+  return ok({ id: repId, status: "revoked" });
+}
+
 export const GET = withAuthorization(implGet, {});
 export const POST = withMutationGuard(implPost, {});
+export const DELETE = withMutationGuard(implDelete, {});

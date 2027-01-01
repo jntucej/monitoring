@@ -92,7 +92,7 @@ export default function OccupancyPage() {
             <p className="text-2xl font-bold text-action-primary tabular-nums">
               {stats ? stats.total.toLocaleString() : <Skeleton className="h-7 w-16" />}
             </p>
-            {pct !== null && stats && (
+            {pct !== null && !!stats && (
               <p className="text-xs text-text-muted">
                 {pct}% of {stats.capacity.toLocaleString()} capacity
               </p>

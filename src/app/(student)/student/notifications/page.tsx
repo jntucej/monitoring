@@ -422,7 +422,7 @@ function Inner() {
       />
 
       {/* Sakuga-VFX toast flash for new alerts */}
-      {isSakuga && isNewAlert && (
+      {isSakuga && !!isNewAlert && (
         <sakuga-toast visible={showToast} onClose={() => setShowToast(false)}>
           {latestAlert!.title}
         </sakuga-toast>
