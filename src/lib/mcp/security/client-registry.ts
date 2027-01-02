@@ -17,6 +17,8 @@
 
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 
+import { isExternalReadOnlyTool } from "../external-read-only-registry";
+
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export type ExternalClientStatus = "active" | "suspended" | "revoked";
@@ -33,6 +35,11 @@ export interface ExternalClientRecord {
   lastActivityAt: string | null;
   /** SHA-256 hex of the client secret. Never the plaintext. */
   secretHash: string;
+  /**
+   * Explicit tool allowlist. NULL = all tools allowed by scopes (legacy).
+   * [] = no tools. Array = exact registered tool names.
+   */
+  toolGrants?: string[] | null;
   statusReason: string | null;
   statusChangedAt: string | null;
   statusChangedBy: string | null;
@@ -47,6 +54,8 @@ export interface RegisterClientInput {
   createdByRole: string;
   /** Bounded lifetime (ISO date). Defaults to null (no expiry). */
   expiresAt?: string | null;
+  /** Optional explicit tool allowlist. null = all scope-allowed tools. */
+  toolGrants?: string[] | null;
 }
 
 export interface RegisterClientResult {
@@ -128,6 +137,16 @@ export async function registerExternalClient(
   if (!Array.isArray(input.scopes) || input.scopes.length === 0) {
     throw new Error("At least one scope is required");
   }
+  if (input.toolGrants !== undefined && input.toolGrants !== null) {
+    if (!Array.isArray(input.toolGrants) || input.toolGrants.some((t) => typeof t !== "string" || !t)) {
+      throw new Error("toolGrants must be null, [], or an array of tool names");
+    }
+    for (const tool of input.toolGrants) {
+      if (!isExternalReadOnlyTool(tool)) {
+        throw new Error(`Unknown tool grant: ${tool}`);
+      }
+    }
+  }
 
   const clientId = randomUUID();
   const clientSecret = `cejs_${randomUUID().replace(/-/g, "")}${randomUUID().replace(/-/g, "")}`;
@@ -137,6 +156,7 @@ export async function registerExternalClient(
     ownerId,
     redirectUris: [...input.redirectUris],
     scopes: [...input.scopes],
+    toolGrants: input.toolGrants ?? null,
     status: "active",
     createdAt: new Date().toISOString(),
     expiresAt: input.expiresAt ?? null,
@@ -231,6 +251,34 @@ export async function reactivateExternalClient(
   await persist(record);
 }
 
+export async function setExternalClientToolGrants(
+  clientId: string,
+  toolGrants: string[] | null,
+  actedBy: string,
+): Promise<ExternalClientRecord> {
+  const record = clients.get(clientId);
+  if (!record) throw new Error(`Unknown client: ${clientId}`);
+  if (toolGrants !== null) {
+    for (const tool of toolGrants) {
+      if (!isExternalReadOnlyTool(tool)) {
+        throw new Error(`Unknown tool grant: ${tool}`);
+      }
+    }
+  }
+  record.toolGrants = toolGrants;
+  await persist(record);
+  return record;
+}
+
+export async function rotateExternalClientSecret(clientId: string): Promise<string> {
+  const record = clients.get(clientId);
+  if (!record) throw new Error(`Unknown client: ${clientId}`);
+  const secret = `cejs_${randomUUID().replace(/-/g, "")}${randomUUID().replace(/-/g, "")}`;
+  record.secretHash = hashSecret(secret);
+  await persist(record);
+  return secret;
+}
+
 // ── Global kill switch (independent of client records) ──────────────────────
 
 let externalMcpDisabled = false;
@@ -283,11 +331,16 @@ export function hydrateClientFromDb(record: {
   statusReason: string | null;
   statusChangedAt: string | Date | null;
   statusChangedBy: string | null;
+  toolGrants?: string[] | string | null;
 }): void {
   const parseJson = (v: string[] | string): string[] =>
     Array.isArray(v) ? v : JSON.parse(v || "[]");
   const toIso = (v: string | Date | null): string | null =>
     v === null ? null : v instanceof Date ? v.toISOString() : String(v);
+  const parseGrants = (v: string[] | string | null | undefined): string[] | null => {
+    if (v === null || v === undefined) return null;
+    return parseJson(v);
+  };
 
   clients.set(record.clientId, {
     clientId: record.clientId,
@@ -303,5 +356,6 @@ export function hydrateClientFromDb(record: {
     statusReason: record.statusReason,
     statusChangedAt: toIso(record.statusChangedAt),
     statusChangedBy: record.statusChangedBy,
+    toolGrants: parseGrants(record.toolGrants),
   });
 }

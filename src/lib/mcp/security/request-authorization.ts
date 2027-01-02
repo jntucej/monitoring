@@ -21,7 +21,7 @@
 // required. Self-scoped tools (student.get_*, faculty.get_*) additionally
 // require the caller to be a member of that family.
 
-import { isExternalReadOnlyTool } from "../external-read-only-registry";
+import { isExternalReadOnlyTool, getExternalReadOnlyTools } from "../external-read-only-registry";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -40,6 +40,8 @@ export interface ExternalRequestContext {
   clientId: string | null;
   /** Scopes granted to the registered client. */
   clientScopes: string[];
+  /** Explicit tool allowlist granted to the client (null = all scope-allowed). */
+  clientToolGrants?: string[] | null;
   /** Status of the registered client. */
   clientStatus?: ExternalClientStatus;
   /** Account status of the user. */
@@ -82,7 +84,7 @@ export interface ToolPolicy {
 const DOMAIN_POLICIES: Record<string, ToolPolicy> = {
   academic: { scope: "academic:read", roleFamily: "academic", resourceCategory: "academic" },
   faculty: { scope: "faculty:read", roleFamily: "faculty", resourceCategory: "faculty" },
-  student: { scope: "student:read", roleFamily: "student", resourceCategory: "student" },
+  student: { scope: "student:academic:read", roleFamily: "student_self", resourceCategory: "student" },
   profile: { scope: "profile:read", roleFamily: "profile", resourceCategory: "profile" },
 };
 
@@ -97,13 +99,55 @@ const FAMILY_MEMBERS: Record<string, string[]> = {
     "addl_controller_academic", "addl_controller_results",
   ],
   faculty: ["faculty", "hod", "dean", "principal", "vice_principal", "admin", "sysadmin"],
-  student: ["student", "parent", "guardian", "faculty", "hod", "admin", "sysadmin", "principal"],
+  student: ["student"],
+  student_self: ["student"],
   profile: [
     "student", "faculty", "hod", "dean", "principal", "vice_principal",
     "admin", "sysadmin", "staff", "operator", "parent", "guardian",
     "controller_examinations", "addl_controller_academic", "addl_controller_results",
   ],
 };
+
+// Student-only boundary. Academic `get_my_*` aliases are deliberately mapped
+// to the same strict policy as `student.*`; `academic:read` is NOT accepted
+// and no other role family inherits student permissions.
+const STUDENT_ONLY_SCOPE = "student:academic:read";
+
+const STUDENT_ONLY_TOOLS = new Set<string>();
+for (const toolName of [
+  "student.get_my_profile",
+  "student.get_my_academic_summary",
+  "student.get_my_attendance",
+  "student.get_my_attendance_summary",
+  "student.get_my_attendance_by_subject",
+  "student.get_my_attendance_by_class",
+  "student.get_my_timetable",
+  "student.get_my_today_timetable",
+  "student.get_my_syllabus",
+  "student.get_my_study_materials",
+  "student.get_my_subjects",
+  "student.get_my_exam_schedule",
+  "student.get_my_exam_results",
+  "student.get_my_academic_calendar",
+  "student.get_my_announcements",
+  "student.get_my_upcoming_classes",
+  // Compatibility aliases: student-only, never academic:read.
+  "academic.get_my_profile",
+  "academic.get_my_academic_summary",
+  "academic.get_my_attendance",
+  "academic.get_my_attendance_summary",
+  "academic.get_my_attendance_by_subject",
+  "academic.get_my_attendance_by_class",
+  "academic.get_my_timetable",
+  "academic.get_my_today_timetable",
+  "academic.get_my_syllabus",
+  "academic.get_my_study_materials",
+  "academic.get_my_subjects",
+  "academic.get_my_exam_schedule",
+  "academic.get_my_exam_results",
+]) {
+  STUDENT_ONLY_TOOLS.add(toolName);
+}
 
 /**
  * Resolve the scope(s) required to invoke a tool. Returns an empty list for
@@ -114,9 +158,44 @@ export function resolveExternalScopes(toolName: string): string[] {
   return policy ? [policy.scope] : [];
 }
 
-function getToolPolicy(toolName: string): ToolPolicy | null {
+/**
+ * Tools the given role is permitted to invoke through external MCP.
+ * Used by the self-service UI/API to show available capabilities.
+ */
+export function externalToolsForRole(role: string, roles: string[] = [role]): string[] {
+  const roleSet = new Set(roles);
+  return getExternalReadOnlyTools()
+    .filter((tool) => {
+      const family = getRoleFamily(tool.name);
+      if (!family) return true;
+      const members = FAMILY_MEMBERS[family] ?? [];
+      return members.some((member) => roleSet.has(member));
+    })
+    .map((tool) => tool.name);
+}
+
+/**
+ * Scopes a role is permitted to request for an external MCP client.
+ */
+export function allowedScopesForRole(role: string, roles: string[] = [role]): string[] {
+  const scopes = new Set<string>();
+  for (const toolName of externalToolsForRole(role, roles)) {
+    const scope = resolveExternalScopes(toolName)[0];
+    if (scope) scopes.add(scope);
+  }
+  return [...scopes];
+}
+
+export function getToolPolicy(toolName: string): ToolPolicy | null {
   const domain = toolName.split(".")[0];
   if (!domain) return null;
+  if (STUDENT_ONLY_TOOLS.has(toolName)) {
+    return {
+      scope: STUDENT_ONLY_SCOPE,
+      roleFamily: "student_self",
+      resourceCategory: "student",
+    };
+  }
   return DOMAIN_POLICIES[domain] ?? null;
 }
 
@@ -178,6 +257,13 @@ export function authorizeExternalRequest(
   const hasScope = requiredScopes.every((s) => clientScopes.has(s));
   if (!hasScope) {
     return deny("missing_scope", requiredScopes, roleFamily);
+  }
+
+  // 8. Explicit per-client tool grants (null = all scope-allowed tools).
+  if (context.clientToolGrants !== undefined && context.clientToolGrants !== null) {
+    if (!context.clientToolGrants.includes(toolName)) {
+      return deny("tool_not_granted", requiredScopes, roleFamily);
+    }
   }
 
   return { allowed: true, reason: null, requiredScopes, roleFamily };

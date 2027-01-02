@@ -14,6 +14,8 @@ vi.mock("@/lib/postgres", () => ({
   poolQuery: (...args: unknown[]) => queryMock(...args),
 }));
 
+import "@/lib/mcp/register-external-tools";
+
 import {
   installSecurityPersistence,
   loadPersistedClients,
@@ -21,6 +23,7 @@ import {
 } from "@/lib/mcp/security/persistence";
 import {
   registerExternalClient,
+  setExternalClientToolGrants,
   getExternalClient,
   __resetClientRegistryForTests,
 } from "@/lib/mcp/security/client-registry";
@@ -71,6 +74,31 @@ describe("client persistence hook", () => {
     // The secret hash (not plaintext) is what gets written.
     const params = clientInsert![1] as unknown[];
     expect(params.some((p) => typeof p === "string" && (p as string).startsWith("cejs_"))).toBe(false);
+    expect(String(clientInsert![0])).toContain("tool_grants");
+    expect(params).toContain("null");
+  });
+
+  it("persists per-client tool grants", async () => {
+    installSecurityPersistence();
+    const created = await registerExternalClient({
+      name: "Grant App",
+      ownerId: "88888888-8888-8888-8888-888888888888",
+      redirectUris: ["https://grants.example.com/cb"],
+      scopes: ["student:academic:read"],
+      createdByRole: "sysadmin",
+    });
+    await setExternalClientToolGrants(
+      created.clientId,
+      ["student.get_my_timetable"],
+      "sysadmin",
+    );
+    const update = queryMock.mock.calls.at(-1);
+    expect(update).toBeDefined();
+    expect(String(update![0])).toContain("tool_grants = EXCLUDED.tool_grants");
+    expect(update![1]).toContainEqual(JSON.stringify(["student.get_my_timetable"]));
+    expect((await getExternalClient(created.clientId))?.toolGrants).toEqual([
+      "student.get_my_timetable",
+    ]);
   });
 
   it("records an audit-write failure when the DB write throws", async () => {

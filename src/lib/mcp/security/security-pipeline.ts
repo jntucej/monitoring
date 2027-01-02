@@ -45,6 +45,7 @@ export interface PipelineRequest {
   role: string;
   roles: string[];
   clientScopes: string[];
+  clientToolGrants?: string[] | null;
   clientStatus?: "active" | "suspended" | "revoked";
   userStatus?: string;
   toolName: string;
@@ -80,6 +81,7 @@ export async function runExternalSecurityPipeline(
     departmentId: null, // populated by the caller from authoritative sources
     clientId: request.clientId,
     clientScopes: request.clientScopes,
+    clientToolGrants: request.clientToolGrants,
     clientStatus: request.clientStatus,
     userStatus: request.userStatus,
     toolName: request.toolName,

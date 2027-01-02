@@ -4,11 +4,12 @@
 // ONLY registers external read-only tools — never internal tools.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import { getExternalReadOnlyTools } from "./external-read-only-registry";
 import "./register-external-tools"; // auto-register read-only tools
 import type { AuthContext } from "@/lib/authContext";
 import { runExternalSecurityPipeline } from "./security/security-pipeline";
+import { authorizeExternalRequest } from "./security/request-authorization";
+import { isExternalMcpDisabled } from "./security/client-registry";
 
 /**
  * External client context resolved by the caller (route) from the registered
@@ -20,6 +21,7 @@ import { runExternalSecurityPipeline } from "./security/security-pipeline";
 export interface ExternalMcpClientContext {
   clientId: string;
   clientScopes: string[];
+  clientToolGrants?: string[] | null;
   clientStatus: "active" | "suspended" | "revoked";
 }
 
@@ -33,14 +35,35 @@ export function createExternalMcpServer(
   });
 
   for (const tool of getExternalReadOnlyTools()) {
-    server.registerTool(
+    const enabled = clientContext
+      ? authorizeExternalRequest({
+          userId: auth.userId,
+          role: auth.role,
+          roles: auth.roles ?? [auth.role],
+          departmentId: auth.departmentId ?? null,
+          clientId: clientContext.clientId,
+          clientScopes: clientContext.clientScopes,
+          clientToolGrants: clientContext.clientToolGrants,
+          clientStatus: clientContext.clientStatus,
+          userStatus: auth.status,
+          toolName: tool.name,
+          resourceCategory: null,
+          externalMcpDisabled: isExternalMcpDisabled(),
+        }).allowed
+      : false;
+
+    const registered = server.registerTool(
       tool.name,
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: z.object({}).passthrough(),
-        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
-      },
+        inputSchema: tool.inputSchema,
+        annotations: {
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+        },
+      } as unknown as Parameters<typeof server.registerTool>[1],
       async (args: unknown) => {
         try {
           // Route through the security pipeline: kill switch, client identity,
@@ -53,6 +76,7 @@ export function createExternalMcpServer(
             role: auth.role,
             roles: auth.roles ?? [auth.role],
             clientScopes: clientContext?.clientScopes ?? [],
+            clientToolGrants: clientContext?.clientToolGrants,
             // Deny-safe default: when no client context is supplied, the status
             // defaults to "revoked" so the request is denied. (In practice the
             // null clientId above already denies with missing_client_identity
@@ -67,29 +91,50 @@ export function createExternalMcpServer(
 
           if (!result.allowed) {
             return {
-              content: [{ type: "text" as const, text: JSON.stringify({ error: `Denied: ${result.reason}` }) }],
+              content: [
+                {
+                  type: "text" as const,
+                  text: JSON.stringify({ error: `Denied: ${result.reason}` }),
+                },
+              ],
               isError: true,
             };
           }
 
           if (result.error) {
             return {
-              content: [{ type: "text" as const, text: JSON.stringify({ error: result.error }) }],
+              content: [
+                {
+                  type: "text" as const,
+                  text: JSON.stringify({ error: result.error }),
+                },
+              ],
               isError: true,
             };
           }
 
           return {
-            content: [{ type: "text" as const, text: JSON.stringify(result.data) }],
+            content: [
+              { type: "text" as const, text: JSON.stringify(result.data) },
+            ],
           };
         } catch (err) {
           return {
-            content: [{ type: "text" as const, text: JSON.stringify({ error: err instanceof Error ? err.message : "Unknown error" }) }],
+            content: [
+              {
+                type: "text" as const,
+                text: JSON.stringify({
+                  error: err instanceof Error ? err.message : "Unknown error",
+                }),
+              },
+            ],
             isError: true,
           };
         }
       },
     );
+
+    if (!enabled) registered.disable();
   }
 
   return server;

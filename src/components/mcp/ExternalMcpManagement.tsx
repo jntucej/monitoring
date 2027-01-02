@@ -8,9 +8,11 @@ import React, { useState } from "react";
 
 interface McpClient {
   id: string;
+  clientId: string;
   name: string;
   status: "active" | "suspended" | "revoked";
   scopes: string[];
+  toolGrants?: string[] | null;
   expiresAt: string;
   lastUsed: string;
 }

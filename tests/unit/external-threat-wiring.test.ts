@@ -43,7 +43,7 @@ function testAuth(): AuthContext {
 
 const VALID_CLIENT: ExternalMcpClientContext = {
   clientId: "11111111-1111-1111-1111-111111111111",
-  clientScopes: ["academic:read"],
+  clientScopes: ["student:academic:read"],
   clientStatus: "active",
 };
 

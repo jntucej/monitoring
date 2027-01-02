@@ -43,7 +43,7 @@ function testAuth(): AuthContext {
 // A valid client context for a student invoking an academic self-read tool.
 const VALID_CLIENT: ExternalMcpClientContext = {
   clientId: "11111111-1111-1111-1111-111111111111",
-  clientScopes: ["academic:read"],
+  clientScopes: ["student:academic:read"],
   clientStatus: "active",
 };
 
@@ -122,6 +122,24 @@ describe("server-factory wires the security pipeline into tool dispatch", () => 
     expect(denied.length).toBeGreaterThan(0);
     const snap = getSecurityMetricsSnapshot();
     expect(snap.tool_invocations_total).toBe(0);
+  });
+
+  it("denies a role outside the tool family even with valid scopes", async () => {
+    const denied = createExternalMcpServer(testAuth(), {
+      ...VALID_CLIENT,
+      clientScopes: ["faculty:read"],
+    });
+    const reg = (denied as unknown as { _registeredTools: Record<string, { enabled: boolean }> })._registeredTools;
+    expect(reg["student.get_my_profile"]?.enabled).toBe(false);
+    expect(reg["academic.get_my_profile"]?.enabled).toBe(false);
+  });
+
+  it("registers eligible tools enabled and ineligible tools disabled", async () => {
+    const server = createExternalMcpServer(testAuth(), VALID_CLIENT);
+    const reg = (server as unknown as { _registeredTools: Record<string, { enabled: boolean }> })._registeredTools;
+    expect(reg["academic.get_my_profile"]?.enabled).toBe(true);
+    expect(reg["student.get_my_profile"]?.enabled).toBe(true);
+    expect(reg["faculty.get_my_profile"]?.enabled).toBe(false);
   });
 
   it("DENIED: a revoked client context denies even with valid scopes", async () => {

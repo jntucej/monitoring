@@ -17,6 +17,8 @@ vi.mock("@/lib/postgres", () => ({
   poolQuery: vi.fn(async () => ({ rows: [] })),
 }));
 
+import "@/lib/mcp/register-external-tools";
+
 import {
   registerExternalClient,
   getExternalClient,
@@ -24,6 +26,7 @@ import {
   revokeExternalClient,
   suspendExternalClient,
   reactivateExternalClient,
+  setExternalClientToolGrants,
   verifyClientSecret,
   isExternalMcpDisabled,
   setExternalMcpDisabled,
@@ -226,6 +229,48 @@ describe("owner-scoped listing", () => {
     const mine = await listExternalClientsForOwner("44444444-4444-4444-4444-444444444444");
     expect(mine.map((c) => c.name)).toContain("Mine");
     expect(mine.map((c) => c.name)).not.toContain("Theirs");
+  });
+});
+
+describe("per-client tool grants", () => {
+  it("updates and persists an explicit allowlist", async () => {
+    const created = await registerExternalClient({
+      name: "Scoped Client",
+      ownerId: "66666666-6666-6666-6666-666666666666",
+      redirectUris: ["https://scoped.example.com/cb"],
+      scopes: ["student:academic:read"],
+      createdByRole: "sysadmin",
+    });
+    const updated = await setExternalClientToolGrants(
+      created.clientId,
+      ["student.get_my_timetable"],
+      "sysadmin",
+    );
+    expect(updated.toolGrants).toEqual(["student.get_my_timetable"]);
+    const fetched = await getExternalClient(created.clientId);
+    expect(fetched?.toolGrants).toEqual(["student.get_my_timetable"]);
+  });
+
+  it("rejects unknown tool grants", async () => {
+    await expect(
+      setExternalClientToolGrants(
+        "00000000-0000-0000-0000-000000000000",
+        ["not.a.real.tool"],
+        "sysadmin",
+      ),
+    ).rejects.toThrow(/Unknown client|Unknown tool grant/);
+  });
+
+  it("allows null (all scope-allowed) and an empty explicit deny", async () => {
+    const created = await registerExternalClient({
+      name: "Grant Modes",
+      ownerId: "77777777-7777-7777-7777-777777777777",
+      redirectUris: ["https://grants.example.com/cb"],
+      scopes: ["student:academic:read"],
+      createdByRole: "sysadmin",
+    });
+    expect((await setExternalClientToolGrants(created.clientId, null, "sysadmin")).toolGrants).toBeNull();
+    expect((await setExternalClientToolGrants(created.clientId, [], "sysadmin")).toolGrants).toEqual([]);
   });
 });
 

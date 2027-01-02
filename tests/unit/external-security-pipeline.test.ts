@@ -35,7 +35,7 @@ function baseRequest(overrides: Partial<PipelineRequest> = {}): PipelineRequest 
     userId: "u-1",
     role: "student",
     roles: ["student"],
-    clientScopes: ["academic:read"],
+    clientScopes: ["student:academic:read"],
     clientStatus: "active",
     userStatus: "ACTIVE",
     toolName: "academic.get_my_profile",

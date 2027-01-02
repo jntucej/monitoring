@@ -54,14 +54,15 @@ function installHooks(): void {
     try {
       await query(
         `INSERT INTO public.external_mcp_clients
-           (client_id, name, owner_id, redirect_uris, scopes, status,
+           (client_id, name, owner_id, redirect_uris, scopes, tool_grants, status,
             created_at, expires_at, last_activity_at, secret_hash,
             status_reason, status_changed_at, status_changed_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
          ON CONFLICT (client_id) DO UPDATE SET
            name = EXCLUDED.name,
            redirect_uris = EXCLUDED.redirect_uris,
            scopes = EXCLUDED.scopes,
+           tool_grants = EXCLUDED.tool_grants,
            status = EXCLUDED.status,
            expires_at = EXCLUDED.expires_at,
            last_activity_at = EXCLUDED.last_activity_at,
@@ -74,6 +75,7 @@ function installHooks(): void {
           record.ownerId,
           JSON.stringify(record.redirectUris),
           JSON.stringify(record.scopes),
+          JSON.stringify(record.toolGrants ?? null),
           record.status,
           record.createdAt,
           record.expiresAt,
@@ -136,7 +138,7 @@ export async function loadPersistedClients(): Promise<number> {
     const { rows } = await query(
       `SELECT client_id, name, owner_id, redirect_uris, scopes, status,
               created_at, expires_at, last_activity_at, secret_hash,
-              status_reason, status_changed_at, status_changed_by
+              status_reason, status_changed_at, status_changed_by, tool_grants
          FROM public.external_mcp_clients`,
     );
     // The registry's in-memory Map is private; we re-register via the public
@@ -158,6 +160,7 @@ export async function loadPersistedClients(): Promise<number> {
         statusReason: row.status_reason,
         statusChangedAt: row.status_changed_at,
         statusChangedBy: row.status_changed_by,
+        toolGrants: row.tool_grants,
       });
       count++;
     }

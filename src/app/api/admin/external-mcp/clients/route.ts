@@ -8,6 +8,8 @@
 // This is the production path for client registration — without it, the
 // client registry is unreachable and external MCP cannot function.
 
+import "@/lib/mcp/register-external-tools";
+
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { withAdminMutation } from "@/server/http/mutation-guard";
@@ -18,6 +20,7 @@ import {
   suspendExternalClient,
   revokeExternalClient,
   reactivateExternalClient,
+  setExternalClientToolGrants,
 } from "@/lib/mcp/security/client-registry";
 import { recordMcpRevocation } from "@/lib/mcp/security/telemetry";
 import { query } from "@/lib/postgres";
@@ -40,13 +43,14 @@ async function handleGet(
         name: string;
         owner_id: string;
         scopes: unknown;
+        tool_grants: unknown;
         status: string;
         created_at: string;
         expires_at: string | null;
         last_activity_at: string | null;
       }>(
         `SELECT client_id::text AS client_id, name, owner_id::text AS owner_id,
-                scopes, status, created_at::text AS created_at,
+                scopes, tool_grants, status, created_at::text AS created_at,
                 expires_at::text AS expires_at, last_activity_at::text AS last_activity_at
            FROM public.external_mcp_clients
           WHERE owner_id = $1::uuid
@@ -58,13 +62,14 @@ async function handleGet(
         name: string;
         owner_id: string;
         scopes: unknown;
+        tool_grants: unknown;
         status: string;
         created_at: string;
         expires_at: string | null;
         last_activity_at: string | null;
       }>(
         `SELECT client_id::text AS client_id, name, owner_id::text AS owner_id,
-                scopes, status, created_at::text AS created_at,
+                scopes, tool_grants, status, created_at::text AS created_at,
                 expires_at::text AS expires_at, last_activity_at::text AS last_activity_at
            FROM public.external_mcp_clients
           ORDER BY created_at DESC
@@ -76,6 +81,7 @@ async function handleGet(
     name: r.name,
     ownerId: r.owner_id,
     scopes: Array.isArray(r.scopes) ? (r.scopes as string[]) : [],
+    toolGrants: Array.isArray(r.tool_grants) ? (r.tool_grants as string[]) : r.tool_grants === null ? null : null,
     status: r.status as "active" | "suspended" | "revoked",
     createdAt: r.created_at,
     expiresAt: r.expires_at,
@@ -90,6 +96,7 @@ function toPublicRecord(client: {
   name: string;
   ownerId: string;
   scopes: string[];
+  toolGrants?: string[] | null;
   status: string;
   createdAt: string;
   expiresAt: string | null;
@@ -101,6 +108,7 @@ function toPublicRecord(client: {
     name: client.name,
     ownerId: client.ownerId,
     scopes: client.scopes,
+    toolGrants: client.toolGrants ?? null,
     status: client.status,
     createdAt: client.createdAt,
     expiresAt: client.expiresAt ?? "",
@@ -123,12 +131,13 @@ async function handlePost(
     return fail("INVALID_JSON", "Request body must be valid JSON", 400);
   }
 
-  const { name, ownerId, redirectUris, scopes, expiresAt } = body as {
+  const { name, ownerId, redirectUris, scopes, expiresAt, toolGrants } = body as {
     name?: string;
     ownerId?: string;
     redirectUris?: string[];
     scopes?: string[];
     expiresAt?: string;
+    toolGrants?: string[] | null;
   };
 
   if (!name || !ownerId || !redirectUris?.length || !scopes?.length) {
@@ -147,6 +156,7 @@ async function handlePost(
       scopes,
       createdByRole: ctx.auth.role,
       expiresAt: expiresAt ?? null,
+      toolGrants: toolGrants ?? null,
     });
 
     // Return the client record + the ONE-TIME plaintext secret.
@@ -180,20 +190,24 @@ async function handlePatch(
     return fail("INVALID_JSON", "Request body must be valid JSON", 400);
   }
 
-  const { clientId, action, reason } = body as {
+  const { clientId, action, reason, toolGrants } = body as {
     clientId?: string;
-    action?: "suspend" | "revoke" | "reactivate";
+    action?: "suspend" | "revoke" | "reactivate" | "update_grants";
     reason?: string;
+    toolGrants?: string[] | null;
   };
 
-  if (!clientId || !action || !reason) {
-    return fail(
-      "MISSING_FIELDS",
-      "clientId, action (suspend|revoke|reactivate), and reason are required",
-      400,
-    );
+  if (!clientId || !action) {
+    return fail("MISSING_FIELDS", "clientId and action are required", 400);
+  }
+  if (action !== "update_grants" && !reason) {
+    return fail("MISSING_FIELDS", "reason is required for this action", 400);
+  }
+  if (action === "update_grants" && toolGrants === undefined) {
+    return fail("MISSING_FIELDS", "toolGrants is required for update_grants", 400);
   }
 
+  const actionReason = action === "update_grants" ? "tool grants updated" : reason ?? "admin action";
   const client = await getExternalClient(clientId);
   if (!client) {
     return fail("CLIENT_NOT_FOUND", `Unknown client: ${clientId}`, 404);
@@ -201,12 +215,18 @@ async function handlePatch(
 
   try {
     if (action === "suspend") {
-      await suspendExternalClient(clientId, reason, ctx.auth.userId);
+      await suspendExternalClient(clientId, actionReason, ctx.auth.userId);
     } else if (action === "revoke") {
-      await revokeExternalClient(clientId, reason, ctx.auth.userId);
+      await revokeExternalClient(clientId, actionReason, ctx.auth.userId);
       recordMcpRevocation({ scope: "client" });
     } else if (action === "reactivate") {
-      await reactivateExternalClient(clientId, reason, ctx.auth.userId);
+      await reactivateExternalClient(clientId, actionReason, ctx.auth.userId);
+    } else if (action === "update_grants") {
+      await setExternalClientToolGrants(
+        clientId,
+        toolGrants ?? null,
+        ctx.auth.userId,
+      );
     } else {
       return fail("INVALID_ACTION", `Unknown action: ${action}`, 400);
     }

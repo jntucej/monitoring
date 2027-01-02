@@ -23,6 +23,8 @@ import "@/lib/mcp/register-external-tools";
 import {
   authorizeExternalRequest,
   resolveExternalScopes,
+  externalToolsForRole,
+  allowedScopesForRole,
   type ExternalRequestContext,
 } from "@/lib/mcp/security/request-authorization";
 
@@ -47,19 +49,31 @@ beforeEach(() => {
 describe("scope resolution", () => {
   it("maps a tool to its required scope via the tool registry", () => {
     const scopes = resolveExternalScopes("academic.get_my_profile");
-    expect(scopes).toContain("academic:read");
+    expect(scopes).toContain("student:academic:read");
   });
 
   it("returns an empty scope list for an unregistered tool (deny)", () => {
     const scopes = resolveExternalScopes("evil.write_something");
     expect(scopes).toEqual([]);
   });
+
+  it("maps the new calendar, announcement, and upcoming-class tools to the student scope", () => {
+    for (const toolName of [
+      "student.get_my_academic_calendar",
+      "student.get_my_announcements",
+      "student.get_my_upcoming_classes",
+    ]) {
+      expect(resolveExternalScopes(toolName)).toContain(
+        "student:academic:read",
+      );
+    }
+  });
 });
 
 describe("authorizeExternalRequest", () => {
   it("allows when the client holds the tool's required scope", () => {
     const decision = authorizeExternalRequest(
-      ctx({ clientScopes: ["academic:read"] }),
+      ctx({ clientScopes: ["student:academic:read"] }),
     );
     expect(decision.allowed).toBe(true);
     expect(decision.reason).toBeNull();
@@ -96,6 +110,31 @@ describe("authorizeExternalRequest", () => {
     expect(decision.reason).toBe("role_not_in_tool_family");
   });
 
+  it("restricts student self tools to the student role only", () => {
+    for (const role of ["parent", "guardian", "faculty", "hod", "principal"]) {
+      const decision = authorizeExternalRequest(
+        ctx({
+          role,
+          roles: [role],
+          clientScopes: ["student:academic:read"],
+        }),
+      );
+      expect(decision.allowed).toBe(false);
+      expect(decision.reason).toBe("role_not_in_tool_family");
+    }
+  });
+
+  it("exposes only authorized tools and scopes for the role", () => {
+    const studentTools = externalToolsForRole("student");
+    expect(studentTools).toContain("student.get_my_attendance");
+    expect(studentTools).not.toContain("faculty.get_my_students");
+    expect(allowedScopesForRole("student")).toContain("student:academic:read");
+
+    const facultyTools = externalToolsForRole("faculty");
+    expect(facultyTools).toContain("faculty.get_my_classes");
+    expect(facultyTools).not.toContain("student.get_my_profile");
+  });
+
   it("allows a self-scoped tool for a member of the tool's role family", () => {
     const decision = authorizeExternalRequest(
       ctx({
@@ -103,6 +142,64 @@ describe("authorizeExternalRequest", () => {
         roles: ["faculty"],
         toolName: "faculty.get_my_profile",
         clientScopes: ["faculty:read"],
+      }),
+    );
+    expect(decision.allowed).toBe(true);
+  });
+
+  it("denies faculty for the new student calendar/announcement/upcoming tools", () => {
+    for (const toolName of [
+      "student.get_my_academic_calendar",
+      "student.get_my_announcements",
+      "student.get_my_upcoming_classes",
+    ]) {
+      const decision = authorizeExternalRequest(
+        ctx({
+          role: "faculty",
+          roles: ["faculty"],
+          toolName,
+          clientScopes: ["student:academic:read"],
+        }),
+      );
+      expect(decision.allowed).toBe(false);
+      expect(decision.reason).toBe("role_not_in_tool_family");
+    }
+  });
+
+  it("allows a student with the student scope for the new student tools", () => {
+    for (const toolName of [
+      "student.get_my_academic_calendar",
+      "student.get_my_announcements",
+      "student.get_my_upcoming_classes",
+    ]) {
+      const decision = authorizeExternalRequest(
+        ctx({
+          toolName,
+          clientScopes: ["student:academic:read"],
+        }),
+      );
+      expect(decision.allowed).toBe(true);
+    }
+  });
+
+  it("denies a tool outside an explicit client allowlist", () => {
+    const decision = authorizeExternalRequest(
+      ctx({
+        toolName: "student.get_my_profile",
+        clientScopes: ["student:academic:read"],
+        clientToolGrants: ["student.get_my_timetable"],
+      }),
+    );
+    expect(decision.allowed).toBe(false);
+    expect(decision.reason).toBe("tool_not_granted");
+  });
+
+  it("allows a tool inside an explicit client allowlist", () => {
+    const decision = authorizeExternalRequest(
+      ctx({
+        toolName: "student.get_my_timetable",
+        clientScopes: ["student:academic:read"],
+        clientToolGrants: ["student.get_my_timetable"],
       }),
     );
     expect(decision.allowed).toBe(true);
