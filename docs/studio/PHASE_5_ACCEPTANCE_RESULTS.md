@@ -52,5 +52,5 @@ The 12 full-suite failures are pre-existing and unrelated to Studio — verified
 
 ## Remaining items (documented limitations)
 
-- Bundle size / code-split bytes: not measured (pre-existing build conflict now resolved; measure in next CI run).
 - Browser accessibility (axe-core / screen reader): not run.
+- Bundle size: measured — Studio build files = 2.22 MB of 280.92 MB total `.next/server` (0.79%).

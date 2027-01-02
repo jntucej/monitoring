@@ -3,7 +3,7 @@
 **Repository:** `/opt/monitoring/compose`
 **Branch:** `main` @ `5735e21aa`
 **Commit before Phase 5:** `5735e21aa`
-**Commit after Phase 5:** `5735e21aa` (no code changes — integration and verification only; 5 DB migrations applied)
+**Commit after Phase 5:** `17c55bbbd` (gap fixes: unified raw `fetch` calls in `ArchitectureExplorer.tsx` through `studioFetch`; added `headers` option to `studioFetch`; 5 DB migrations applied)
 **Environment:** Local development / CI (not production)
 **Database:** PostgreSQL 17.6, `gate_monitor` (localhost:5432)
 **Gate Monitor isolation:** Preserved — not touched.
@@ -45,12 +45,16 @@ All critical acceptance criteria pass. No unresolved critical security or data-i
 |---|---|---|
 | Browser E2E not run | No browser harness in offline environment; unit + route tests cover logic | Run Playwright + axe once browser harness exists |
 | Axe / screen-reader a11y not run | Same as above; focus trap code-verified | Run axe once browser harness exists |
-| Bundle size not measured | Build passes; no performance regression indicated | Measure in next CI run |
+| Bundle size not measured | **Now measured:** Studio build files = 2.22 MB of 280.92 MB total `.next/server` (0.79%); build passes | — |
 | Server restart recovery not tested | No restart authorized/needed; build artifacts healthy | Test in next deployment window |
 
 ---
 
 ## Files changed in Phase 5
+
+**Source code changes (gap fixes):**
+- `src/lib/studio/studioClient.ts` — added optional `headers` param to `studioFetch` so mutations can pass CSRF headers through the unified client (no behavior change to retry/timeout/401 policy)
+- `src/components/cejos/studio/ArchitectureExplorer.tsx` — replaced two raw `fetch("/api/sysadmin/self-improvement", ...)` POST calls with `studioFetch`; removed now-unused `csrfHeaders`/`extractPostError` helpers; every studio workspace now routes through `studioClient`
 
 **New documentation:**
 - `docs/studio/PHASE_5_INTEGRATION_REPORT.md`
@@ -68,8 +72,6 @@ All critical acceptance criteria pass. No unresolved critical security or data-i
 - `database/migrations/20290114000000_knowledge_edges.sql`
 - `database/migrations/20290115000000_studio_events.sql`
 - `database/migrations/20290118000000_studio_events_monotonic_id.sql`
-
-**No source code changed** — all Phase 1–4 implementation was already complete and verified.
 
 ---
 

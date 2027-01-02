@@ -68,7 +68,7 @@ Statuses: DISCOVERED / PLANNED / IMPLEMENTED / EXECUTED / VERIFIED / BLOCKED / F
 
 | Item | Status | Evidence |
 |---|---|---|
-| All workspaces use authoritative `studioClient.ts` | VERIFIED | Grep: no remaining direct-fetch/duplicate envelope unwrap in studio/control |
+| All workspaces use authoritative `studioClient.ts` | VERIFIED | Grep: no remaining direct `fetch` in studio components; all routes + workspaces route through `studioClient`/`studioGet`/`studioFetch` |
 | GET retry restricted to safe requests | VERIFIED | `studioClient.ts` |
 | Mutations never auto-retried | VERIFIED | `studioClient.ts` |
 | Consistent loading/empty/error/stale states | VERIFIED | Design primitives |
@@ -91,10 +91,14 @@ Statuses: DISCOVERED / PLANNED / IMPLEMENTED / EXECUTED / VERIFIED / BLOCKED / F
 | ESLint (studio) | VERIFIED | 0 errors |
 | Studio unit tests | VERIFIED | 90/90 PASS |
 | Full test suite | VERIFIED | 2566 pass / 12 pre-existing unrelated failures |
+| Bundle size measured | VERIFIED | Studio build files = 2.22 MB of 280.92 MB total `.next/server` (0.79%) |
 | Authenticated live API access | PARTIAL (401 verified; full token+cookie flow verified structurally) | Token signing + device binding works structurally; full login flow needs browser |
 | Browser E2E + axe a11y | BLOCKED | No browser harness in offline environment |
-| Bundle size measurement | NOT APPLICABLE (not yet measured) | Build passes; measure in next CI run |
 | Server restart recovery | NOT APPLICABLE | No restart authorized/needed |
+| Gap: raw `fetch` in `ArchitectureExplorer.tsx` | FIXED | Both promote/dismiss POSTs now use `studioFetch`; `csrfHeaders`/`extractPostError` removed |
+| Gap: `studioFetch` lacked custom-header support | FIXED | Added optional `headers` param to `studioFetch`/`singleAttempt` |
+
+---
 
 **Gate Monitor isolation:** Preserved throughout — Gate Monitor DB, readers, services, resources, and deployment not modified.
 

@@ -89,7 +89,7 @@ function authHeaders(): Record<string, string> {
  */
 async function singleAttempt(
   url: string,
-  init: { method: StudioMethod; body?: string; signal?: AbortSignal },
+  init: { method: StudioMethod; body?: string; signal?: AbortSignal; headers?: Record<string, string> },
   timeoutMs: number
 ): Promise<Response> {
   // If the caller's signal is already aborted, do NOT issue the HTTP call.
@@ -110,7 +110,7 @@ async function singleAttempt(
       url,
       {
         method: init.method,
-        headers: authHeaders(),
+        headers: { ...authHeaders(), ...init.headers },
         body: init.body,
         signal: controller.signal,
       },
@@ -139,20 +139,32 @@ async function singleAttempt(
  */
 export async function studioFetch<T>(
   url: string,
-  init?: { method?: StudioMethod; body?: unknown; signal?: AbortSignal; timeoutMs?: number }
+  init?: {
+    method?: StudioMethod;
+    body?: unknown;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    headers?: Record<string, string>;
+  }
 ): Promise<T> {
   const method = init?.method ?? "GET";
   const isSafe = SAFE_METHODS.has(method);
   const maxAttempts = isSafe ? GET_MAX_ATTEMPTS : MUTATION_MAX_ATTEMPTS;
   const timeoutMs = init?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const body = init?.body !== undefined ? JSON.stringify(init.body) : undefined;
+  const extraHeaders = init?.headers ?? {};
 
   let lastError: StudioError | null = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let res: Response;
     try {
-      res = await singleAttempt(url, { method, body, signal: init?.signal }, timeoutMs);
+      res = await singleAttempt(url, {
+        method,
+        body,
+        signal: init?.signal,
+        headers: extraHeaders,
+      }, timeoutMs);
     } catch (err) {
       if (isAbort(err) || (init?.signal?.aborted ?? false)) {
         // The component unmounted / the caller cancelled. Propagate so the

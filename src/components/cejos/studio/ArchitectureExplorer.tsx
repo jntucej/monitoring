@@ -198,30 +198,7 @@ function isTopicOption(value: string): value is TopicOption {
   return (TOPIC_OPTIONS as readonly string[]).includes(value);
 }
 
-function csrfHeaders(): Record<string, string> {
-  const token = document.cookie.match(/__Host-gate_csrf=([^;]+)/)?.[1] ?? "csrf";
-  return { "Content-Type": "application/json", "x-csrf-token": token };
-}
 
-// `extractErrorMessage` removed — envelope parsing now lives in the
-// authoritative studioClient (src/lib/studio/studioClient.ts).
-// The GapCard promote/dismiss POST paths below keep their own small
-// `error`/`message` extraction because those are raw fetch calls that go
-// through `csrfHeaders()` rather than `studioFetch` (the studioClient does
-// not carry the CSRF cookie the POST paths need).
-
-function extractPostError(body: unknown, fallback: string): string {
-  if (!body || typeof body !== "object") return fallback;
-  const record = body as { message?: unknown; error?: unknown };
-  if (typeof record.message === "string" && record.message) return record.message;
-  if (typeof record.error === "string" && record.error) return record.error;
-  if (record.error && typeof record.error === "object") {
-    const nested = record.error as { message?: unknown; code?: unknown };
-    if (typeof nested.message === "string" && nested.message) return nested.message;
-    if (typeof nested.code === "string" && nested.code) return nested.code;
-  }
-  return fallback;
-}
 
 /**
  * Studio reader via the unified client. No local envelope logic — the
@@ -565,24 +542,27 @@ function GapCard({
     setError(null);
     setMessage(null);
     try {
-      const res = await fetch("/api/sysadmin/self-improvement", {
-        method: "POST",
-        headers: csrfHeaders(),
-        body: JSON.stringify({
-          action: "promote",
-          clusterId: gap.id,
-          answer: trimmed,
-          topic,
-        }),
-      });
-      const body = (await res.json().catch(() => null)) as {
+      const body = await studioFetch<{
         success?: boolean;
         error?: unknown;
         message?: unknown;
         data?: { confirmedKnowledgeId?: string; abstentionsPromoted?: number };
-      } | null;
-      if (!res.ok || body?.success === false) {
-        throw new Error(extractPostError(body, `HTTP ${res.status}`));
+      }>("/api/sysadmin/self-improvement", {
+        method: "POST",
+        body: {
+          action: "promote",
+          clusterId: gap.id,
+          answer: trimmed,
+          topic,
+        },
+      });
+      if (!body.success) {
+        const code = typeof body.error === "string" ? body.error : "";
+        const msg =
+          typeof body.message === "string" && body.message
+            ? body.message
+            : code || "Promotion failed";
+        throw new Error(msg);
       }
       setMessage(
         `Promoted to confirmed knowledge (${body?.data?.confirmedKnowledgeId ?? "saved"}) · ${body?.data?.abstentionsPromoted ?? 0} abstention(s) marked`,
@@ -604,18 +584,21 @@ function GapCard({
     setError(null);
     setMessage(null);
     try {
-      const res = await fetch("/api/sysadmin/self-improvement", {
-        method: "POST",
-        headers: csrfHeaders(),
-        body: JSON.stringify({ action: "dismiss", clusterId: gap.id }),
-      });
-      const body = (await res.json().catch(() => null)) as {
+      const body = await studioFetch<{
         success?: boolean;
         error?: unknown;
         message?: unknown;
-      } | null;
-      if (!res.ok || body?.success === false) {
-        throw new Error(extractPostError(body, `HTTP ${res.status}`));
+      }>("/api/sysadmin/self-improvement", {
+        method: "POST",
+        body: { action: "dismiss", clusterId: gap.id },
+      });
+      if (!body.success) {
+        const code = typeof body.error === "string" ? body.error : "";
+        const msg =
+          typeof body.message === "string" && body.message
+            ? body.message
+            : code || "Dismiss failed";
+        throw new Error(msg);
       }
       setMessage("Gap dismissed.");
       onPromoted();
