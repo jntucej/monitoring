@@ -1,6 +1,9 @@
 
 import { query } from "@/lib/postgres";
 import { claimOutboxBatch } from "@/lib/kernel/outbox";
+import { studioEventFromOutbox, studioDedupKey } from "@/lib/studio/studioEventPublishers";
+import { recordStudioSseEvent, persistStudioEvent } from "@/lib/studio/studioEvents";
+import { log } from "@/lib/log";
 
 /**
  * ECA Relay Worker:
@@ -38,6 +41,13 @@ export async function outboxRelayTick() {
           [row.id],
         );
       }
+
+      // Phase 3 — mirror studio-relevant outbox kinds into the Studio event
+      // stream so the /api/sysadmin/studio-events tail + cross-workspace
+      // refresh see them. Fire-and-forget: a publish failure must never roll
+      // back the outbox row that was just marked SENT. The mapping is pure and
+      // returns null for non-studio kinds, so this is a cheap no-op elsewhere.
+      emitStudioEventForRow(row);
     } catch (err) {
       const attempts = row.attempts + 1;
       const backoffSec = Math.min(300, 10 * Math.pow(2, attempts));
@@ -58,4 +68,34 @@ if (typeof setInterval !== "undefined" && process.env.OUTBOX_RELAY_ENABLED === "
   setInterval(() => {
     outboxRelayTick().catch((e) => console.error("[outbox-relay]", e));
   }, 30_000);
+}
+
+/**
+ * Mirror a single claimed outbox row into the Studio event stream when (and
+ * only when) its event_type maps to a canonical Studio event. Never throws —
+ * a studio publish failure must not affect outbox relay correctness.
+ */
+async function emitStudioEventForRow(row: {
+  id: string;
+  event_type: string;
+  payload: unknown;
+}): Promise<void> {
+  try {
+    const payload =
+      row.payload && typeof row.payload === "object"
+        ? (row.payload as Record<string, unknown>)
+        : {};
+    const event = studioEventFromOutbox(row.event_type, payload, row.id);
+    if (!event) return; // not a studio-relevant kind
+    recordStudioSseEvent(event);
+    const dedup = studioDedupKey(event, `outbox:${row.id}`);
+    await persistStudioEvent(event, dedup);
+  } catch (err) {
+    log.error({
+      msg: "sysadmin.studio_event.outbox_relay.failed",
+      outboxId: row.id,
+      eventType: row.event_type,
+      err: String(err),
+    });
+  }
 }

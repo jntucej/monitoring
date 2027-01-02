@@ -24,12 +24,12 @@ All "offline" checks = tsc, eslint, targeted vitest. No live server. No migratio
 | A-16 | Event kinds preserved + authorization not bypassed | 2 | SSE route gated `requiredRole:["sysadmin","admin"]` option assert | integration | Planned |
 | A-17 | Assistant deterministic mode labels `mode:"deterministic"` (no fabricated citations) | 2 | assistant route test (already present) | integration | Verified (existing test) |
 | A-18 | Retrieved context never precedes system instruction | 2 | prompt-builder unit: system block index < context block index | unit | Planned |
-| A-19 | Reliability badge degrades on a single critical failure | 3 | badge-logic unit (combinatorial) | unit | Planned |
-| A-20 | No overall green badge when a critical section is unavailable | 3 | badge-logic unit (unavailable input) | unit | Planned |
-| A-21 | Timeline reads only `audit_events` (no telemetry rows) | 3 | static: SQL text references `audit_events`+`users` only | static | Planned |
-| A-22 | Timeline gated sysadmin/admin | 3 | route option assert | integration | Planned |
-| A-23 | Palette "Open Control Studio · policy" → `?view=policy` | 3 | palette command unit; e2e if browser available | unit / e2e | Planned |
-| A-24 | `?view=` deep-link sets initial tab | 3 | workspace unit | unit | Planned |
+| A-19 | Reliability badge degrades on a single critical failure | 3 | `studio-reliability.test.ts`: circuit-open / dead-letter / stale-backup → DEGRADED | unit | **Verified** (20/20) |
+| A-20 | No overall green badge when a critical section is unavailable | 3 | `studio-reliability.test.ts`: unreachable source → UNAVAILABLE; 200-empty → UNKNOWN (never HEALTHY) | unit | **Verified** |
+| A-21 | Timeline reads only `audit_events` (no telemetry rows) | 3 | `studio-activity-route.test.ts`: SQL references `audit_events`+`users` only; broken `user_id/role/details` absent | static | **Verified** (7/7) |
+| A-22 | Timeline gated sysadmin/admin | 3 | `studio-activity-route.test.ts`: `requiredRole ["sysadmin","admin"]` option assert | integration | **Verified** |
+| A-23 | Palette "Open Control Studio · policy" → `?view=policy` | 3 | `StudioCommandPalette.tsx` deep-link destination; e2e Blocked (no browser) | unit / e2e | **Implemented** (e2e Blocked) |
+| A-24 | `?view=` deep-link sets initial tab | 3 | `ControlStudio.tsx` reads `?view=` (initial + live sync) | unit | **Implemented** |
 | A-25 | Keyboard navigation reaches graph interactive elements | 4 | axe / tabindex audit | a11y | Planned |
 | A-26 | No hardcoded `bg-[#…]` colors in studio | 4 | grep | static | Planned |
 | A-27 | Non-sysadmin cannot read restricted data | 4 | role-gate negative test (mock JWT without role → 403) | security | Planned |

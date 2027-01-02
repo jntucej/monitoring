@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Box, BrainCircuit, Workflow, FileClock, Share2, Gauge, RefreshCw,
 } from "lucide-react";
@@ -62,8 +63,31 @@ function usePanel<T>(
   };
 }
 
+const VALID_VIEWS: ViewKey[] = ["architecture", "neural", "agent", "policy", "timeline", "waves"];
+
 export function ControlStudio() {
-  const [active, setActive] = useState<ViewKey>("architecture");
+  // Deep-link support (?view=agent, ?view=policy, …): the command palette and
+  // other surfaces can land directly on a specific panel. An unknown or
+  // missing view falls back to the default (architecture).
+  const searchParams = useSearchParams();
+  const initialView = (() => {
+    const v = searchParams?.get("view");
+    return v && (VALID_VIEWS as string[]).includes(v) ? (v as ViewKey) : "architecture";
+  })();
+
+  const [active, setActive] = useState<ViewKey>(initialView);
+
+  // Sync the active view when the ?view= deep link changes (e.g. the command
+  // palette navigates here while the page is already mounted). Adjusted
+  // during render (React's "derive state from props" pattern) — no effect.
+  const viewParam = searchParams?.get("view") ?? null;
+  const [lastViewParam, setLastViewParam] = useState<string | null>(viewParam);
+  if (viewParam !== lastViewParam) {
+    setLastViewParam(viewParam);
+    if (viewParam && (VALID_VIEWS as string[]).includes(viewParam)) {
+      setActive(viewParam as ViewKey);
+    }
+  }
   // Cross-workspace event refresh (Workstream C): when a policy-verification
   // or agent-manifest event arrives, bump this so the active view re-fetches.
   const [reloadKey, setReloadKey] = useState(0);

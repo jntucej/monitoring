@@ -9,7 +9,11 @@ import {
   Network,
   BrainCircuit,
   Zap,
+  Activity,
+  HeartPulse,
+  Search,
 } from "lucide-react";
+import { StudioCommandPalette } from "@/components/cejos/studio/StudioCommandPalette";
 
 const BASE = "/sysadmin/cejos/studio";
 
@@ -19,6 +23,8 @@ const tabs = [
   { href: `${BASE}/architecture`, label: "Architecture", icon: Network },
   { href: `${BASE}/knowledge-graph`, label: "Knowledge Graph", icon: BrainCircuit },
   { href: `${BASE}/control-studio`, label: "Control Studio", icon: Zap },
+  { href: `${BASE}/reliability`, label: "Reliability", icon: HeartPulse },
+  { href: `${BASE}/activity`, label: "Activity", icon: Activity },
 ];
 
 export default function StudioNav() {
@@ -76,11 +82,24 @@ export default function StudioNav() {
       </nav>
 
       <div className="hidden shrink-0 items-center gap-2 md:flex">
+        <button
+          type="button"
+          data-testid="studio-command-trigger"
+          onClick={() => window.dispatchEvent(new Event("studio-cmd-open"))}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:border-slate-300 hover:text-slate-900"
+          aria-label="Open command palette"
+        >
+          <Search className="size-3.5" />
+          <span className="hidden lg:inline">Search</span>
+          <kbd className="rounded border border-slate-200 bg-slate-50 px-1 font-mono text-[9px] text-slate-400">⌘K</kbd>
+        </button>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-700">
           <span className="animate-pulse-dot size-1.5 rounded-full bg-emerald-500" />
           Live data
         </span>
       </div>
+
+      <StudioCommandPalette />
     </header>
   );
 }

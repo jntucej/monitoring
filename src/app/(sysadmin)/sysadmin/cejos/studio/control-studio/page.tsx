@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { Boxes } from "lucide-react";
 import { ControlStudio } from "@/components/sysadmin/control-studio/ControlStudio";
 
@@ -21,7 +22,11 @@ export default function StudioControlPage() {
           </div>
         </header>
 
-        <ControlStudio />
+        {/* ControlStudio reads ?view= via useSearchParams, which needs a
+            Suspense boundary during static prerender. */}
+        <Suspense fallback={<div className="studio-skeleton h-64 rounded-2xl" />}>
+          <ControlStudio />
+        </Suspense>
       </div>
     </div>
   );

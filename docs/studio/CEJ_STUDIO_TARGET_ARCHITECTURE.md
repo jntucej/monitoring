@@ -235,11 +235,22 @@ All retrieved context is JSON-serialised and inserted after the system instructi
 
 ## Phase 3 — Operational control
 
+> **As-built note (Phase 3 delivered):** the health model shipped as a pure,
+> four-state classifier (`src/lib/studio/reliability.ts`) rather than a
+> composite boolean badge, because the brief requires HEALTHY / DEGRADED /
+> UNAVAILABLE / UNKNOWN with separate freshness + evidence-confidence and
+> forbids inferring health from HTTP 200. The Activity Timeline shipped as its
+> own page (`/sysadmin/cejos/studio/activity`) rather than a Reliability-page
+> section, to keep each surface focused. Sections below reflect the original
+> target; see `PHASE_3_IMPLEMENTATION_REPORT.md` for the as-built deltas.
+
 ### 3a. Reliability workspace
 
 New page `/sysadmin/cejos/studio/reliability` → `ReliabilityWorkspace.tsx`.
 
-Single source: `useSystemState()` (i.e., `/api/sysadmin/state`). No new data.
+Single source: `useSystemState()` (i.e., `/api/sysadmin/state`) plus the
+dedicated `/api/sysadmin/deployments` and `/api/sysadmin/backup-status` feeds.
+No new data.
 
 Sections:
 - **System health** — `observability.infrastructure` (hostname, uptime, cpu, memory, load) with a composite health badge: `healthy` only when `database.available && redis.reachable && prometheus.ok && outbox.deadLetter === 0`. A single critical failure degrades the badge to `degraded`; two or more degrade it to `unavailable`.
@@ -253,7 +264,9 @@ No overall green badge is shown if any critical section is unavailable — the h
 
 ### 3b. Activity timeline
 
-New section on the Reliability page (not a separate page — keeps the surface small).
+**As-built:** dedicated page `/sysadmin/cejos/studio/activity` →
+`ActivityTimeline.tsx` (filters + detail drawer), not a Reliability-page
+section.
 
 Source: `recordMutationAudit` writes to `audit_events`. A new endpoint `GET /api/sysadmin/studio-activity?limit=50` reads:
 

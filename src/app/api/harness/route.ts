@@ -6,6 +6,8 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { randomUUID } from "node:crypto";
 import { log } from "@/lib/log";
+import { recordStudioSseEvent, persistStudioEvent } from "@/lib/studio/studioEvents";
+import { STUDIO_EVENT_SCHEMA_VERSION } from "@/lib/studio/events";
 
 /**
  * POST /api/harness — the Live Dev Harness mutation surface.
@@ -166,14 +168,30 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       // Insert 3 clustered OPEN abstentions so the agent_loop clusters them.
       // cluster_id is a UUID column — use a random UUID, not a string key.
       const cluster = randomUUID();
+      const question = String(val?.question ?? "When is the next mid-term?");
       for (let i = 0; i < 3; i++) {
         await query(
           `INSERT INTO public.agent_abstentions
              (id, normalized_query, group_slug, abstention_reason, cluster_id, status, created_at)
            VALUES (gen_random_uuid(), $1, $2, 'harness_injected', $3::uuid, 'OPEN', NOW())`,
-          [String(val?.question ?? "When is the next mid-term?"), "CSE-A", cluster],
+          [question, "CSE-A", cluster],
         );
       }
+      // Phase 3 — mirror the injected gap into the Studio event stream so the
+      // knowledge-graph view refreshes. Fire-and-forget.
+      const event = {
+        id: crypto.randomUUID(),
+        type: "knowledge.gap.recorded" as const,
+        schemaVersion: STUDIO_EVENT_SCHEMA_VERSION,
+        timestamp: new Date().toISOString(),
+        source: "harness:trigger_knowledge_gap",
+        entityId: cluster,
+        correlationId: null,
+        payload: { clusterId: cluster, count: 3, topic: question, injected: true },
+        provenance: "agent_abstentions",
+      };
+      recordStudioSseEvent(event);
+      void persistStudioEvent(event, `gap:${cluster}:3`).catch(() => {});
       return ok({ action, clusterId: cluster });
     }
 

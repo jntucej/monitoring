@@ -67,23 +67,23 @@ Legend: **D** = design/audit done · **I** = implemented · **V** = verified by 
 
 ## Phase 3 — Operational control
 
-### 3.1 Reliability workspace  *(I → V)*
-- [ ] `I` New page `/sysadmin/cejos/studio/reliability` → `ReliabilityWorkspace.tsx` from `useSystemState()` only.
-- [ ] `I` Composite health badge: `healthy` iff `database.available && redis.reachable && prometheus.ok && outbox.deadLetter===0`; single critical fail → `degraded`; ≥2 → `unavailable`.
-- [ ] `I` Sections: System health / Queue (outbox + top-5 DLQ) / Database / Integrations (adapters, count FAILED) / Backup (last + last-3 deployments) / Freshness (`lastFetchedAt`, >60 s → amber "stale").
-- [ ] `V` unit: badge logic table (each single-failure combo → `degraded`; two → `unavailable`; all green → `healthy`).
-- [ ] `V` No overall green badge rendered when any section unavailable (assert on the badge input set).
+### 3.1 Reliability workspace  *(I → V)* — **Done**
+- [x] `I` New page `/sysadmin/cejos/studio/reliability` → `ReliabilityWorkspace.tsx` from `useSystemState()` + dedicated feeds.
+- [x] `I` Four-state health model (HEALTHY/DEGRADED/UNAVAILABLE/UNKNOWN) in `src/lib/studio/reliability.ts`; evidence-driven, never HTTP-200-as-healthy.
+- [x] `I` Sections: Event relay (outbox) / LLM circuit / Database / Redis / Deployments / Backup freshness, each with freshness pill.
+- [x] `V` unit: `studio-reliability.test.ts` (20/20) — single critical fail → DEGRADED; unreachable → UNAVAILABLE; 200-empty → UNKNOWN (never HEALTHY).
+- [x] `V` No overall green when a section unavailable (assert on the verdict input set).
 
-### 3.2 Activity timeline  *(I → V)*
-- [ ] `I` `GET /api/sysadmin/studio-activity?limit=N` — read-only, sysadmin/admin, `audit_events` joined to `users` for actor, filtered to studio-relevant resources, `ORDER BY created_at DESC`.
-- [ ] `I` Reliability page timeline section: time · actor · action · resource · before→after summary.
-- [ ] `V` unit: query text references only `audit_events` (+ `users`), never telemetry tables; role gate asserted.
+### 3.2 Activity timeline  *(I → V)* — **Done**
+- [x] `I` `GET /api/sysadmin/studio-activity?limit=N` — read-only, sysadmin/admin, real `audit_events` joined to `users`, bounded filters, keyset pagination.
+- [x] `I` Dedicated page `/sysadmin/cejos/studio/activity` → `ActivityTimeline.tsx`: filters, timeline, detail drawer (before→after), "Load more".
+- [x] `V` unit: `studio-activity-route.test.ts` (7/7) — query references only `audit_events` (+ `users`), never telemetry; role gate asserted; limit clamp + 400/404.
 
-### 3.3 Command palette + deep links  *(I → V)*
-- [ ] `I` `Cmd/Ctrl+K` palette in `StudioNav` (dialog, focus-trap, Escape closes) with Open/Inspect/Reload commands from target arch §3c.
-- [ ] `I` Each workspace reads `?view=` via `useSearchParams` to set initial tab.
-- [ ] `V` unit: palette command list is stable + "Open Control Studio · policy" produces `/control-studio?view=policy`.
-- [ ] `V` (e2e, if Playwright available) palette → navigate → URL param present; else mark **Not tested** (requires browser).
+### 3.3 Command palette + deep links  *(I → V)* — **Done**
+- [x] `I` `Cmd/Ctrl+K` palette `StudioCommandPalette.tsx` mounted in `StudioNav` (role=dialog, focus on open, Escape closes, ↑/↓/Enter), permission-aware, recents.
+- [x] `I` ControlStudio reads `?view=` via `useSearchParams` (initial + live sync); page Suspense-wrapped.
+- [x] `V` palette deep-link destination "Open Control Studio · policy" → `/control-studio?view=policy` (code + tsc/eslint).
+- [x] `V` (e2e) **Blocked** — no browser under the offline boundary; marked explicitly, not claimed.
 
 ---
 

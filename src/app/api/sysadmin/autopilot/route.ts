@@ -13,6 +13,8 @@ import {
   type CreateMissionReq,
   type MissionStatus,
 } from "@/server/services/autopilot/client";
+import { recordStudioSseEvent, persistStudioEvent } from "@/lib/studio/studioEvents";
+import { STUDIO_EVENT_SCHEMA_VERSION } from "@/lib/studio/events";
 
 /**
  * /api/sysadmin/autopilot — sysadmin-only proxy to the AUTOPILOT control
@@ -101,6 +103,31 @@ async function implPost(
       if (m.context_limit > 16384) return fail("VALIDATION", "context_limit exceeds the 16384 frozen maximum", 400);
       const r = await createMission(m);
       if (!r.ok) return fail("AUTOPILOT_ERROR", r.error ?? "mission creation failed", 502);
+
+      // Phase 3 — emit a studio event so the Studio mission/autopilot view
+      // refreshes. Fire-and-forget; a publish failure must not fail the create.
+      const missionId = String(r.data?.mission_id ?? "");
+      if (missionId) {
+        const event = {
+          id: crypto.randomUUID(),
+          type: "mission.created" as const,
+          schemaVersion: STUDIO_EVENT_SCHEMA_VERSION,
+          timestamp: new Date().toISOString(),
+          source: `sysadmin:${auth.userId}`,
+          entityId: missionId,
+          correlationId: null,
+          payload: {
+            missionId,
+            objective: m.objective,
+            workspaceId: m.workspace_id,
+            mode: m.mode,
+          },
+          provenance: "autopilot.create_mission",
+        };
+        recordStudioSseEvent(event);
+        void persistStudioEvent(event, `mission-created:${missionId}`).catch(() => {});
+      }
+
       return ok(r.data);
     }
 

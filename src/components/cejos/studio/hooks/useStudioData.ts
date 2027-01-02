@@ -23,6 +23,13 @@ export interface StudioData<T> {
   error: StudioError | null;
   /** Re-run the fetch. The previous in-flight request is aborted. */
   reload: () => void;
+  /**
+   * Wall-clock time (ms epoch) the current `data` was successfully fetched, or
+   * null when no successful fetch has landed yet. Drives the Reliability
+   * Center's freshness column — a stale-but-present value is shown as stale,
+   * never as "healthy".
+   */
+  lastFetchedAt: number | null;
 }
 
 type Fetcher<T> = (signal: AbortSignal) => Promise<T>;
@@ -34,6 +41,7 @@ export function useStudioData<T>(
   const [data, setData] = useState<T | undefined>(undefined);
   const [status, setStatus] = useState<StudioStatus>("loading");
   const [error, setError] = useState<StudioError | null>(null);
+  const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   // Keep the latest fetcher in a ref (updated in the effect below, not during
@@ -56,6 +64,7 @@ export function useStudioData<T>(
         if (controller.signal.aborted) return;
         setData(result);
         setStatus("ready");
+        setLastFetchedAt(Date.now());
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -88,7 +97,7 @@ export function useStudioData<T>(
     run("reload");
   }, [run]);
 
-  return { data, status, error, reload };
+  return { data, status, error, reload, lastFetchedAt };
 }
 
 // Re-export for workspace import convenience.

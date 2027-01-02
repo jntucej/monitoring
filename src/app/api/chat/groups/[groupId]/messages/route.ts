@@ -15,6 +15,8 @@ import { streamCompletion } from "@/lib/rag/llm";
 import { sanitizeModelOutput } from "@/lib/rag/guards";
 import type { AuthContext } from "@/lib/authContext";
 import { log } from "@/lib/log";
+import { recordStudioSseEvent, persistStudioEvent } from "@/lib/studio/studioEvents";
+import { STUDIO_EVENT_SCHEMA_VERSION } from "@/lib/studio/events";
 
 const ALL_CHAT_ROLES = [
   "student", "faculty", "staff", "hod", "deputy_warden", "hostel_manager",
@@ -104,7 +106,28 @@ async function clusterAbstention(params: {
   ).catch(() => {});
 
   const GAP_THRESHOLD = 3;
-  return { clusterId, count, gapCard: count >= GAP_THRESHOLD };
+  const gapCard = count >= GAP_THRESHOLD;
+
+  // Phase 3 — emit a studio event when a Knowledge Gap Card is (re)recorded so
+  // the Studio knowledge-graph view refreshes. Fire-and-forget; a publish
+  // failure must never break the chat reply.
+  if (gapCard && clusterId) {
+    const event = {
+      id: crypto.randomUUID(),
+      type: "knowledge.gap.recorded" as const,
+      schemaVersion: STUDIO_EVENT_SCHEMA_VERSION,
+      timestamp: new Date().toISOString(),
+      source: "chat:abstention",
+      entityId: clusterId,
+      correlationId: null,
+      payload: { clusterId, count, groupSlug: params.groupSlug, topic: norm },
+      provenance: "agent_abstentions",
+    };
+    recordStudioSseEvent(event);
+    void persistStudioEvent(event, `gap:${clusterId}:${count}`).catch(() => {});
+  }
+
+  return { clusterId, count, gapCard };
 }
 
 async function handleGet(req: Request, { auth }: { auth: AuthContext }) {

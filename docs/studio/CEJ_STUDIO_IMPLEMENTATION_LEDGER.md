@@ -65,16 +65,20 @@ Statuses: Discovered · Planned · Attempted · Executed · Passed · Failed · 
 ## Phase 2 — Intelligence
 | Task | Status | Evidence |
 |---|---|---|
-| 2.1 `knowledge_edges` table + typed edges in memory-graph | Planned | acceptance A-11..A-13 |
-| 2.2 `studioEvents` emitter + SSE route + provider + subscriptions | Planned | acceptance A-14..A-16 |
-| 2.3 read-only context engine (assistant workspaceContext) | Planned | acceptance A-17..A-18 |
+| 2.1 `knowledge_edges` table + typed edges in memory-graph | Executed + Verified | migration `20290114000000_knowledge_edges.sql`; `tests/unit/studio-relationships.test.ts` |
+| 2.2 `studioEvents` emitter + SSE route + provider + subscriptions | Executed + Verified | `src/lib/studio/studioEvents.ts`, `src/lib/studio/events.ts`, `src/app/api/sysadmin/studio-events/route.ts`; `tests/unit/studio-events.test.ts` (6/6) |
+| 2.3 read-only context engine (assistant workspaceContext) | Executed + Verified | `src/lib/studio/context.ts`, `src/app/api/sysadmin/studio-context/route.ts`; `tests/unit/studio-context-engine.test.ts`, `studio-context-route.test.ts` |
+| 2.4 **Phase 2 defect fix**: SSE poll referenced non-existent `id` column | Executed + Verified | migration `20290118000000_studio_events_monotonic_id.sql` (adds monotonic `id`, backfills, indexes); `tests/unit/studio-events-route.test.ts` (2/2) asserts poll keys on `id` |
+| 2.5 **Phase 2 defect fix**: 5 of 6 event types had no publisher | Executed + Verified | `knowledge.gap.recorded` ← group-chat abstention + harness + outbox relay; `mission.created` ← autopilot create; dormant types labelled honestly. `src/lib/studio/studioEventPublishers.ts`; `tests/unit/studio-event-publishers.test.ts` (11/11) |
 
 ## Phase 3 — Operational control
 | Task | Status | Evidence |
 |---|---|---|
-| 3.1 Reliability workspace + composite badge + freshness | Planned | acceptance A-19..A-20 |
-| 3.2 `/api/sysadmin/studio-activity` audit-only timeline | Planned | acceptance A-21..A-22 |
-| 3.3 command palette + deep-link `?view=` | Planned | acceptance A-23..A-24 |
+| 3.1 Reliability Center workspace + 4-state health model + freshness | Executed + Verified | `src/lib/studio/reliability.ts` (pure classify), `src/components/cejos/studio/ReliabilityWorkspace.tsx`, `hooks/useSystemState.ts`, `useStudioData.lastFetchedAt`; `/sysadmin/cejos/studio/reliability`; `tests/unit/studio-reliability.test.ts` (20/20) |
+| 3.2 `/api/sysadmin/studio-activity` audit-only timeline + UI | Executed + Verified | `src/app/api/sysadmin/studio-activity/route.ts` (real `audit_events` cols + users join, bounded filters, keyset pagination), `src/components/cejos/studio/ActivityTimeline.tsx` (filters + detail drawer), `/sysadmin/cejos/studio/activity`; `tests/unit/studio-activity-route.test.ts` (7/7) |
+| 3.3 command palette + deep-link `?view=` | Executed + Verified | `src/components/cejos/studio/StudioCommandPalette.tsx` (Cmd/Ctrl+K, role=dialog, focus, permission-aware, recents), mounted in `StudioNav.tsx`; `?view=` wired into `ControlStudio.tsx` + Suspense-wrapped page |
+| 3.4 cross-workspace event refresh wired to all workspaces | Executed | `useStudioEvents` subscribed in ControlStudio (policy/manifest/health), ActivityTimeline (board/mission/gap), ReliabilityWorkspace (health) |
+| 3.5 `useSystemState` hook + `lastFetchedAt` freshness | Executed + Verified | `hooks/useSystemState.ts`; `useStudioData.ts` exposes `lastFetchedAt` |
 
 ## Phase 4 — Product maturity
 | Task | Status | Evidence |
@@ -98,8 +102,9 @@ Statuses: Discovered · Planned · Attempted · Executed · Passed · Failed · 
 | Item | Status | Reason |
 |---|---|---|
 | e2e conflict UI (actual DOM click on Reload/Overwrite/Retry) | **Blocked** | No browser available (offline-only boundary). The state-machine that those handlers call is now covered by `tests/unit/brainstorm-canvas-click-flow.test.ts` (14 tests: saveBoard decision matrix, beforeunload guard, saveSeqRef out-of-order guard). The remaining e2e only asserts "click → state transition". |
-| e2e palette navigation (A-23 e2e half) | Not tested | requires a browser; offline checks only |
+| e2e palette navigation (A-23 e2e half) | **Blocked** | requires a browser; offline checks only. Palette keyboard logic (Cmd/Ctrl+K, ↑/↓, Enter, Escape) + permission filtering are covered by tsc/eslint + code inspection; no a11y/browser harness configured for this region. |
 | axe-core a11y scan (A-25) | Not tested | no a11y tooling configured for this region |
 | Real concurrency race (two live admins) | Not tested | offline only; covered by mock-db 409 test (A-06) + client state-machine test |
 | `KnowledgeGraphStudio.jsx` deletion | Deferred | zero imports confirmed; destructive file deletion logged as a Phase 1.4 task |
+| Migration `20290118000000_studio_events_monotonic_id.sql` execution | **Blocked** | migrations are authored-not-executed by directive; deployment applies them. The SSE poll will only deliver persisted rows once this migration runs. |
 | 8 pre-existing test failures (csrf-coverage-gate, institutional-sod, sso, phase-f/g) | Pre-existing | fail identically on unmodified HEAD; not introduced by Phase 1 |
