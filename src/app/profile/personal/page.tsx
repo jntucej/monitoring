@@ -132,6 +132,14 @@ function ProfilePersonalPanel() {
           </div>
         </div>
 
+        <div className="surface-card p-4 flex items-center justify-between">
+          <div className="text-sm">
+            <div className="font-medium">AI & MCP Connections</div>
+            <div className="text-xs text-muted-foreground">Connect an external AI agent to your CEJOS data.</div>
+          </div>
+          <a href="/profile/mcp" className="text-sm font-medium text-primary hover:underline">Open</a>
+        </div>
+
         <form onSubmit={saveName} className="surface-card p-6 space-y-5">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold text-text-primary">Personal details</h2>
