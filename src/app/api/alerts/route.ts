@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { getAlerts, getDbClient } from "@/lib/db";
+import { query as pgQuery } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { getRoleTier } from "@/lib/alert-hierarchy";
@@ -169,13 +170,23 @@ async function handlePost(req: NextRequest) {
   });
 
   try {
-    const { error } = await db.from("alerts").insert(rows);
-    if (error) {
-      console.error("Error inserting alerts:", error);
-      return NextResponse.json(
-        { success: false, error: { code: "INTERNAL_ERROR", message: "Failed to insert alerts" } },
-        { status: 500 }
-      );
+    // Phase 3 §3C: batch insert via a single parameterized statement so the
+    // RLS gate_app INSERT policy (payload-validity WITH CHECK) is enforced
+    // per row, and a malformed batch fails atomically. The shared-secret
+    // webhook auth already gates the route; this is defense-in-depth at the
+    // DB layer (no direct queue-style bulk write path).
+    if (rows.length > 0) {
+      const colNames = [
+        "id","severity","title","message","timestamp","resolved",
+        "resolved_at","resource_type","resource_id","detail","created_by",
+      ] as const;
+      const valuePlaceholders = colNames.map((_, i) => `$${i + 1}`);
+      const params: unknown[] = [];
+      for (const row of rows) {
+        colNames.forEach((col) => params.push(row[col]));
+      }
+      const insertSql = `INSERT INTO alerts (${colNames.join(", ")}) VALUES (${valuePlaceholders.join(", ")})`;
+      await pgQuery(insertSql, params);
     }
     return NextResponse.json({ success: true, inserted: rows.length });
   } catch (error) {

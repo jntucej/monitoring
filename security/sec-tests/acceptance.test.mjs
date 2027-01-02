@@ -1228,6 +1228,86 @@ async function main() {
   });
 
   // =========================================================================
+  // §R3 — Phase 3: RLS read-set + unguarded write routes + collision
+  // =========================================================================
+
+  const R3_TIER1 = [
+    'agent_traces','chat_group_members','chat_group_notification_preferences',
+    'chat_groups','chat_message_receipts','chat_messages','duty_instances',
+    'duty_shifts','external_mcp_audit','external_mcp_clients','external_mcp_incidents',
+    'faculty_ai_tool_calls','faculty_change_sets','faculty_missions',
+    'faculty_uploaded_evidence','hostel_buildings','hostel_rooms','import_batch_rows',
+    'import_batches','staff_ai_tool_calls','staff_change_sets','staff_missions',
+    'staff_profiles','staff_uploaded_evidence',
+  ];
+
+  await t('R3-1', '3B Tier-1: all 24 tables carry a gate_app SELECT grant', async () => {
+    const r = await admin.query(`
+      SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='public' AND c.relkind='r' AND c.relrowsecurity
+        AND has_table_privilege('gate_app', c.oid, 'SELECT')
+        AND c.relname = ANY($1)
+      `, [R3_TIER1]);
+    if (r.rows[0].n === R3_TIER1.length) pass('24/24 SELECT-granted', String(r.rows[0].n));
+    else fail('expected 24 gate_app SELECT grants', 'got ' + r.rows[0].n);
+  });
+
+  await t('R3-2', '3B Tier-2: 5 verified-read gate_app policies exist (no USING(true))', async () => {
+    const r = await admin.query(`
+      SELECT count(*)::int AS n FROM pg_policies p
+      WHERE p.schemaname='public' AND p.roles='{gate_app}'
+        AND p.policyname LIKE '%_gate_app_verified_read'
+        AND p.cmd='SELECT'
+        AND p.permissive='PERMISSIVE'
+        AND p.qual LIKE '%app.auth_verified%'
+      `, []);
+    if (r.rows[0].n === 5) pass('5/5 verified-read policies', '5');
+    else fail('expected 5 Tier-2 verified-read policies', `got ${r.rows[0].n}`);
+  });
+
+  await t('R3-3', '3C-1: alerts gate_app INSERT grant + payload-validity policy', async () => {
+    const r = await admin.query(`
+      SELECT
+        has_table_privilege('gate_app','alerts','INSERT') AS ins,
+        (SELECT count(*)::int FROM pg_policies
+          WHERE schemaname='public' AND tablename='alerts'
+            AND policyname='alerts_gate_app_webhook_insert'
+            AND cmd='INSERT' AND with_check LIKE '%severity%') AS pol
+      `, []);
+    if (r.rows[0].ins === true && r.rows[0].pol === 1) pass('INSERT granted + payload policy', 't/1');
+    else fail('alerts INSERT boundary wrong', JSON.stringify(r.rows[0]));
+  });
+
+  await t('R3-4', '3C-2: saved_report_definitions gate_app SELECT/UPDATE + last_run_by', async () => {
+    const r = await admin.query(`
+      SELECT
+        has_table_privilege('gate_app','saved_report_definitions','SELECT') AS sel,
+        has_table_privilege('gate_app','saved_report_definitions','UPDATE') AS upd,
+        (SELECT count(*)::int FROM information_schema.columns
+          WHERE table_schema='public' AND table_name='saved_report_definitions'
+            AND column_name='last_run_by') AS col,
+        (SELECT count(*)::int FROM pg_policies
+          WHERE schemaname='public' AND tablename='saved_report_definitions'
+            AND policyname='saved_report_definitions_gate_app_run_update'
+            AND cmd='UPDATE') AS pol
+      `, []);
+    if (r.rows[0].sel === true && r.rows[0].upd === true && r.rows[0].col === 1 && r.rows[0].pol === 1)
+      pass('SELECT/UPDATE granted + last_run_by + run policy', 't/t/1/1');
+    else fail('saved_report_definitions runner boundary wrong', JSON.stringify(r.rows[0]));
+  });
+
+  await t('R3-5', '3D: no duplicate migration version prefixes (check-migrations gate)', async () => {
+    const { execSync } = await import('node:child_process');
+    let dup = -1;
+    try {
+      const out = execSync('bash scripts/check-migrations.sh 2>&1 || true', { encoding: 'utf8', timeout: 20000 });
+      dup = (out.match(/ERROR: Duplicate version prefix/g) || []).length;
+    } catch { dup = -1; }
+    if (dup === 0) pass('check-migrations: 0 duplicate prefixes', '0');
+    else fail('duplicate prefixes remain', `dups=${dup}`);
+  });
+
+  // =========================================================================
   // Summary
   // =========================================================================
   const passed = results.filter(r => r.ok).length;
