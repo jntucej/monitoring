@@ -43,9 +43,10 @@ function fail(m: string, r: string, msg: string): RO<never> {
   return { ok: false, reason: r, message: msg, source: source(m) };
 }
 
-async function execCtx(auth: AuthContext): Promise<
-  | { ok: true; ctx: ExecutiveContext }
-  | { ok: false; out: RO<never> }
+async function execCtx(
+  auth: AuthContext,
+): Promise<
+  { ok: true; ctx: ExecutiveContext } | { ok: false; out: RO<never> }
 > {
   try {
     // assertExecutiveRole throws for non-executive roles → fail closed.
@@ -57,7 +58,9 @@ async function execCtx(auth: AuthContext): Promise<
       ok: false,
       out: fail(
         "principal.context",
-        msg.startsWith("FORBIDDEN") ? "NOT_EXECUTIVE_ROLE" : "CONTEXT_RESOLUTION_FAILURE",
+        msg.startsWith("FORBIDDEN")
+          ? "NOT_EXECUTIVE_ROLE"
+          : "CONTEXT_RESOLUTION_FAILURE",
         "Executive context could not be resolved for your account.",
       ),
     };
@@ -66,7 +69,9 @@ async function execCtx(auth: AuthContext): Promise<
 
 // ── 1. Executive context (role profile + live counts) ─────────────────
 
-export async function getPrincipalContext(auth: AuthContext): Promise<RO<ExecutiveContext>> {
+export async function getPrincipalContext(
+  auth: AuthContext,
+): Promise<RO<ExecutiveContext>> {
   const g = await execCtx(auth);
   if (!g.ok) return g.out;
   return ok("principal.context", g.ctx);
@@ -74,7 +79,9 @@ export async function getPrincipalContext(auth: AuthContext): Promise<RO<Executi
 
 // ── 2. Executive dashboard (what needs attention NOW) ──────────────────
 
-export async function getPrincipalDashboard(auth: AuthContext): Promise<RO<unknown>> {
+export async function getPrincipalDashboard(
+  auth: AuthContext,
+): Promise<RO<unknown>> {
   const g = await execCtx(auth);
   if (!g.ok) return g.out;
   const ctx = g.ctx;
@@ -116,7 +123,9 @@ export async function getPrincipalDashboard(auth: AuthContext): Promise<RO<unkno
            FROM (SELECT ROUND(EXTRACT(EPOCH FROM (NOW() - p.created_at)) / 86400.0) AS waiting_days
                   FROM public.permissions p
                  WHERE p.current_stage = 'principal' AND p.status IN ('PENDING','ESCALATED')) t`,
-      ).catch(() => ({ rows: [{ median_days: "0", max_days: "0" }] as never[] })),
+      ).catch(() => ({
+        rows: [{ median_days: "0", max_days: "0" }] as never[],
+      })),
       query<{ students: string; faculty: string; total: string }>(
         `SELECT COUNT(*) FILTER (WHERE u.role = 'student')::int AS students,
                 COUNT(*) FILTER (WHERE u.role IN ('faculty','hod'))::int AS faculty,
@@ -125,8 +134,16 @@ export async function getPrincipalDashboard(auth: AuthContext): Promise<RO<unkno
            JOIN public.users u ON u.id = p.requester_user_id
           WHERE p.current_stage = 'principal'
             AND p.status IN ('PENDING','ESCALATED')`,
-      ).catch(() => ({ rows: [{ students: "0", faculty: "0", total: "0" }] as never[] })),
-      query<{ id: string; severity: string; title: string; location_name: string | null; timestamp: string }>(
+      ).catch(() => ({
+        rows: [{ students: "0", faculty: "0", total: "0" }] as never[],
+      })),
+      query<{
+        id: string;
+        severity: string;
+        title: string;
+        location_name: string | null;
+        timestamp: string;
+      }>(
         `SELECT a.id, a.severity, a.title, g.name AS location_name, a.timestamp
            FROM public.alerts a
            LEFT JOIN public.locations g ON g.id = a.location_id
@@ -152,14 +169,17 @@ export async function getPrincipalDashboard(auth: AuthContext): Promise<RO<unkno
     },
     priorityItems: priority.rows.map((r) => ({
       ticket: r.ticket_number,
-      kind: (r.is_emergency ? "emergency" : r.workflow_type === "exam" ? "exam" : "approval") as
-        | "emergency"
-        | "escalation"
-        | "approval",
+      kind: (r.is_emergency
+        ? "emergency"
+        : r.workflow_type === "exam"
+          ? "exam"
+          : "approval") as "emergency" | "escalation" | "approval",
       subject: r.reason ?? r.workflow_type,
       workflowType: r.workflow_type,
       slaDeadline: r.sla_deadline,
-      ageHours: Math.round((Date.now() - new Date(r.created_at).getTime()) / 3_600_000),
+      ageHours: Math.round(
+        (Date.now() - new Date(r.created_at).getTime()) / 3_600_000,
+      ),
     })),
     pendingByWorkflow: byWorkflow.rows,
     waitingDays: {
@@ -172,7 +192,9 @@ export async function getPrincipalDashboard(auth: AuthContext): Promise<RO<unkno
       total: Number(chainImpact.rows[0]?.total ?? 0),
     },
     openAlerts: alertsRes.rows,
-    exams: { pendingClearances: Number(examRes.rows[0]?.pending_clearances ?? 0) },
+    exams: {
+      pendingClearances: Number(examRes.rows[0]?.pending_clearances ?? 0),
+    },
     activeLockdowns: ctx.active_lockdowns,
     currentExamSession: ctx.current_exam_session,
   });
@@ -187,10 +209,14 @@ export async function getPrincipalPendingApprovals(
   const g = await execCtx(auth);
   if (!g.ok) return g.out;
 
-  const workflowType = typeof args.workflow_type === "string" ? args.workflow_type : undefined;
+  const workflowType =
+    typeof args.workflow_type === "string" ? args.workflow_type : undefined;
   const limit = Math.min(typeof args.limit === "number" ? args.limit : 20, 50);
 
-  const where: string[] = ["p.current_stage IN ('principal','warden_or_principal')", "p.status IN ('PENDING','ESCALATED')"];
+  const where: string[] = [
+    "p.current_stage IN ('principal','warden_or_principal')",
+    "p.status IN ('PENDING','ESCALATED')",
+  ];
   const params: unknown[] = [];
   if (workflowType) {
     params.push(workflowType);
@@ -231,8 +257,12 @@ export async function getPrincipalPendingApprovals(
       status: r.status,
       priority: r.priority,
       slaDeadline: r.sla_deadline,
-      requester: r.student_name ? `${r.student_name} (${r.requester_role})` : r.requester_role ?? "unknown",
-      ageHours: Math.round((Date.now() - new Date(r.created_at).getTime()) / 3_600_000),
+      requester: r.student_name
+        ? `${r.student_name} (${r.requester_role})`
+        : (r.requester_role ?? "unknown"),
+      ageHours: Math.round(
+        (Date.now() - new Date(r.created_at).getTime()) / 3_600_000,
+      ),
       decideEndpoint: `/api/permissions/${encodeURIComponent(r.ticket_number ?? "")}`,
       decideViaBulk: "/api/permissions/bulk",
     })),
@@ -241,7 +271,9 @@ export async function getPrincipalPendingApprovals(
 
 // ── 4. Escalations from the VP bridge (principal receive side) ─────────
 
-export async function getPrincipalEscalations(auth: AuthContext): Promise<RO<unknown>> {
+export async function getPrincipalEscalations(
+  auth: AuthContext,
+): Promise<RO<unknown>> {
   const g = await execCtx(auth);
   if (!g.ok) return g.out;
 
@@ -291,12 +323,21 @@ export async function getPrincipalEscalations(auth: AuthContext): Promise<RO<unk
 
 // ── 5. Delegation status (who is acting on whose behalf, and when) ────
 
-export async function getPrincipalDelegations(auth: AuthContext): Promise<RO<unknown>> {
+export async function getPrincipalDelegations(
+  auth: AuthContext,
+): Promise<RO<unknown>> {
   const g = await execCtx(auth);
   if (!g.ok) return g.out;
 
   const [active, rules] = await Promise.all([
-    query<{ delegatee_id: string; delegatee_name: string | null; delegatee_role: string; role: string; scope_entity: string | null; expires_at: string }>(
+    query<{
+      delegatee_id: string;
+      delegatee_name: string | null;
+      delegatee_role: string;
+      role: string;
+      scope_entity: string | null;
+      expires_at: string;
+    }>(
       `SELECT d.delegatee_id, u.name AS delegatee_name, u.role AS delegatee_role,
               d.role, d.scope_entity, d.expires_at
          FROM public.delegations d
@@ -331,7 +372,10 @@ export async function getPrincipalDelegations(auth: AuthContext): Promise<RO<unk
 
 // ── 6. Governance actions (quorum / sign queue) ────────────────────────
 
-export async function getPrincipalGovernance(auth: AuthContext, args: Record<string, unknown> = {}): Promise<RO<unknown>> {
+export async function getPrincipalGovernance(
+  auth: AuthContext,
+  args: Record<string, unknown> = {},
+): Promise<RO<unknown>> {
   const g = await execCtx(auth);
   if (!g.ok) return g.out;
 
@@ -367,7 +411,9 @@ export async function getPrincipalGovernance(auth: AuthContext, args: Record<str
 
 // ── 7. Emergency & campus security status (READ only — never execute) ─
 
-export async function getPrincipalEmergencyStatus(auth: AuthContext): Promise<RO<unknown>> {
+export async function getPrincipalEmergencyStatus(
+  auth: AuthContext,
+): Promise<RO<unknown>> {
   const g = await execCtx(auth);
   if (!g.ok) return g.out;
   const ctx = g.ctx;
@@ -412,7 +458,9 @@ export async function getPrincipalEmergencyStatus(auth: AuthContext): Promise<RO
 
 // ── 8. Academic oversight summary ───────────────────────────────────────
 
-export async function getPrincipalAcademicStatus(auth: AuthContext): Promise<RO<unknown>> {
+export async function getPrincipalAcademicStatus(
+  auth: AuthContext,
+): Promise<RO<unknown>> {
   const g = await execCtx(auth);
   if (!g.ok) return g.out;
 
@@ -422,14 +470,20 @@ export async function getPrincipalAcademicStatus(auth: AuthContext): Promise<RO<
              COUNT(*) FILTER (WHERE academic_status = 'DEBARRED')::int AS debarred,
              COUNT(*) FILTER (WHERE academic_status = 'SUSPENDED')::int AS suspended
         FROM public.student_details`,
-    ).catch(() => ({ rows: [{ total: "0", debarred: "0", suspended: "0" }] as never[] })),
+    ).catch(() => ({
+      rows: [{ total: "0", debarred: "0", suspended: "0" }] as never[],
+    })),
     query<{ flagged: string }>(
       `SELECT COUNT(*)::int AS flagged
          FROM public.student_details
         WHERE status_pending_approver IS NOT NULL
           AND academic_status IN ('DEBARRED','SUSPENDED')`,
     ).catch(() => ({ rows: [{ flagged: "0" }] as never[] })),
-    query<{ name: string; deadline_at: string | null; deadline_type: string | null }>(
+    query<{
+      name: string;
+      deadline_at: string | null;
+      deadline_type: string | null;
+    }>(
       `SELECT name, deadline_at::text AS deadline_at, deadline_type
          FROM public.institutional_deadlines
         WHERE (deadline_at IS NULL OR deadline_at >= NOW())
@@ -449,4 +503,12 @@ export async function getPrincipalAcademicStatus(auth: AuthContext): Promise<RO<
     upcomingAcademicDeadlines: deadlines.rows,
     examSession: g.ctx.current_exam_session,
   });
+}
+
+// ── Registry alias: pending approvals ───────────────────────────────────────
+
+export async function getPrincipalPending(
+  auth: AuthContext,
+): Promise<RO<unknown>> {
+  return getPrincipalPendingApprovals(auth);
 }
