@@ -1,6 +1,6 @@
 "use client";
 
-import MemoryGraph from "@/components/cejos/studio/MemoryGraph";
+import { MemoryGraph } from "@/components/cejos/studio/MemoryGraph";
 
 /**
  * /sysadmin/cejos/studio/knowledge-graph — the Institutional Memory Graph.
@@ -11,9 +11,5 @@ import MemoryGraph from "@/components/cejos/studio/MemoryGraph";
  * note in that file. This page never shows sample data.
  */
 export default function StudioKnowledgeGraphPage() {
-  return (
-    <div className="h-full overflow-y-auto p-4 sm:p-6">
-      <MemoryGraph />
-    </div>
-  );
+  return <MemoryGraph />;
 }

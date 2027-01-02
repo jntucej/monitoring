@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Box, BrainCircuit, Workflow, FileClock, Share2, Gauge, RefreshCw,
 } from "lucide-react";
-import { useApi } from "@/hooks/useApi";
+import { useStudioData } from "@/components/cejos/studio/hooks/useStudioData";
+import { useStudioEvents } from "@/components/cejos/studio/hooks/useStudioEvents";
+import { StudioAssistant } from "@/components/cejos/studio/StudioAssistant";
+import { studioFetch } from "@/lib/studio/studioClient";
 
 /**
  * ControlStudio — the Autonomous Campus Control Studio.
@@ -40,29 +43,37 @@ interface Panel<T = unknown> {
   data: T | undefined;
 }
 
-function usePanel<T>(fetcher: () => Promise<T>): Panel<T> & { reload: () => void } {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<T | undefined>(undefined);
-
-  const reload = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    fetcher()
-      .then((d) => setData(d))
-      .catch((e) => setError(e instanceof Error ? e.message : "load failed"))
-      .finally(() => setLoading(false));
-  }, [fetcher]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
-  return { loading, error, data, reload };
+/**
+ * Shared panel wrapper over `useStudioData`. `fetcher` receives an
+ * AbortSignal; the hook aborts it on unmount so a stale response never
+ * rewrites the panel state. `reloadKey` (optional) forces a re-fetch when
+ * it changes — used for cross-workspace event-driven refresh.
+ */
+function usePanel<T>(
+  fetcher: (signal: AbortSignal) => Promise<T>,
+  reloadKey?: number
+): Panel<T> & { reload: () => void } {
+  const result = useStudioData<T>(fetcher, [reloadKey]);
+  return {
+    loading: result.status === "loading",
+    error: result.error?.message ?? null,
+    data: result.data,
+    reload: result.reload,
+  };
 }
 
 export function ControlStudio() {
   const [active, setActive] = useState<ViewKey>("architecture");
+  // Cross-workspace event refresh (Workstream C): when a policy-verification
+  // or agent-manifest event arrives, bump this so the active view re-fetches.
+  const [reloadKey, setReloadKey] = useState(0);
+  const reloadControlStudio = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  useStudioEvents({
+    "policy.verification.failed": reloadControlStudio,
+    "agent.manifest.updated": reloadControlStudio,
+    "system.health.changed": reloadControlStudio,
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -90,12 +101,17 @@ export function ControlStudio() {
         <RefreshHint />
       </div>
 
-      {active === "architecture" && <ArchitectureView />}
-      {active === "neural" && <NeuralMeshView />}
-      {active === "agent" && <AgentMeshView />}
-      {active === "policy" && <PolicyCicdView />}
-      {active === "timeline" && <TaskTimelineView />}
-      {active === "waves" && <WaveOrchestratorView />}
+      {active === "architecture" && <ArchitectureView reloadKey={reloadKey} />}
+      {active === "neural" && <NeuralMeshView reloadKey={reloadKey} />}
+      {active === "agent" && <AgentMeshView reloadKey={reloadKey} />}
+      {active === "policy" && <PolicyCicdView reloadKey={reloadKey} />}
+      {active === "timeline" && <TaskTimelineView reloadKey={reloadKey} />}
+      {active === "waves" && <WaveOrchestratorView reloadKey={reloadKey} />}
+
+      {/* Studio-wide read-only, evidence-grounded assistant (Workstream B). */}
+      <div className="relative">
+        <StudioAssistant workspace="control" />
+      </div>
     </div>
   );
 }
@@ -103,62 +119,149 @@ export function ControlStudio() {
 function RefreshHint() {
   return (
     <span className="text-[11px] text-text-muted">
-      Live data · 8 GB CPU-only node · zero WebGL
+      Live data · refreshed when a view loads
     </span>
   );
 }
 
 /* ── 1. 3D Architecture ─────────────────────────────────────────────── */
-const PLANES = [
-  {
-    key: "control",
-    name: "Control Plane",
-    detail: "Central tenant registry, 1 reusable AUTOPILOT orchestrator, 48 logical agent manifests, local Ollama model gateway.",
-    color: "#3b82f6",
-  },
-  {
-    key: "data",
-    name: "Data Plane",
-    detail: "Per-institution isolated PostgreSQL + pgvector, strict tenant_id + RLS, versioned policy_versions, 1-yr hot → 8-yr cold R2 archive.",
-    color: "#10b981",
-  },
-  {
-    key: "execution",
-    name: "Execution Plane",
-    detail: "Redis-backed Python/FastAPI workers + integration_adapters over the 8 GB RAM CPU-only Debian edge node (Tailscale / Cloudflare Tunnel).",
-    color: "#f59e0b",
-  },
-  {
-    key: "stewardship",
-    name: "Stewardship",
-    detail: "Steward → Owner → Custodian separation, StepUpModal + two-person quorum, immutable meta-rule on governance_matrix + RBAC.",
-    color: "#a855f7",
-  },
+const PLANE_SHELL = [
+  { key: "control", name: "Control Plane", color: "#3b82f6" },
+  { key: "data", name: "Data Plane", color: "#10b981" },
+  { key: "execution", name: "Execution Plane", color: "#f59e0b" },
+  { key: "stewardship", name: "Stewardship", color: "#a855f7" },
 ] as const;
 
-function ArchitectureView() {
+interface ArchitectureState {
+  kernel: {
+    outbox: { pending: number; sent: number; deadLetter: number; total: number };
+    llmCircuit: { open: boolean };
+    retention: unknown[];
+    deadlineSweep: { open: number; breached: number };
+  };
+  runtimeProfiles: Array<{ status: string }>;
+  automationWorkflows: Array<{ status: string }>;
+  adapters: Array<{ status: string }>;
+  rbacQuorum: {
+    governance: Array<{ isMetaRule: boolean }>;
+    pendingQuorum: unknown[];
+    roles: unknown[];
+  };
+  llmCircuitOpen: boolean;
+  observability: {
+    database: { available: boolean; dbSizeBytes: number | null };
+  };
+}
+
+function formatDbBytes(bytes: number | null): string {
+  if (bytes === null || !Number.isFinite(bytes)) return "—";
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+}
+
+function ArchitectureView({ reloadKey }: { reloadKey?: number }) {
+  const fetcher = useCallback(
+    (signal: AbortSignal) =>
+      studioFetch<ArchitectureState>("/api/sysadmin/state", { method: "GET", signal }),
+    []
+  );
+  const { loading, error, data, reload } = usePanel<ArchitectureState | undefined>(fetcher, reloadKey);
+
+  if (loading) return <LoadingState />;
+  if (error) return <PanelError error={error} onRetry={reload} />;
+  if (!data) {
+    return (
+      <EmptyState
+        title="No live system state"
+        hint="GET /api/sysadmin/state returned no data. No static topology is shown."
+      />
+    );
+  }
+
+  const activeProfiles = data.runtimeProfiles.filter((p) => p.status === "ACTIVE").length;
+  const metaRules = data.rbacQuorum.governance.filter((g) => g.isMetaRule).length;
+  const details: Record<string, string[]> = {
+    control: [
+      `${data.runtimeProfiles.length} runtime profiles (${activeProfiles} active)`,
+      `${data.automationWorkflows.length} automation workflows`,
+      `LLM circuit ${data.llmCircuitOpen ? "OPEN" : "closed"}`,
+    ],
+    data: [
+      `Database ${data.observability.database.available ? "available" : "unavailable"} (${formatDbBytes(data.observability.database.dbSizeBytes)})`,
+      `${data.kernel.retention.length} retention rules`,
+      `${data.kernel.deadlineSweep.open} open / ${data.kernel.deadlineSweep.breached} breached deadline watches`,
+    ],
+    execution: [
+      `${data.adapters.length} integration adapters`,
+      `Outbox: ${data.kernel.outbox.pending} pending · ${data.kernel.outbox.sent} sent · ${data.kernel.outbox.deadLetter} dead`,
+      `${data.kernel.outbox.total} outbox events total`,
+    ],
+    stewardship: [
+      `${data.rbacQuorum.governance.length} governance actions (${metaRules} immutable meta-rules)`,
+      `${data.rbacQuorum.pendingQuorum.length} pending quorum requests`,
+      `${data.rbacQuorum.roles.length} roles`,
+    ],
+  };
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="rounded-xl border border-border bg-bg-surface p-5">
-        <h2 className="text-sm font-semibold text-text-primary">3-Plane Hybrid SaaS</h2>
+        <h2 className="text-sm font-semibold text-text-primary">4-Plane Topology</h2>
         <p className="mt-1 text-xs text-text-muted">
-          The kernel is zero-hardcoding: every threshold, roll format, curfew, SLA and retention
-          window hydrates from <code className="font-mono">GET /api/config/catalog</code>.
+          Live counts hydrate from <code className="font-mono">GET /api/sysadmin/state</code>.
         </p>
-        {/* Stacked isometric-ish planes (SVG, no WebGL). */}
-        <svg viewBox="0 0 360 240" className="mt-4 w-full" role="img" aria-label="Four-plane architecture diagram">
-          {PLANES.map((p, i) => {
-            const y = 20 + i * 52;
+        {/* Stacked isometric-ish planes (SVG, no WebGL) with links between them. */}
+        <svg
+          viewBox="0 0 360 256"
+          className="mt-4 w-full"
+          role="img"
+          aria-label="Four-plane architecture diagram with connections between planes"
+        >
+          <defs>
+            <marker
+              id="plane-link-arrow"
+              markerWidth="8"
+              markerHeight="8"
+              refX="6"
+              refY="4"
+              orient="auto"
+            >
+              <path d="M0,0 L8,4 L0,8 z" fill="#94a3b8" />
+            </marker>
+          </defs>
+          {PLANE_SHELL.map((p, i) => {
+            const y = 12 + i * 64;
+            const hasNext = i < PLANE_SHELL.length - 1;
             return (
               <g key={p.key}>
+                {hasNext && (
+                  <line
+                    x1={180}
+                    y1={y + 44}
+                    x2={180}
+                    y2={y + 60}
+                    stroke="#94a3b8"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 3"
+                    markerEnd="url(#plane-link-arrow)"
+                  />
+                )}
                 <polygon
-                  points={`20,${y + 26} 180,${y} 340,${y + 26} 180,${y + 52}`}
+                  points={`20,${y + 22} 180,${y} 340,${y + 22} 180,${y + 44}`}
                   fill={p.color}
                   fillOpacity={0.14}
                   stroke={p.color}
                   strokeOpacity={0.6}
                 />
-                <text x={180} y={y + 34} textAnchor="middle" className="fill-[var(--text-primary)]" fontSize="13" fontWeight="600">
+                <text
+                  x={180}
+                  y={y + 27}
+                  textAnchor="middle"
+                  className="fill-[var(--text-primary)]"
+                  fontSize="13"
+                  fontWeight="600"
+                >
                   {p.name}
                 </text>
               </g>
@@ -168,13 +271,17 @@ function ArchitectureView() {
       </div>
 
       <div className="flex flex-col gap-3">
-        {PLANES.map((p) => (
+        {PLANE_SHELL.map((p) => (
           <div key={p.key} className="rounded-xl border border-border bg-bg-base p-4">
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} />
               <span className="text-sm font-semibold text-text-primary">{p.name}</span>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-text-muted">{p.detail}</p>
+            <ul className="mt-1.5 space-y-0.5 text-xs leading-relaxed text-text-muted">
+              {(details[p.key] ?? []).map((line) => (
+                <li key={line}>· {line}</li>
+              ))}
+            </ul>
           </div>
         ))}
       </div>
@@ -293,18 +400,192 @@ function LoadingState() {
 }
 
 /* ── 2. Neural Mesh 3D ──────────────────────────────────────────────── */
-function NeuralMeshView() {
-  const { request } = useApi();
+function useElementWidth<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const next = el.clientWidth;
+      if (next > 0) setWidth(next);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return [ref, width] as const;
+}
+
+function DivisionMeshGraph({
+  divisions,
+  total,
+  selected,
+  onSelect,
+}: {
+  divisions: Record<string, ManifestRow[]>;
+  total: number;
+  selected: string | null;
+  onSelect: (division: string) => void;
+}) {
+  const [ref, width] = useElementWidth<HTMLDivElement>();
+  const names = Object.keys(divisions);
+  const measured = Math.max(width, 280);
+  const compact = width > 0 && width < 560;
+  const height = compact ? 92 + names.length * 60 : 360;
+  const hub = compact
+    ? { x: measured / 2, y: 30 }
+    : { x: measured / 2, y: height / 2 };
+  const positions = names.map((name, i) => {
+    if (compact) {
+      return { name, x: measured / 2, y: 82 + i * 60 };
+    }
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(names.length, 1);
+    const rx = Math.max(82, measured * 0.34);
+    const ry = Math.max(86, height * 0.34);
+    return {
+      name,
+      x: hub.x + Math.cos(angle) * rx,
+      y: hub.y + Math.sin(angle) * ry,
+    };
+  });
+  const hubW = compact ? Math.min(measured - 24, 250) : 180;
+  const hubH = compact ? 46 : 58;
+  const nodeW = compact ? Math.min(measured - 24, 250) : 144;
+  const nodeH = 40;
+
+  return (
+    <div className="mt-4 space-y-2">
+      <div
+        ref={ref}
+        className="relative w-full overflow-hidden rounded-xl border border-border bg-bg-base"
+        style={{ height }}
+      >
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox={`0 0 ${measured} ${height}`}
+          aria-hidden="true"
+        >
+          <defs>
+            <marker
+              id="division-link-arrow"
+              markerWidth="6"
+              markerHeight="6"
+              refX="5"
+              refY="3"
+              orient="auto"
+            >
+              <path d="M0,0 L6,3 L0,6 z" fill="#94a3b8" />
+            </marker>
+          </defs>
+          {positions.map((pos) => (
+            <line
+              key={pos.name}
+              x1={hub.x}
+              y1={hub.y}
+              x2={pos.x}
+              y2={pos.y}
+              stroke={selected === pos.name ? "#0d9488" : "#94a3b8"}
+              strokeWidth={selected === pos.name ? 2 : 1.4}
+              strokeOpacity={0.55}
+              markerEnd="url(#division-link-arrow)"
+            />
+          ))}
+        </svg>
+
+        <div
+          className="absolute z-10 grid place-items-center rounded-xl border border-action-primary/40 bg-bg-surface px-3 text-center shadow-sm"
+          style={{
+            left: hub.x - hubW / 2,
+            top: hub.y - hubH / 2,
+            width: hubW,
+            height: hubH,
+          }}
+        >
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-text-muted">
+              Agent manifests
+            </p>
+            <p className="text-xs font-semibold text-text-primary">
+              {total} agents · {names.length} divisions
+            </p>
+          </div>
+        </div>
+
+        {positions.map((pos) => {
+          const active = selected === pos.name;
+          return (
+            <button
+              key={pos.name}
+              type="button"
+              onClick={() => onSelect(pos.name)}
+              aria-pressed={active}
+              title={`${pos.name}: ${(divisions[pos.name] ?? []).length} agents`}
+              className={`absolute z-10 flex flex-col items-center justify-center rounded-lg border px-2 text-center transition-colors ${
+                active
+                  ? "border-action-primary bg-action-primary/10 text-action-primary ring-2 ring-action-primary/15"
+                  : "border-border bg-bg-surface text-text-primary hover:border-action-primary/40"
+              }`}
+              style={{
+                left: pos.x - nodeW / 2,
+                top: pos.y - nodeH / 2,
+                width: nodeW,
+                height: nodeH,
+              }}
+            >
+              <span className="max-w-full truncate text-[11px] font-semibold capitalize">
+                {pos.name}
+              </span>
+              <span className="text-[10px] text-text-muted">
+                {(divisions[pos.name] ?? []).length} agent
+                {(divisions[pos.name] ?? []).length === 1 ? "" : "s"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-text-muted">
+        <span className="inline-flex items-center gap-1">
+          <span className="h-px w-4 bg-slate-400" /> linked to manifest registry
+        </span>
+        {selected && (
+          <button
+            type="button"
+            onClick={() => onSelect(selected)}
+            className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-text-muted hover:bg-bg-elevated"
+          >
+            Show all divisions
+          </button>
+        )}
+        <span className="ml-auto font-mono">
+          {names.length} division{names.length === 1 ? "" : "s"} · {total} agents
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function NeuralMeshView({ reloadKey }: { reloadKey?: number }) {
+  const [selectedDivision, setSelectedDivision] = useState<string | null>(null);
   const fetcher = useCallback(
-    async () =>
-      (await request<{ divisions: Record<string, ManifestRow[]>; count: number }>(
-        "/api/agent/manifests"
-      )).data,
-    [request]
+    (signal: AbortSignal) =>
+      studioFetch<{ divisions: Record<string, ManifestRow[]>; count: number }>(
+        "/api/agent/manifests",
+        { method: "GET", signal }
+      ),
+    []
   );
   const { loading, error, data, reload } = usePanel<
     { divisions: Record<string, ManifestRow[]>; count: number } | undefined
-  >(fetcher);
+  >(fetcher, reloadKey);
 
   if (loading) return <LoadingState />;
   if (error) return <PanelError error={error} onRetry={reload} />;
@@ -318,37 +599,44 @@ function NeuralMeshView() {
       />
     );
 
+  const visibleDivisions = selectedDivision
+    ? names.filter((d) => d === selectedDivision)
+    : names;
+
   return (
     <div className="space-y-4">
-      {/* The 8 division clusters as a mesh (SVG nodes + edges). */}
-      <div className="rounded-xl border border-border bg-bg-surface p-5">
+      {/* Live division clusters as a connected mesh (SVG edges + node cards). */}
+      <div className="rounded-xl border border-border bg-bg-surface p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-text-primary">
           Division Mesh <span className="text-text-muted">({data?.count ?? 0} agents)</span>
         </h2>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {names.map((d) => (
-            <div key={d} className="rounded-lg border border-border bg-bg-base p-3">
-              <div className="flex items-center gap-2">
-                <BrainCircuit className="h-4 w-4 text-action-primary" />
-                <span className="text-xs font-semibold uppercase tracking-wide text-text-primary">
-                  {d}
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] text-text-muted">
-                {(divisions[d] ?? []).length} agent(s)
-              </p>
-            </div>
-          ))}
-        </div>
+        <p className="mt-1 text-[11px] text-text-muted">
+          Edges connect the live agent manifest registry to each division returned
+          by <code className="font-mono">GET /api/agent/manifests</code>. Select a
+          division to filter its agents below.
+        </p>
+        <DivisionMeshGraph
+          divisions={divisions}
+          total={data?.count ?? 0}
+          selected={selectedDivision}
+          onSelect={(division) =>
+            setSelectedDivision((current) =>
+              current === division ? null : division
+            )
+          }
+        />
       </div>
 
-      {names.map((d) => (
+      {visibleDivisions.map((d) => (
         <div key={d} className="rounded-xl border border-border bg-bg-surface p-4">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">{d}</h3>
           <div className="mt-3 space-y-2">
             {(divisions[d] ?? []).map((m) => (
-              <div key={m.agent_key} className="flex items-center justify-between gap-3 rounded-lg bg-bg-base px-3 py-2">
-                <div className="min-w-0">
+              <div
+                key={m.agent_key}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-bg-base px-3 py-2 sm:gap-3"
+              >
+                <div className="min-w-0 flex-1 basis-40">
                   <span className="font-mono text-xs font-semibold text-action-primary">{m.agent_key}</span>
                   <span className="ml-2 text-xs text-text-muted">{m.name}</span>
                 </div>
@@ -368,20 +656,20 @@ function NeuralMeshView() {
 }
 
 /* ── 3. Agent Mesh ──────────────────────────────────────────────────── */
-function AgentMeshView() {
-  const { request } = useApi();
+function AgentMeshView({ reloadKey }: { reloadKey?: number }) {
   const fetcher = useCallback(
-    async () => {
-      const m = await request<{ count: number; divisions: Record<string, ManifestRow[]> }>(
-        "/api/agent/manifests"
+    async (signal: AbortSignal) => {
+      const m = await studioFetch<{ count: number; divisions: Record<string, ManifestRow[]> }>(
+        "/api/agent/manifests",
+        { method: "GET", signal }
       );
-      return { manifests: m.data?.divisions ?? {} };
+      return { manifests: m.divisions ?? {} };
     },
-    [request]
+    []
   );
   const { loading, error, data, reload } = usePanel<{
     manifests: Record<string, ManifestRow[]>;
-  } | undefined>(fetcher);
+  } | undefined>(fetcher, reloadKey);
 
   if (loading) return <LoadingState />;
   if (error) return <PanelError error={error} onRetry={reload} />;
@@ -396,7 +684,9 @@ function AgentMeshView() {
         <div key={d} className="rounded-xl border border-border bg-bg-surface p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">{d}</h3>
-            <StatusPill status="ACTIVE" />
+            <span className="text-[11px] text-text-muted">
+              {(divisions[d] ?? []).length} agent(s)
+            </span>
           </div>
           <ul className="mt-3 space-y-1.5">
             {(divisions[d] ?? []).map((m) => (
@@ -415,18 +705,19 @@ function AgentMeshView() {
 }
 
 /* ── 4. Policy & CI/CD ──────────────────────────────────────────────── */
-function PolicyCicdView() {
-  const { request } = useApi();
+function PolicyCicdView({ reloadKey }: { reloadKey?: number }) {
   const fetcher = useCallback(
-    async () =>
-      (await request<{ runs: VerificationRun[]; count: number }>("/api/policy/verification-runs"))
-        .data,
-    [request]
+    (signal: AbortSignal) =>
+      studioFetch<{ runs: VerificationRun[]; count: number }>(
+        "/api/policy/verification-runs",
+        { method: "GET", signal }
+      ),
+    []
   );
   const { loading, error, data, reload } = usePanel<{
     runs: VerificationRun[];
     count: number;
-  } | undefined>(fetcher);
+  } | undefined>(fetcher, reloadKey);
 
   if (loading) return <LoadingState />;
   if (error) return <PanelError error={error} onRetry={reload} />;
@@ -494,22 +785,19 @@ function PolicyCicdView() {
 }
 
 /* ── 5. Task Timeline ──────────────────────────────────────────────── */
-function TaskTimelineView() {
-  const { request } = useApi();
+function TaskTimelineView({ reloadKey }: { reloadKey?: number }) {
   const fetcher = useCallback(
-    async () =>
-      (
-        await request<{
-          per_agent: UsageRollup[];
-          circuit_state: CircuitState[];
-        }>("/api/omniroute/usage?days=30")
-      ).data,
-    [request]
+    (signal: AbortSignal) =>
+      studioFetch<{
+        per_agent: UsageRollup[];
+        circuit_state: CircuitState[];
+      }>("/api/omniroute/usage?days=30", { method: "GET", signal }),
+    []
   );
   const { loading, error, data, reload } = usePanel<{
     per_agent: UsageRollup[];
     circuit_state: CircuitState[];
-  } | undefined>(fetcher);
+  } | undefined>(fetcher, reloadKey);
 
   if (loading) return <LoadingState />;
   if (error) return <PanelError error={error} onRetry={reload} />;
@@ -576,17 +864,19 @@ function TaskTimelineView() {
 }
 
 /* ── 6. Wave Orchestrator ──────────────────────────────────────────── */
-function WaveOrchestratorView() {
-  const { request } = useApi();
+function WaveOrchestratorView({ reloadKey }: { reloadKey?: number }) {
   const fetcher = useCallback(
-    async () =>
-      (await request<{ waves: WaveRow[]; count: number }>("/api/autopilot/waves")).data,
-    [request]
+    (signal: AbortSignal) =>
+      studioFetch<{ waves: WaveRow[]; count: number }>(
+        "/api/autopilot/waves",
+        { method: "GET", signal }
+      ),
+    []
   );
   const { loading, error, data, reload } = usePanel<{
     waves: WaveRow[];
     count: number;
-  } | undefined>(fetcher);
+  } | undefined>(fetcher, reloadKey);
 
   if (loading) return <LoadingState />;
   if (error) return <PanelError error={error} onRetry={reload} />;

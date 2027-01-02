@@ -26,6 +26,8 @@
   --color-text-primary:  #F8FAFC;
   --color-text-secondary: #CBD5E1;
   --color-text-muted:    #94A3B8;
+  --color-text-tertiary: #94A3B8;
+  --color-surface-muted: #0B1220;
   /* Accent colors — CEJ control plane palette */
   --color-teal:    #2DD4BF;
   --color-blue:    #60A5FA;
@@ -43,12 +45,14 @@
 }
 
 .cejos[data-cejos-theme="light"] {
-  --color-canvas:      #F3F4F6;
+  --color-canvas:      #FFFFFF;
   --color-surface:     #FFFFFF;
   --color-surface-2:   #F9FAFB;
   --color-text-primary:  #111827;
   --color-text-secondary: #374151;
   --color-text-muted:    #5A6472;
+  --color-text-tertiary: #6B7280;
+  --color-surface-muted: #F9FAFB;
   --color-teal:    #0D9488;
   --color-blue:    #2563EB;
   --color-violet:  #7C3AED;
@@ -75,5 +79,257 @@
 @media (prefers-reduced-motion: reduce) {
   .cejos .animate-pulse-dot {
     animation: none;
+  }
+}
+
+/* ── Theme bridge for utilities compiled with literal light values ─────
+   globals.css uses `@theme inline`, so utilities like .text-text-primary or
+   .bg-surface are emitted as literal hex and never re-resolve the scoped
+   .cejos variables. Without this block the CEJ shell paints light-theme
+   colors on dark surfaces (invisible text, white cards, transparent
+   elevations) and the dark toggle has no effect. Re-point them at the
+   scoped tokens above; specificity (0,2,0) beats the utilities (0,1,0). */
+.cejos .text-text-primary { color: var(--color-text-primary); }
+.cejos .text-text-secondary { color: var(--color-text-secondary); }
+.cejos .text-text-muted { color: var(--color-text-muted); }
+.cejos .text-text-tertiary { color: var(--color-text-tertiary); }
+.cejos .text-foreground { color: var(--color-text-primary); }
+.cejos .text-muted { color: var(--color-text-muted); }
+
+.cejos .bg-surface { background-color: var(--color-surface); }
+.cejos .bg-surface-2 { background-color: var(--color-surface-2); }
+.cejos .bg-surface-muted { background-color: var(--color-surface-muted); }
+.cejos .bg-background { background-color: var(--color-canvas); }
+.cejos .bg-bg-elevated { background-color: var(--color-surface-muted); }
+
+.cejos .border-border { border-color: var(--color-border); }
+.cejos .border-border-hover { border-color: var(--color-border-hover); }
+.cejos .border-border\/60 {
+  border-color: color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
+/* Status text: the CEJ palette's light/dark pairs, not Tailwind's 600/700
+   shades, which are tuned for white backgrounds. */
+.cejos .text-emerald-600 { color: var(--color-emerald); }
+.cejos .text-sky-600 { color: var(--color-blue); }
+.cejos .text-amber-700 { color: var(--color-amber); }
+.cejos .text-red-600 { color: var(--color-rose); }
+
+.cejos .placeholder\:text-text-tertiary::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+/* ── Studio design layer ───────────────────────────────────────────────
+   Shared visual primitives for /sysadmin/cejos/studio. The studio is always
+   presented on a light "control room" canvas with white elevated surfaces,
+   fine dot grid, and restrained teal / indigo accents. */
+.cejos .studio-canvas {
+  background-color: #F4F7FB;
+  background-image:
+    radial-gradient(1100px 560px at 88% -12%, rgba(45, 212, 191, 0.12), transparent 62%),
+    radial-gradient(900px 520px at -12% 8%, rgba(99, 102, 241, 0.09), transparent 58%),
+    radial-gradient(rgba(148, 163, 184, 0.32) 1px, transparent 1px);
+  background-size: auto, auto, 22px 22px;
+  background-attachment: local;
+}
+
+.cejos .studio-surface {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 32px -22px rgba(15, 23, 42, 0.22);
+}
+
+.cejos .studio-lift {
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.cejos .studio-lift:hover {
+  transform: translateY(-2px);
+  border-color: #CBD5E1;
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    0 22px 44px -22px rgba(15, 23, 42, 0.32);
+}
+
+.cejos .studio-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #64748B;
+}
+
+.cejos .studio-glass {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+.cejos .studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+
+.cejos .studio-reveal {
+  animation: studio-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes studio-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes studio-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.cejos .studio-skeleton {
+  background: linear-gradient(90deg, #EEF2F7 25%, #F8FAFC 50%, #EEF2F7 75%);
+  background-size: 200% 100%;
+  animation: studio-shimmer 1.4s linear infinite;
+  border-radius: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cejos .studio-reveal,
+  .cejos .studio-skeleton {
+    animation: none;
+  }
+  .cejos .studio-lift,
+  .cejos .studio-lift:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── Studio light-surface contrast repair ──────────────────────────────
+   Several Control Studio panels were authored with pale 200–400 text
+   shades intended for a dark canvas. On the studio's light surface those
+   are unreadable; remap them to accessible light-surface equivalents. */
+.cejos[data-cejos-theme="light"] .text-emerald-200,
+.cejos[data-cejos-theme="light"] .text-emerald-300,
+.cejos[data-cejos-theme="light"] .text-emerald-400 {
+  color: #047857;
+}
+.cejos[data-cejos-theme="light"] .text-cyan-200,
+.cejos[data-cejos-theme="light"] .text-cyan-300,
+.cejos[data-cejos-theme="light"] .text-cyan-400 {
+  color: #0E7490;
+}
+.cejos[data-cejos-theme="light"] .text-violet-200,
+.cejos[data-cejos-theme="light"] .text-violet-300,
+.cejos[data-cejos-theme="light"] .text-violet-400 {
+  color: #6D28D9;
+}
+.cejos[data-cejos-theme="light"] .text-amber-200,
+.cejos[data-cejos-theme="light"] .text-amber-300,
+.cejos[data-cejos-theme="light"] .text-amber-400 {
+  color: #B45309;
+}
+.cejos[data-cejos-theme="light"] .text-rose-200,
+.cejos[data-cejos-theme="light"] .text-rose-300,
+.cejos[data-cejos-theme="light"] .text-rose-400 {
+  color: #BE123C;
+}
+.cejos[data-cejos-theme="light"] .text-sky-200,
+.cejos[data-cejos-theme="light"] .text-sky-300,
+.cejos[data-cejos-theme="light"] .text-sky-400 {
+  color: #0369A1;
+}
+.cejos[data-cejos-theme="light"] .text-indigo-100,
+.cejos[data-cejos-theme="light"] .text-indigo-200,
+.cejos[data-cejos-theme="light"] .text-indigo-300 {
+  color: #3730A3;
+}
+
+/* ── Brainstorm canvas (React Flow) light polish ─────────────────────── */
+.cejos .brainstorm-canvas .react-flow {
+  --xy-background-color: #F8FAFC;
+  background: transparent;
+}
+
+.cejos .brainstorm-canvas .react-flow__controls {
+  border: 1px solid #E2E8F0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.4);
+}
+
+.cejos .brainstorm-canvas .react-flow__controls-button {
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
+  color: #475569;
+  fill: #475569;
+}
+
+.cejos .brainstorm-canvas .react-flow__controls-button:hover {
+  background: #F1F5F9;
+}
+
+.cejos .brainstorm-canvas .react-flow__minimap {
+  border: 1px solid #E2E8F0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #FFFFFF;
+  box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.4);
+}
+
+.cejos .brainstorm-canvas .react-flow__edge-text {
+  fill: #475569;
+  font-size: 9px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+.cejos .brainstorm-canvas .react-flow__edge-textbg {
+  fill: #FFFFFF;
+}
+
+.cejos .brainstorm-canvas.brainstorm-labels-off .react-flow__edge-textwrapper,
+.cejos .brainstorm-canvas.brainstorm-labels-off .react-flow__edge-textbg {
+  display: none;
+}
+
+.cejos .brainstorm-canvas .react-flow__node.brainstorm-highlight .node-shell {
+  outline: 2px solid #F59E0B;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.16);
+}
+
+.cejos .brainstorm-canvas .react-flow__node {
+  border-radius: 0.75rem;
+}
+
+.cejos .brainstorm-canvas .react-flow__node:focus-visible {
+  outline: 2px solid #0D9488;
+  outline-offset: 4px;
+}
+
+@media (max-width: 639px) {
+  .cejos .brainstorm-canvas .react-flow__minimap {
+    display: none;
+  }
+
+  .cejos .brainstorm-canvas .react-flow__controls {
+    top: 0.5rem;
+    right: 0.5rem;
   }
 }

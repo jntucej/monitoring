@@ -14,7 +14,10 @@ export default function AppShell({
 }) {
   const pathname = usePathname() ?? "";
   const isStudio = pathname.startsWith("/sysadmin/cejos/studio");
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
+  // The studio is a white surface; the dark preference from the main CEJ
+  // console must not tint it.
+  const resolvedTheme = isStudio ? "light" : theme;
 
   useEffect(() => {
     try {
@@ -33,7 +36,7 @@ export default function AppShell({
 
   if (isStudio) {
     return (
-      <div className="cejos flex h-dvh bg-background" data-cejos-root data-cejos-theme={theme}>
+      <div className="cejos flex h-dvh bg-background" data-cejos-root data-cejos-theme={resolvedTheme}>
         <NavigationRail trigger="bottom" />
         <main className="flex-1 min-w-0 overflow-hidden">{children}</main>
       </div>
@@ -41,7 +44,7 @@ export default function AppShell({
   }
 
   return (
-    <div className="cejos flex h-dvh bg-background" data-cejos-root data-cejos-theme={theme}>
+    <div className="cejos flex h-dvh bg-background" data-cejos-root data-cejos-theme={resolvedTheme}>
       <NavigationRail />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <WorkspaceHeader />

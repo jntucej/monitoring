@@ -27,27 +27,14 @@ import {
   ZoomIn,
   ZoomOut,
   Maximize2,
-  Eye,
-  EyeOff,
-  Activity,
-  Database,
   Brain,
   Clock,
-  Shield,
-  CheckCircle2,
-  XCircle,
-  GitBranch,
-  FileText,
   Cpu,
-  Layers,
   RotateCcw,
   Code,
   X,
-  ArrowRight,
-  ArrowLeft,
   PanelLeftClose,
   PanelLeftOpen,
-  Zap,
   Check,
 } from 'lucide-react';
 
@@ -660,8 +647,12 @@ export default function App() {
   const dragRef = useRef({ mode: null, nodeId: null, startX: 0, startY: 0, camStartX: 0, camStartY: 0 });
   const nodesRef = useRef(nodes);
   const edgesRef = useRef(edges);
-  nodesRef.current = nodes;
-  edgesRef.current = edges;
+
+  // Keep refs current after every render (never mutate refs during render).
+  useEffect(() => {
+    nodesRef.current = nodes;
+    edgesRef.current = edges;
+  }, [nodes, edges]);
 
   const activeRegulation = selectedYear <= 2026 ? 'JJR23' : selectedYear <= 2031 ? 'JJR27' : 'R32-NEP';
   const selectedNode = useMemo(() => nodes.find((n) => n.id === selectedId) || nodes[0], [nodes, selectedId]);

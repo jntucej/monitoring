@@ -29,7 +29,7 @@ export default function SettingsWorkspace() {
   });
 
   useEffect(() => {
-    let stored: "dark" | "light" = "dark";
+    let stored: "dark" | "light" = "light";
     let storedNotifs: Record<string, boolean> | null = null;
     try {
       const t = window.localStorage.getItem(THEME_KEY);

@@ -45,6 +45,7 @@ function mockSections(opts: {
   docs?: { rows: unknown[] } | Error;
   gaps?: { rows: unknown[] } | Error;
   traces?: { rows: unknown[] } | Error;
+  edges?: { rows: unknown[] } | Error;
 }) {
   mockQuery.mockImplementation((sql: string) => {
     const s = String(sql);
@@ -57,6 +58,7 @@ function mockSections(opts: {
     if (/campus_knowledge_docs/i.test(s)) return pick(opts.docs);
     if (/agent_abstentions/i.test(s)) return pick(opts.gaps);
     if (/agent_traces/i.test(s)) return pick(opts.traces);
+    if (/knowledge_edges/i.test(s)) return pick(opts.edges);
     return Promise.resolve({ rows: [], rowCount: 0 });
   });
 }
@@ -133,5 +135,99 @@ describe("GET /api/sysadmin/memory-graph", () => {
     const opts = withAuthCalls[withAuthCalls.length - 1] as { requiredRole?: unknown } | undefined;
     expect(opts).toBeTruthy();
     expect(opts!.requiredRole).toEqual(["sysadmin", "admin"]);
+  });
+});
+
+describe("GET /api/sysadmin/memory-graph — typed relationships (Workstream A)", () => {
+  it("returns durable typed edges mapped to the canonical contract (no fabricated confidence)", async () => {
+    mockSections({
+      confirmed: { rows: [] },
+      docs: { rows: [] },
+      gaps: { rows: [] },
+      traces: { rows: [] },
+      edges: {
+        rows: [
+          {
+            id: "e1",
+            source_kind: "knowledge",
+            source_id: "k1",
+            target_kind: "document",
+            target_id: "d1",
+            relationship: "USES",
+            evidence_type: "verified",
+            provenance: "confirmed_knowledge:k1",
+            confidence: 0.98,
+            created_by: "u-1",
+            created_at: "2027-01-02T09:00:00Z",
+            updated_at: "2027-01-02T09:00:00Z",
+          },
+          {
+            id: "e2",
+            source_kind: "gap",
+            source_id: "g1",
+            target_kind: "knowledge",
+            target_id: "k1",
+            relationship: "RELATED_TO",
+            evidence_type: "keyword",
+            provenance: "derived: shared keyword 'wifi'",
+            confidence: 0.5, // stale value that must be nulled for a keyword edge
+            created_by: null,
+            created_at: "2027-01-02T10:00:00Z",
+            updated_at: "2027-01-02T10:00:00Z",
+          },
+        ],
+      },
+    });
+    const res = await GET(req(), ctx);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data.edges).toHaveLength(2);
+
+    const verified = body.data.edges.find((e: { id: string }) => e.id === "e1");
+    expect(verified.verificationStatus).toBe("verified");
+    expect(verified.confidence).toBe(0.98); // real score preserved
+
+    const keyword = body.data.edges.find((e: { id: string }) => e.id === "e2");
+    expect(keyword.verificationStatus).toBe("inferred");
+    expect(keyword.confidence).toBeNull(); // keyword edge — no fabricated confidence
+  });
+
+  it("returns an honest empty edges array when none are recorded (never fabricated)", async () => {
+    mockSections({
+      confirmed: { rows: [] },
+      docs: { rows: [] },
+      gaps: { rows: [] },
+      traces: { rows: [] },
+      edges: { rows: [] },
+    });
+    const res = await GET(req(), ctx);
+    const body = await res.json();
+    expect(body.data.edges).toEqual([]);
+  });
+
+  it("honours the relationship filter (?relationship=DEPENDS_ON)", async () => {
+    mockSections({
+      confirmed: { rows: [] },
+      docs: { rows: [] },
+      gaps: { rows: [] },
+      traces: { rows: [] },
+      edges: { rows: [] },
+    });
+    const res = await GET(req("http://x/api/sysadmin/memory-graph?relationship=DEPENDS_ON,USES"), ctx);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data.meta.relationshipFilter).toEqual(["DEPENDS_ON", "USES"]);
+    // The SQL must embed the validated filter (only known relationship types).
+    const edgeCall = mockQuery.mock.calls.find((c: unknown[]) => /knowledge_edges/i.test(String(c[0])));
+    expect(edgeCall[0]).toMatch(/DEPENDS_ON','USES/);
+  });
+
+  it("rejects an invalid relationship filter value (only known types reach the query)", async () => {
+    mockSections({ confirmed: { rows: [] }, docs: { rows: [] }, gaps: { rows: [] }, traces: { rows: [] }, edges: { rows: [] } });
+    // "DROP" is not a valid relationship type → filtered out; no unvalidated string reaches SQL.
+    const res = await GET(req("http://x/api/sysadmin/memory-graph?relationship=DROP%2CTABLE"), ctx);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data.meta.relationshipFilter).toBeUndefined(); // no valid types survived
   });
 });

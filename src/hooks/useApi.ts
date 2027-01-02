@@ -133,10 +133,15 @@ export function useApi() {
     if (contentType.includes("application/json")) {
       const data = await res.json().catch(() => null);
       if (!res.ok) {
+        const errField = data?.error;
+        const serverMessage =
+          errField?.message ??
+          (typeof data?.message === "string" ? data.message : undefined) ??
+          (typeof errField === "string" ? errField : undefined);
         return {
           success: false,
-          error: data?.error?.message ?? `HTTP ${res.status}`,
-          code: data?.error?.code,
+          error: serverMessage ?? `HTTP ${res.status}`,
+          code: errField?.code ?? (typeof errField === "string" ? errField : undefined),
         };
       }
       return { success: true, data: data as T };
@@ -146,7 +151,7 @@ export function useApi() {
       const blob = await res.blob();
       return {
         success: res.ok,
-        data: { blob, filename: parseFilename(res.headers.get("content-disposition")) } as any,
+        data: { blob, filename: parseFilename(res.headers.get("content-disposition")) } as unknown as T,
       };
     }
 
@@ -156,7 +161,7 @@ export function useApi() {
 
     // Fallback: return raw text
     const text = await res.text();
-    return { success: true, data: text as any };
+    return { success: true, data: text as unknown as T };
      
   }, []);
 
