@@ -90,6 +90,19 @@ Statuses: Discovered · Planned · Attempted · Executed · Passed · Failed · 
 | 4.5 resilience verification | Executed + Verified | retry/abort/conflict/empty/error states tested (studio-client, brainstorm click-flow) |
 | 4.6 release-readiness assessment | Executed | `docs/studio/PHASE_4_RELEASE_READINESS.md` — conditionally ready, blocked on build conflict + migration execution |
 
+## Phase 5 — Cross-phase integration & release candidate
+| Task | Status | Evidence |
+|---|---|---|
+| 5.1 Evidence matrix (Planned/Implemented/Integrated/Tested/Verified) | Executed + Verified | `docs/studio/PHASE_5_INTEGRATION_REPORT.md` §1 |
+| 5.2 **Integration defect #1**: SSE event-name mismatch (live events never reached typed subscribers) | Implemented + Verified | `src/lib/studio/studioEvents.ts` records under `event.type`; `tests/unit/studio-events-sse-contract.test.ts` (3/3) |
+| 5.3 **Integration defect #2**: dead code in EventDedup.shouldApply | Implemented + Verified | `src/lib/studio/events.ts`; studio-events.test.ts pass |
+| 5.4 **Integration defect #3**: Brainstorm canvas did not subscribe to board updates (stale cross-client) | Implemented + Verified | `BrainstormCanvas.tsx` safe guarded refresh; brainstorm tests (36) pass |
+| 5.5 **Integration defect #4**: useStudioEvents listener cleanup key mismatch (leak) | Implemented + Verified | `useStudioEvents.ts` captures subscribed keys; tsc/eslint clean |
+| 5.6 Workflow A–E verification | Executed + Verified (logic) | `docs/studio/PHASE_5_E2E_TEST_REPORT.md`; browser e2e Blocked |
+| 5.7 Security + data-integrity verification (12 controls) | Executed + Verified | `docs/studio/PHASE_5_SECURITY_VERIFICATION.md`; no defect found |
+| 5.8 Performance/results + listener-leak fix | Executed + Verified | `docs/studio/PHASE_5_PERFORMANCE_RESULTS.md`; bundle bytes Blocked |
+| 5.9 Release-candidate assessment | Executed | `docs/studio/PHASE_5_RELEASE_CANDIDATE.md` — **BLOCKED** (build conflict + migration execution) |
+
 ## Pre-existing (already verified, carried in)
 | Item | Status | Evidence |
 |---|---|---|

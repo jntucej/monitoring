@@ -424,6 +424,7 @@ function buildBoardPayload(
 
 import { studioFetch, StudioError } from "@/lib/studio/studioClient";
 import { StudioAssistant } from "@/components/cejos/studio/StudioAssistant";
+import { useStudioEvents } from "@/components/cejos/studio/hooks/useStudioEvents";
 
 /** Load the saved board (or `null`). `null` means nothing has been saved yet. */
 async function fetchSavedBoard(signal?: AbortSignal): Promise<{ board: SavedBoard | null }> {
@@ -578,6 +579,40 @@ function BrainstormCanvas() {
   useEffect(() => {
     void loadBoard();
   }, [loadBoard]);
+
+  // Phase 5 — cross-client board refresh. When ANOTHER admin saves the board,
+  // the brainstorm route emits `brainstorm.board.updated`; this canvas listens
+  // and silently reloads — but ONLY when the local canvas is clean, so an
+  // in-progress edit is never clobbered. A dirty local canvas keeps its edits;
+  // the existing 409 conflict flow surfaces the divergence on the next save.
+  const isDirty = useMemo(
+    () => JSON.stringify(buildBoardPayload(nodes, edges, activityLog)) !== lastSavedRef.current,
+    [nodes, edges, activityLog]
+  );
+  // Refs mirror the guards so the (register-once) event handler always reads
+  // current values instead of a stale closure.
+  const isDirtyRef = useRef(isDirty);
+  isDirtyRef.current = isDirty;
+  const conflictRef = useRef(conflict);
+  conflictRef.current = conflict;
+  const saveStatusRef = useRef(saveStatus);
+  saveStatusRef.current = saveStatus;
+
+  useStudioEvents(
+    useMemo(
+      () => ({
+        "brainstorm.board.updated": () => {
+          // Never reload over unsaved local edits, an active conflict, or an
+          // in-flight save.
+          if (isDirtyRef.current) return;
+          if (conflictRef.current) return;
+          if (saveStatusRef.current === "saving") return;
+          void loadBoard();
+        },
+      }),
+      [loadBoard]
+    )
+  );
 
   /**
    * Save with optimistic concurrency. `force` bypasses the version check

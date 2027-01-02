@@ -25,7 +25,14 @@ export const STUDIO_SSE_KEY = "studio-events";
 
 /** Record into the in-memory ring buffer so live streams observe it. */
 export function recordStudioSseEvent(event: StudioEvent): number {
-  return recordSseEvent(STUDIO_SSE_KEY, event, "studio");
+  // The SSE `event:` name MUST be the canonical event type, not a coarse label:
+  // consumers subscribe with `source.addEventListener(<type>, …)` (see
+  // useStudioEvents), and the EventSource dispatches only on a matching
+  // `event:` field. Recording under "studio" would mean live-emitted events
+  // never reach any typed subscriber — only the DB poll (which uses the real
+  // type) would deliver them. This was a real integration defect fixed in
+  // Phase 5.
+  return recordSseEvent(STUDIO_SSE_KEY, event, event.type);
 }
 
 /**

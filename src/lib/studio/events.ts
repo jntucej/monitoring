@@ -63,11 +63,11 @@ export class EventDedup {
   /** Returns true when the event is new and should be applied. */
   shouldApply(event: StudioEvent, seq?: number): boolean {
     if (this.seen.has(event.id)) return false;
-    const s = seq ?? event.id ? 0 : 0; // sequence supplied by the SSE ring (monotonic)
+    // Drop an out-of-order event: a sequence at or below the high-water mark is
+    // stale (the SSE ring id is monotonic per key).
     if (seq !== undefined && seq !== null && seq <= this.lastSeq) return false;
     this.seen.add(event.id);
     if (seq !== undefined) this.lastSeq = Math.max(this.lastSeq, seq);
-    void s;
     return true;
   }
 

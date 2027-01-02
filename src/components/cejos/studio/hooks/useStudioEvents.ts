@@ -54,7 +54,11 @@ export function useStudioEvents(handlers: StudioEventHandlers, enabled = true): 
       handlersRef.current[evt.type]?.(evt);
     };
 
-    for (const type of Object.keys(handlersRef.current) as StudioEventType[]) {
+    // Capture the keys we actually subscribe to, so cleanup removes exactly
+    // those listeners even if the caller's handler object changed in between
+    // (removing by a later, different key set would leak listeners).
+    const subscribedTypes = Object.keys(handlersRef.current) as StudioEventType[];
+    for (const type of subscribedTypes) {
       source.addEventListener(type, onEvent as EventListener);
     }
 
@@ -64,7 +68,7 @@ export function useStudioEvents(handlers: StudioEventHandlers, enabled = true): 
     });
 
     return () => {
-      for (const type of Object.keys(handlersRef.current) as StudioEventType[]) {
+      for (const type of subscribedTypes) {
         source.removeEventListener(type, onEvent as EventListener);
       }
       source.close();
