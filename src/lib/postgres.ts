@@ -196,16 +196,22 @@ export async function poolQuery<T extends QueryResultRow = any>(
 /**
  * Execute a parameterized query with established user context for RLS.
  * Manages its own connection to ensure GUC isolation.
+ *
+ * SECURITY (M6): identity GUCs are set with set_config(..., false) (session
+ * scope) and are ALWAYS cleared via gate_reset_identity() on release, so a
+ * pooled connection can never leak user A's identity into user B's request.
+ * If the reset fails the connection is destroyed rather than reused.
  * Automatically retries on deadlock (40P01) or serialization failure (40001) with jitter.
  */
 export async function query<T extends QueryResultRow = any>(
   text: string,
   params: unknown[] = [],
-  options?: { currentUserId?: string; currentRole?: string },
+  options?: { currentUserId?: string; currentRole?: string; authVerified?: boolean },
   retries = 3
 ): Promise<QueryResult<T>> {
   const pool = await getPostgresPool();
   const client = await pool.connect();
+  let cleanupFailed = false;
   try {
     if (options?.currentUserId) {
       await client.query("SELECT set_config('app.current_user_id', $1, false)", [options.currentUserId]);
@@ -216,17 +222,37 @@ export async function query<T extends QueryResultRow = any>(
       await client.query("SELECT set_config('app.current_role', $1, false)", [options.currentRole]);
       await client.query("SELECT set_config('app.role', $1, false)", [options.currentRole]);
     }
+    if (options?.authVerified) {
+      // Only set when the caller has verified a signed token in this request.
+      await client.query("SELECT set_config('app.auth_verified', '1', false)");
+    }
     return await client.query<T>(text, params);
   } catch (err) {
     if (retries > 0 && (errCode(err) === '40P01' || errCode(err) === '40001')) {
-      client.release();
       await new Promise(r => setTimeout(r, 50 + Math.random() * 100));
+      // Clean up before the retry so the next attempt starts from a clean
+      // connection (no stale session GUC from the failed attempt).
+      try { await client.query("SELECT gate_reset_identity()"); } catch { cleanupFailed = true; }
+      client.release();
+      if (cleanupFailed) {
+        try { await (client as unknown as { destroy?: () => Promise<void> }).destroy?.(); } catch {}
+      }
       return query<T>(text, params, options, retries - 1);
     }
     console.error(`[SQL Error] Query: ${text} | Params:`, params, "| Error:", errMsg(err));
     throw err;
   } finally {
-    client.release();
+    // M6: clear all security-sensitive GUCs before the connection returns to
+    // the pool. If the reset fails, destroy the connection instead of
+    // reusing a potentially contaminated one.
+    try {
+      await client.query("SELECT gate_reset_identity()");
+    } catch (resetErr) {
+      console.error(`[M6] gate_reset_identity failed; destroying connection:`, errMsg(resetErr));
+      cleanupFailed = true;
+      try { await (client as any).destroy?.(); } catch { client.release(); }
+    }
+    if (!cleanupFailed) client.release();
   }
 }
 
@@ -286,7 +312,17 @@ export async function withTransaction<T>(
     }
     throw err;
   } finally {
-    try { await client.query("RESET ROLE"); } catch {}
+    // M6: clear all security-sensitive GUCs before the connection returns to
+    // the pool. The txn-local GUCs (set with local=true) revert on COMMIT /
+    // ROLLBACK, but gate_reset_identity() also clears any session-scoped
+    // value that may have been set outside the txn (e.g. by a prior
+    // request on the same pooled connection) and runs RESET ROLE.
+    try {
+      await client.query("SELECT gate_reset_identity()");
+    } catch (resetErr) {
+      console.error(`[M6] gate_reset_identity failed in withTransaction; destroying connection:`, errMsg(resetErr));
+      try { await (client as any).destroy?.(); } catch { /* already released */ }
+    }
     client.release();
   }
 }

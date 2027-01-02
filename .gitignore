@@ -170,3 +170,7 @@ parked_legacy_*/
 
 # Rust build artifacts (autopilot workspace)
 autopilot/target/
+
+# SEC-ISO Phase 1 throwaway test keypair — isolated env only, never production
+security/sec-tests/.ed25519-keys.json
+
