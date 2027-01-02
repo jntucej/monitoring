@@ -76,8 +76,7 @@ function getNodeRequire() {
   // createRequire at top-level of the chunk can be rewritten to a non-function
   // ("R is not a function"). Lazy init inside the loader avoids that.
   if (!_nodeRequire) {
-    const { createRequire: cr } = require("node:module") as typeof import("node:module");
-    _nodeRequire = cr(path.join(process.cwd(), "package.json"));
+    _nodeRequire = createRequire(path.join(process.cwd(), "package.json"));
   }
   return _nodeRequire;
 }
@@ -104,7 +103,7 @@ async function handler(
       message?: string;
       lang?: string;
       sourceLang?: BotLang | "auto";
-      conversationId?: string;
+      conversationId?: string | null;
       groupId?: string;
       activeConsoleRole?: string;
       entityContext?: Record<string, unknown>;
@@ -173,7 +172,10 @@ async function handler(
       }
     } catch (pipelineErr) {
       // Fail safe: an unexpected pipeline error must not leak a stack trace.
-      console.error("[bot-chat] Phase H pipeline error:", pipelineErr?.message ?? pipelineErr);
+      console.error(
+        "[bot-chat] Phase H pipeline error:",
+        pipelineErr instanceof Error ? pipelineErr.message : pipelineErr,
+      );
       return NextResponse.json(
         { success: false, error: { code: "PIPELINE_ERROR", message: "Unable to process this request." } },
         { status: 500 },
