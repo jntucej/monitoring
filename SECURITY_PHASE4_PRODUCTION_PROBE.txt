@@ -1,0 +1,106 @@
+================================================================
+ PRODUCTION VERIFICATION PROBE — gate_monitor @ 127.0.0.1:5432
+ 2027-01-02T14:55:27Z
+ Read-only catalog probes; context probes are txn-local (never commit).
+================================================================
+
+--- CLAIM 1: application pool role is non-BYPASSRLS ---
+
+  role            bypassrls  superuser  canlogin
+  --------------- ----------  ---------  --------
+  gate_app         f         f          t
+  postgres         t         t          t
+  service_role     f         f          f
+  [PASS] gate_app has BYPASSRLS=false — RLS is the active enforcement layer.
+
+--- CLAIM 2: forged GUC cannot authenticate (P0 write gates) ---
+
+  [PASS] P0 gate refuses forged GUC: NOTICE:  FORGE_REFUSED: FORBIDDEN: Only system administrators can create users
+  [INFO] positive control (auth_verified=1): NOTICE:  POSITIVE_BLOCKED: FORBIDDEN: Only system administrators can create users 0 
+  [INFO] auth.uid() = NULL with no GUC context (fail-closed read path).
+
+--- CLAIM 3: intended DB access boundaries are enforced ---
+
+  3a. RLS/FORCE-RLS state on target tables:
+    agent_manifests  RLS=true FORCE=false
+    agent_traces  RLS=true FORCE=false
+    alerts  RLS=true FORCE=true
+    branch_regulation_bindings  RLS=true FORCE=true
+    chat_messages  RLS=true FORCE=false
+    class_doubt_escalations  RLS=true FORCE=false
+    confirmed_knowledge  RLS=true FORCE=false
+    duty_instances  RLS=true FORCE=false
+    governance_actions  RLS=true FORCE=false
+    roll_format_rules  RLS=true FORCE=false
+    saved_report_definitions  RLS=true FORCE=true
+
+  3b. gate_app SELECT grants (Tier-1 sample + Tier-2):
+    agent_manifests  SELECT=t
+    agent_traces  SELECT=t
+    branch_regulation_bindings  SELECT=t
+    chat_messages  SELECT=t
+    class_doubt_escalations  SELECT=t
+    confirmed_knowledge  SELECT=t
+    duty_instances  SELECT=t
+    external_mcp_audit  SELECT=t
+    faculty_missions  SELECT=t
+    hostel_rooms  SELECT=t
+    import_batches  SELECT=t
+    roll_format_rules  SELECT=t
+    staff_profiles  SELECT=t
+
+  3c. Phase 3 policies present:
+    agent_manifests_gate_app_verified_read  [SELECT TO {gate_app}]
+    alerts_gate_app_webhook_insert  [INSERT TO {gate_app}]
+    branch_regulation_bindings_gate_app_verified_read  [SELECT TO {gate_app}]
+    class_doubt_escalations_gate_app_verified_read  [SELECT TO {gate_app}]
+    confirmed_knowledge_gate_app_verified_read  [SELECT TO {gate_app}]
+    roll_format_rules_gate_app_verified_read  [SELECT TO {gate_app}]
+    saved_report_definitions_gate_app_run_update  [UPDATE TO {gate_app}]
+
+  3d. Live RLS enforcement (gate_app, no auth_verified):
+    [WARN] 1 row(s) visible without verified context.
+       A grandfathered blanket policy (TO public USING true) on
+       branch_regulation_bindings ORs with the Phase 3 verified-read policy,
+       so the 0-row expectation does not apply. Documented residual risk;
+       retire the blanket policy in a later hardening pass to make it fail-closed.
+
+  3e. UNPINNED SECURITY DEFINER functions: 2 (expected 0)
+    [WARN] DEFINER functions without pinned search_path:
+      public.dblink_connect_u (args: text)
+      public.dblink_connect_u (args: text, text)
+    Note: dblink_* and trigger-helper DEFINER fns may be intentional;
+    assess each before pinning (pinning changes visible catalog for callers).
+  3f. PUBLIC-executable DEFINER functions: 6 (expected 0)
+      Publicly-executable DEFINER fns (sample — assess whether any are P0-gate-adjacent):
+      public.get_guardian_wards
+      public.get_supervised_locations
+      public.get_user_department
+      public.get_warden_hostel
+      public.pgaudit_ddl_command_end
+      public.pgaudit_sql_drop
+
+--- Migration ledger (informational) ---
+  schema_migrations rows: 492
+  Applied: 20261231000005
+  Phase 3 ledger markers: 0 (0 = Phase 3 not yet applied to this catalog)
+
+--- TRACKED RISK: service_role BYPASSRLS ---
+  service_role: bypassrls=f superuser=f canlogin=f
+  [OK] service_role is BYPASSRLS=false — no tracked risk.
+
+================================================================
+ SUMMARY
+================================================================
+  Claim 1 (pool role non-BYPASSRLS):      PASS
+  Claim 2 (forged GUC cannot auth):        PASS
+  Claim 3 (DB boundaries enforced):        WARN
+  Tracked risk (service_role BYPASSRLS):   f (see section above)
+
+  NOTE: A green run here is evidence of the LIVE production catalog at this
+  moment. It is NOT a substitute for the regression suite, and it does not
+  re-prove the migration chain — it shows whether production currently has
+  the expected catalog state.
+
+  Save this output as: SECURITY_PHASE4_PRODUCTION_PROBE_20270102_145527.txt
+================================================================

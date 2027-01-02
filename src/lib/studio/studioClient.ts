@@ -79,6 +79,13 @@ function authHeaders(): Record<string, string> {
   const { token, user } = useAuthStore.getState();
   if (token) headers["Authorization"] = `Bearer ${token}`;
   if (user?.currentSessionToken) headers["X-Session-Token"] = user.currentSessionToken;
+  // Correlation ID for end-to-end traceability (frontend -> backend -> DB).
+  // Mint per-request; the backend logs it under `request_id` so operators can
+  // trace a frontend studio call to the exact backend operation.
+  const existing = typeof globalThis.crypto?.randomUUID === "function"
+    ? globalThis.crypto.randomUUID()
+    : `req-${Date.now().toString(36)}`;
+  headers["X-Request-ID"] = existing;
   return headers;
 }
 

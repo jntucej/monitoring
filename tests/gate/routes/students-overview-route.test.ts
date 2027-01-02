@@ -51,7 +51,7 @@ function expectShape(j: { success: boolean; data: Record<string, unknown> }) {
   expect(o).toHaveProperty('movement');
   expect(o).toHaveProperty('complaints');
   const att = o.attendance as { present: number; absent: number; late: number; total: number; pct: number };
-  expect(att).toMatchObject({ present: expect.any(Number), absent: expect.any(Number), late: expect.any(Number), total: expect.any(Number), pct: expect.any(Number) });
+  expect(att).toMatchObject({ present: expect.any(Number), absent: expect.any(Number), late: expect.any(Number), total: expect.any(Number), pct: expect.any(Number) | null });
   expect(o.movement).toHaveProperty('byDay');
   expect(o.movement).toHaveProperty('today');
   return o;
@@ -78,9 +78,9 @@ describe('GET /api/students/:id/overview', () => {
     const j = await res.json();
     const o = expectShape(j);
     expect(o.identity).toBeNull();
-    const att = o.attendance as { total: number; pct: number };
+    const att = o.attendance as { total: number; pct: number | null };
     expect(att.total).toBe(0);
-    expect(att.pct).toBe(0);
+    expect(att.pct).toBeNull();
     expect((o.movement as { today: unknown }).today).toBeNull();
   });
 
@@ -100,7 +100,7 @@ describe('GET /api/students/:id/overview', () => {
           ],
         };
       }
-      if (sql.includes('attendance_records') && sql.includes('INTERVAL')) {
+      if (sql.includes('attendance_records')) {
         // 30-day aggregate
         if (sql.includes('FILTER')) return { rows: [{ present: 24, absent: 6, late: 4, total: 34 }] };
       }

@@ -63,7 +63,7 @@ export function withActiveShift<C extends ActiveShiftContext>(
     const s = rows[0];
 
     if (opts.need === "gate_scan") {
-      if (s.kind !== "gate" || !s.location_id) {
+      if (s.kind !== "gate" || !(s.location_id ?? s.gate_id)) {
         await addAudit({
           action: "SHIFT_ACCESS_DENIED",
           userId: ctx.auth.userId,
@@ -76,14 +76,15 @@ export function withActiveShift<C extends ActiveShiftContext>(
       let requestedGate: string | null = null;
       if (opts.gateFrom === "body") {
         const body = await req.clone().json().catch(() => null);
-        requestedGate = (body?.location_id ?? body?.gateId ?? null) as string | null;
+        requestedGate = (body?.location_id ?? body?.gateId ?? body?.gate_id ?? null) as string | null;
       } else if (opts.gateFrom === "query") {
         requestedGate =
           req.nextUrl.searchParams.get("location_id") ??
           req.nextUrl.searchParams.get("gateId");
       }
 
-      if (requestedGate && requestedGate !== s.location_id) {
+      const assignedGate = s.location_id ?? s.gate_id ?? null;
+      if (requestedGate && requestedGate !== assignedGate) {
         await addAudit({
           action: "SHIFT_ACCESS_DENIED",
           userId: ctx.auth.userId,

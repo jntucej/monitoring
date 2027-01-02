@@ -115,7 +115,7 @@ export function checkBackGateGeo(
   gate: Pick<GateGeo, "location_code" | "latitude" | "longitude" | "allowed_radius_meters">,
   geo: GeoInput | undefined,
 ): BackGateCheck {
-  if (gate.location_code !== "BACK") return { ok: true };
+  if (gate.location_code !== "BACK" && (gate as any).gate_code !== "BACK") return { ok: true };
   if (!geo?.latitude || !geo?.longitude || gate.latitude == null || gate.longitude == null) {
     return { ok: true, reason: "no_geo" };
   }

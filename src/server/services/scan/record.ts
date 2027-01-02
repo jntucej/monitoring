@@ -488,18 +488,11 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
         day_scholar_in: "day_scholar",
       };
 
-      // 9a-fix: the operator UI (recommendation engine) supplies entryType, but
-      // a missing one must NOT hard-block the scan. Mirror the OUT side: fall
-      // back to the student's stored type (hosteller default) so first-time
-      // students with no stored state still scan through.
-      let effectiveInEntryType: "hosteller" | "day_scholar" =
-        input.entryType ? input.entryType : currentType ?? "hosteller";
+      // 9a-fix: an IN scan with no entryType is a client error, not a guess.
       if (!input.entryType) {
-        console.warn(
-          `[scan] IN scan without entryType for student ${person.id}; ` +
-            `defaulting to stored type (${currentType ?? "hosteller"}).`,
-        );
+        throw new BadRequestError('entryType required for IN scan', 'ENTRY_TYPE_REQUIRED');
       }
+      const effectiveInEntryType: "hosteller" | "day_scholar" = input.entryType;
       const allowedEntryTypes: string[] = entryOptions.buttons.map((b) => BUTTON_TO_ENTRY_TYPE[b] ?? "hosteller");
       if (!allowedEntryTypes.includes(effectiveInEntryType)) {
         // A pinned last-OUT reason (e.g. day_scholar_out → only day_scholar_in)

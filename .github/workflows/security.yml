@@ -257,3 +257,36 @@ jobs:
             sys.exit(1)
           print(f"OK - all {len(required)} required rules present ({len(rules)} total).")
           PY
+
+  security-posture:
+    name: Security Posture Gate
+    runs-on: ubuntu-latest
+    needs: [secret-scan]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Run posture gate against production
+        env:
+          PROD_HOST: ${{ vars.GATE_PROD_DB_HOST }}
+          PROD_PORT: "5432"
+          PROD_DB: gate_monitor
+          PROD_USER: postgres
+          PGPASSWORD: ${{ secrets.GATE_PROD_DB_PASSWORD }}
+        run: |
+          set -o pipefail
+          bash scripts/check-security-posture.sh 2>&1 | tee posture-report.txt
+          STATUS=${PIPESTATUS[0]}
+          echo "Posture gate exit: $STATUS"
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::error::Security posture gate failed. Review posture-report.txt."
+            exit 1
+          fi
+
+      - name: Upload posture report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: security-posture-report
+          path: posture-report.txt
+          retention-days: 30

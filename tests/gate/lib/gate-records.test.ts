@@ -189,7 +189,7 @@ describe('gate-records dispatcher', () => {
     expect(ev.outcome).toBe('held');
     // An auto exception row was written for the watchlist hit.
     const exceptionInsert = mockQuery.mock.calls.find((c: unknown[]) =>
-      String(c[0]).includes('INSERT INTO public.gate_exceptions')
+      String(c[0]).includes('INSERT INTO public.location_exceptions')
     );
     expect(exceptionInsert).toBeDefined();
     expect(mockEmit).toHaveBeenCalled();
