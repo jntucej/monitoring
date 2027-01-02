@@ -12,7 +12,8 @@ export const maxDuration = 60;
  */
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const segments = req.nextUrl.pathname.split("/").filter(Boolean);
-  const sessionId = segments[segments.length - 1];
+  const sessionId = segments[segments.length - 2] ?? "";
+  if (!sessionId) return new Response(JSON.stringify({ messages: [] }));
   const userId = auth.userId;
 
   const { rows } = await query<{
@@ -43,8 +44,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
  */
 async function handleDelete(req: NextRequest, { auth }: { auth: AuthContext }) {
   const segments = req.nextUrl.pathname.split("/").filter(Boolean);
-  const sessionId = segments[segments.length - 1];
+  const sessionId = segments[segments.length - 2] ?? "";
   const userId = auth.userId;
+  if (!sessionId) return new Response(JSON.stringify({ deleted: 0 }));
 
   const { rowCount } = await query(
     `DELETE FROM public.bot_messages WHERE conversation_id = $1::uuid`,

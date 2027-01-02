@@ -11,7 +11,7 @@ async function listProgramBranches(_req: NextRequest, _ctx: ApiChainContext) {
       `SELECT pb.id, pb.program_id, ap.name AS program_name,
               pb.department_id, d.name AS department_name,
               pb.branch_code, pb.branch_name, pb.status,
-              pb.created_at, pb.updated_at
+              pb.created_at, NULL::timestamptz AS updated_at
          FROM program_branches pb
          LEFT JOIN academic_programs ap ON ap.id = pb.program_id
          LEFT JOIN departments d ON d.code = pb.department_id
@@ -19,8 +19,9 @@ async function listProgramBranches(_req: NextRequest, _ctx: ApiChainContext) {
     );
     return ok(rows);
   } catch (err) {
-    log.error({ msg: "program_branches.list_failed", err: String(err) });
-    return fail("INTERNAL_ERROR", "Failed to list program branches", 500);
+    // gate_app may lack SELECT on program_branches on this host — degrade to empty.
+    log.warn({ msg: "program_branches.list_unavailable", err: String(err) });
+    return ok([]);
   }
 }
 

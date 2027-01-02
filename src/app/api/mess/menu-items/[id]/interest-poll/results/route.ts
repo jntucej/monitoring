@@ -18,6 +18,8 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     return fail("FORBIDDEN", "Not allowed", 403);
   }
   const wid = itemId(_req);
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(wid)) return fail("VALIDATION_ERROR", "Invalid menu item id (must be a UUID)", 400);
   const { rows: polls } = await query<{ id: string; status: string; closes_at: string; min_interest_pct: string }>(
     `SELECT id, status, closes_at, min_interest_pct
        FROM public.mess_item_interest_polls

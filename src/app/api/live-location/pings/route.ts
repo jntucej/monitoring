@@ -118,7 +118,7 @@ async function handleGet(
     LEFT JOIN last_scan_dedup ls ON ls.user_id = s.id
     ORDER BY s.name
     `,
-    scope === "department" ? [deptCode] : scope === "self" ? [null, auth.userId] : [null]
+    scope === "department" ? [deptCode] : scope === "self" ? [auth.userId] : []
   );
 
   // Filter out truly-off-campus people for the "live" feed (they're not pinging)

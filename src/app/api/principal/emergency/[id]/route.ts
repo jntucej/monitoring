@@ -25,7 +25,7 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
     const row = await query<Record<string, unknown>>(
       `SELECT id, state, review_status, actor_role, reason,
-              created_at, updated_at, scopes
+              created_at, NULL::timestamptz AS updated_at, scopes
          FROM public.emergency_commands
         WHERE id = $1`,
       [emergencyId],

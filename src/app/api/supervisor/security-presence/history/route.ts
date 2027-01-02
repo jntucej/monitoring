@@ -5,7 +5,7 @@ import { ok } from "@/server/http/response";
 
 async function handleGet() {
   const { rows } = await query(
-    `SELECT r.id, r.requester_id, u.name AS requester_name, u.roll_number, r.latitude, r.longitude,
+    `SELECT r.id, r.requester_id, u.name AS requester_name, NULL::text AS roll_number, r.latitude, r.longitude,
             r.radius_m, r.assigned_guard_id, g.name AS assigned_guard_name, r.status, r.created_at, r.resolved_at
        FROM public.security_presence_requests r
        LEFT JOIN public.users u ON u.id = r.requester_id

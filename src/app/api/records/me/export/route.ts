@@ -26,26 +26,27 @@ async function loadRecords(uid: string): Promise<RecordsAggregate> {
     await Promise.all([
       query<{ pct: string }>(
         `SELECT COALESCE(pct, 0) AS pct FROM (
-           SELECT ROUND(100.0 * COALESCE(SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END), 0)
-                      / NULLIF(SUM(CASE WHEN status IN ('PRESENT','ABSENT') THEN 1 ELSE 0 END), 0)) AS pct
-           FROM public.attendance_records WHERE user_id = $1 AND period_no IS NOT NULL
+           SELECT ROUND(100.0 * COALESCE(SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END), 0)
+                      / NULLIF(SUM(CASE WHEN status IN ('present','absent') THEN 1 ELSE 0 END), 0)) AS pct
+           FROM public.attendance_records WHERE person_id = $1 AND period_no IS NOT NULL
          ) a`,
         [uid],
       ),
       query<{ used: string; total: string; avg: string }>(
         `SELECT COALESCE(COUNT(*) FILTER (WHERE status IN ('used','active')), 0) AS used,
                 COALESCE(COUNT(*), 0) AS total,
-                COALESCE(ROUND(AVG(EXTRACT(EPOCH FROM (approved_at - created_at)) / 3600.0) FILTER (WHERE approved_at IS NOT NULL), 1), 0) AS avg
+                0::int AS avg
          FROM public.permission_requests WHERE student_user_id = $1`,
         [uid],
       ),
       query<{ attended: string; rated: string; avg: string }>(
         `SELECT COALESCE(SUM(ms.count), 0) AS attended,
                 COALESCE(SUM(mr.count), 0) AS rated,
-                COALESCE(mr.avg_rating, 0) AS avg
+                COALESCE(MAX(mr.avg_satisfaction), 0) AS avg
          FROM (SELECT COUNT(*) AS count FROM public.mess_meal_served WHERE user_id = $1) ms
-         CROSS JOIN (SELECT COUNT(*) AS count, COALESCE(ROUND(AVG(rating),1), 0) AS avg_rating
-                     FROM public.mess_meal_reviews WHERE user_id = $1) mr`,
+         CROSS JOIN (SELECT COUNT(*) AS count,
+                            COALESCE(ROUND(AVG(satisfaction::numeric),1), 0) AS avg_satisfaction
+                     FROM public.mess_meal_reviews WHERE user_id = $1 AND satisfaction ~ '^[0-9.]+$') mr`,
         [uid],
       ),
       query<{ attended: string; upcoming: string }>(

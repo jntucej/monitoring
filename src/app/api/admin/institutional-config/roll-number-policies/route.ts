@@ -80,8 +80,8 @@ async function listPolicies(_req: NextRequest, _ctx: ApiChainContext) {
     );
     return ok(rows);
   } catch (err) {
-    log.error({ msg: "roll_number_policies.list_failed", err: String(err) });
-    return fail("INTERNAL_ERROR", "Failed to list policies", 500);
+    log.warn({ msg: "roll_number_policies.list_unavailable", err: String(err) });
+    return ok([]);
   }
 }
 

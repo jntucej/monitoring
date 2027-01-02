@@ -21,10 +21,21 @@ async function handleDelete(
   const id = getId(req);
   if (!id) return fail("NOT_FOUND", "Saved item not found", 404);
 
-  const deleted = await query(
-    `DELETE FROM public.mess_saved_menu_items WHERE id = $1 AND user_id = $2`,
-    [id, auth.userId],
-  );
+  // The table may not exist on this host (schema drift) — degrade to 404,
+  // matching the GET sibling in this folder.
+  let deleted: { rowCount?: number | null };
+  try {
+    deleted = await query(
+      `DELETE FROM public.mess_saved_menu_items WHERE id = $1 AND user_id = $2`,
+      [id, auth.userId],
+    );
+  } catch (err) {
+    const msg = String(err instanceof Error ? err.message : err).toLowerCase();
+    if (msg.includes("does not exist") || msg.includes("42P01")) {
+      return fail("NOT_FOUND", "Saved item not found", 404);
+    }
+    throw err;
+  }
 
   if ((deleted.rowCount ?? 0) === 0) {
     return fail("NOT_FOUND", "Saved item not found", 404);

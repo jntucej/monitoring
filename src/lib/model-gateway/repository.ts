@@ -157,7 +157,7 @@ export async function createProvider(input: CreateProviderInput): Promise<ModelP
 export async function listProviders(enabledOnly = false): Promise<ModelProviderRow[]> {
   const res = await query<ModelProviderRow>(
     `SELECT ${PROVIDER_COLUMNS} FROM public.model_providers
-      WHERE ($2::boolean = FALSE OR enabled = TRUE)
+      WHERE ($1::boolean = FALSE OR enabled = TRUE)
       ORDER BY display_name ASC`,
     [enabledOnly],
   );
@@ -226,7 +226,7 @@ export async function createPreset(input: CreatePresetInput): Promise<ModelPrese
 export async function listPresets(enabledOnly = false): Promise<ModelPresetRow[]> {
   const res = await query<ModelPresetRow>(
     `SELECT ${PRESET_COLUMNS} FROM public.model_presets
-      WHERE ($2::boolean = FALSE OR enabled = TRUE)
+      WHERE ($1::boolean = FALSE OR enabled = TRUE)
       ORDER BY name ASC`,
     [enabledOnly],
   );

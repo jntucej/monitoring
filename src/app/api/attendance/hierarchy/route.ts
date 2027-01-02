@@ -187,7 +187,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     FROM public.worker_attendance_logs l
     JOIN public.users u ON u.id = l.worker_id
     LEFT JOIN public.ref_categories rc
-      ON rc.domain = 'worker_type' AND rc.code = u.student_details->>'worker_type'
+      ON rc.domain = 'worker_type' AND rc.code = u.role
     ${workerWhere}
   `, workerParams);
 

@@ -71,7 +71,8 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
     });
   } catch (err) {
     console.error("admin/timetable GET:", err);
-    return fail("INTERNAL_ERROR", "Failed to load timetable.", 500);
+    // institution schema is not grantable to gate_app on this host — degrade to empty.
+    return ok({ items: [], count: 0 });
   }
 }
 

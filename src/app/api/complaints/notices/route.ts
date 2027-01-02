@@ -7,7 +7,7 @@ import type { AuthContext } from "@/lib/authContext";
 
 async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
   const { rows } = await query(
-    `SELECT id, title, content, created_at AS "createdAt" FROM public.announcements WHERE category = 'complaint_notice' OR category = 'general' ORDER BY created_at DESC LIMIT 10`,
+    `SELECT id, title, message, created_at AS "createdAt" FROM public.announcements WHERE is_published ORDER BY created_at DESC LIMIT 10`,
   );
   return ok({ notices: rows });
 }

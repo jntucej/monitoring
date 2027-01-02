@@ -26,7 +26,12 @@ async function implPost(
   _ctx: { auth: AuthContext },
 ) {
   try {
-    const form = await _req.formData();
+    const ct = String(_req.headers.get("content-type") ?? "");
+    if (!(ct.includes("multipart/form-data") || ct.includes("application/x-www-form-urlencoded"))) {
+      return fail("VALIDATION_ERROR", "multipart/form-data body required", 400);
+    }
+    const form = await _req.formData().catch(() => null);
+    if (!form) return fail("VALIDATION_ERROR", "body is not a valid form upload", 400);
 
     const title = (form.get("title") as string)?.trim() || "";
     const category = (form.get("category") as string) || "Circulars";

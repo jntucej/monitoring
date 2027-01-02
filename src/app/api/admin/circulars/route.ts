@@ -24,7 +24,7 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
   const status = req.nextUrl.searchParams.get("status");
   const { rows } = await query<Row>(
     `SELECT id, title, circular_no, status, to_char(effective_date,'YYYY-MM-DD') AS effective_date, to_char(deadline,'YYYY-MM-DD') AS deadline, requested_by, created_at
-       FROM public.circular_requests WHERE ($1 IS NULL OR status=$1) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+       FROM public.circular_requests WHERE ($1::text IS NULL OR status=$1::text) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
     [status, lim(req), off(req)]);
   return ok({ items: rows });
 }

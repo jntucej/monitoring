@@ -67,7 +67,7 @@ async function handleGet(_req: NextRequest, { auth: _auth }: { auth: AuthContext
       query<{ tokens_issued: number }>(
         `SELECT COUNT(*)::int AS tokens_issued
            FROM mess_event_tokens
-          WHERE created_at >= $1::timestamptz`,
+          WHERE issued_at >= $1::timestamptz`,
         [today.toISOString()]
       ),
       // Attendance today from interval logic (movement-based presence)

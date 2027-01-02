@@ -34,6 +34,7 @@ async function handleGet(
          AND (pp.effective_to IS NULL OR pp.effective_to > CURRENT_DATE)
          ORDER BY pp.effective_from DESC LIMIT 1) AS occupant_name,
       (SELECT u.id FROM person_positions pp
+        JOIN users u ON u.id = pp.user_id
        WHERE pp.position_id = p.id AND pp.is_occupant
          AND pp.effective_from <= CURRENT_DATE
          AND (pp.effective_to IS NULL OR pp.effective_to > CURRENT_DATE)

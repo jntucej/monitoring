@@ -146,7 +146,19 @@ export default function OccupancyPage() {
           <PresenceCommandCenter />
         </section>
         <WidgetBoundary title="Occupancy & Twin">
-          {/* Heatmap section */}          <section className="rounded-xl border border-border bg-bg-elevated p-4">            <h2 className="mb-3 text-sm font-semibold">Live Presence Matrix</h2>            <p className="mb-3 text-xs text-text-muted">Click any ring/bar/person; uncategorized people appear in the side-rail. Zero hardcoded filters.</p>            <OccupancyHeatmap />          </section>          {/* Digital Twin section */}          <section className="rounded-xl border border-border bg-bg-elevated p-4">            <h2 className="mb-3 text-sm font-semibold">2D Digital Twin Map</h2>            <p className="mb-3 text-xs text-text-muted">Interactive map showing campus zones with real-time occupancy data.</p>            <CampusDigitalTwin />          </section>        </WidgetBoundary>
+          {/* Live presence matrix heatmap */}
+          <section className="rounded-xl border border-border bg-bg-elevated p-4">
+            <h2 className="mb-3 text-sm font-semibold">Live Presence Matrix</h2>
+            <p className="mb-3 text-xs text-text-muted">Click any ring/bar/person; uncategorized people appear in the side-rail. Zero hardcoded filters.</p>
+            <OccupancyHeatmap />
+          </section>
+          {/* Digital Twin section */}
+          <section className="rounded-xl border border-border bg-bg-elevated p-4">
+            <h2 className="mb-3 text-sm font-semibold">2D Digital Twin Map</h2>
+            <p className="mb-3 text-xs text-text-muted">Interactive map showing campus zones with real-time occupancy data.</p>
+            <CampusDigitalTwin />
+          </section>
+        </WidgetBoundary>
       </div>
     
     

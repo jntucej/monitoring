@@ -24,7 +24,7 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
   const status = req.nextUrl.searchParams.get("status");
   const { rows } = await query<Row>(
     `SELECT id, name, email, status, created_at FROM public.users
-      WHERE role='student' AND status <> 'ACTIVE' AND ($1 IS NULL OR status=$1)
+      WHERE role='student' AND status <> 'ACTIVE' AND ($1::text IS NULL OR status=$1::text)
       ORDER BY created_at DESC LIMIT $2 OFFSET $3`, [status, lim(req), off(req)]);
   return ok({ items: rows, model: "alumni = students with non-ACTIVE status (no separate alumni table; see /api/admin/alumni/overview)" });
 }

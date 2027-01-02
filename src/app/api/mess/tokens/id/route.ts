@@ -10,13 +10,18 @@ import type { AuthContext } from "@/lib/authContext";
 const STAFF = new Set(["mess_incharge", "hostel_manager", "admin", "sysadmin", "operator"]);
 
 function getId(req: NextRequest): string {
+  const q = req.nextUrl.searchParams.get("id");
+  if (q) return q;
   const s = new URL(req.url).pathname.split("/").filter(Boolean);
   return s[s.length - 1] ?? "";
 }
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const id = getId(req);
-  if (!id) return fail("VALIDATION_ERROR", "id required", 400);
+  if (!id) return fail("VALIDATION_ERROR", "id required (?id=<uuid>)", 400);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return fail("VALIDATION_ERROR", "invalid uuid", 400);
+  }
 
   const { rows } = await query(
     `SELECT t.*, u.name, u.unique_id AS unique_id,

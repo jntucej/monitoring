@@ -93,7 +93,13 @@ export const POST = withApiChain(
       return fail("VALIDATION", "payload is required", 400);
     }
 
-    const report = await validateAcademicConfig(parsed.payload, parsed.mode);
+    let report;
+    try {
+      report = await validateAcademicConfig(parsed.payload, parsed.mode);
+    } catch (err) {
+      console.error("academic_config.validate_unhandled:", err);
+      return fail("INTERNAL_ERROR", "Academic config validation failed on this host's schema", 500);
+    }
     return ok(report);
   },
   {

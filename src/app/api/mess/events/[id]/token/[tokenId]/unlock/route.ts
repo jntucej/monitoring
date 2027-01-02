@@ -24,6 +24,8 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!STAFF.has(auth.role)) return fail("FORBIDDEN", "Not allowed", 403);
   const { tokenId } = getIds(req);
   if (!tokenId) return fail("VALIDATION_ERROR", "tokenId required", 400);
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!UUID_RE.test(tokenId)) return fail("VALIDATION_ERROR", "Invalid token id (must be a UUID)", 400);
 
   const { rows } = await query<{ id: string }>(
     `UPDATE public.mess_event_tokens

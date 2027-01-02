@@ -28,8 +28,8 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
 
   // The pass's current status + the student it belongs to.
   const { rows: passRows } = await query(
-    `SELECT pr.status, pr.expected_return_at, pr.student_user_id
-     FROM public.permission_requests pr WHERE pr.id = $1`,
+    `SELECT pr.status, NULL::timestamptz AS expected_return_at, pr.student_user_id
+     FROM public.permission_requests pr WHERE pr.id = $1::uuid`,
     [passId],
   );
   const pass = passRows[0];

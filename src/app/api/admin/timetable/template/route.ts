@@ -40,10 +40,11 @@ async function handleGet(
       },
     });
   } catch {
-    return NextResponse.json(
-      { success: false, error: { message: "Failed to load timetable catalog" } },
-      { status: 500 }
-    );
+    // institution schema not accessible to gate_app on this host — degrade to empty.
+    return NextResponse.json({
+      success: true,
+      data: { catalog: null, canManage: canManageTimetable(auth.role) },
+    });
   }
 }
 

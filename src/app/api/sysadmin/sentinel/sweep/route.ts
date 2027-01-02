@@ -12,7 +12,7 @@ const RULE_SOURCES: Record<string, { table: string; time_col: string }> = {
   "location_devices": { table: "location_devices", time_col: "created_at" },
   "campus_occupancy": { table: "campus_occupancy", time_col: "last_updated" },
   "login_attempts": { table: "login_attempts", time_col: "last_attempt_at" },
-  "audit_logs": { table: "audit_logs", time_col: "created_at" },
+  "audit_logs": { table: "audit_logs", time_col: "timestamp" },
 };
 
 /**

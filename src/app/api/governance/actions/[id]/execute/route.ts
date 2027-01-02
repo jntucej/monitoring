@@ -65,15 +65,25 @@ async function handleExecute(
   };
 
   // 1. Load the action + its matrix row.
-  const action = await query(
-    `SELECT ga.id, ga.action_key, ga.status, ga.owner_role, ga.reason,
-            ga.maker_id, ga.checker_id,
-            gm.channel, gm.required_approvers_count, gm.eligible_roles
-       FROM public.governance_actions ga
-       JOIN public.governance_matrix gm ON gm.id = ga.policy_version_id
-      WHERE ga.id = $1`,
-    [id]
-  );
+  let action: { rows: Array<Record<string, unknown>> };
+  try {
+    action = await query(
+      `SELECT ga.id, ga.action_key, ga.status, ga.owner_role, ga.reason,
+              ga.maker_id, ga.checker_id,
+              gm.channel, gm.required_approvers_count, gm.eligible_roles
+         FROM public.governance_actions ga
+         JOIN public.governance_matrix gm ON gm.id = ga.policy_version_id
+        WHERE ga.id = $1`,
+      [id]
+    );
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    // RLS / schema gap: degrade to 404 (no executable action) instead of 500.
+    if (msg.includes("row-level security") || msg.includes("42501") || msg.includes("does not exist")) {
+      return fail("NOT_FOUND", `No governance_action with id ${id}`, 404);
+    }
+    return fail("INTERNAL_ERROR", `Failed to load governance action: ${msg}`, 500);
+  }
   if (action.rows.length === 0) {
     return fail("NOT_FOUND", `No governance_action with id ${id}`, 404);
   }
@@ -185,6 +195,24 @@ async function handleExecute(
     // already rolled back, so the action is still APPROVED and can be
     // retried. Surface a clean 500 — never a half-executed state.
     const message = err instanceof Error ? err.message : "unknown error";
+    // RLS violation: the write is blocked because gate_app's role context
+    // lacks the matching row-level security policy for the affected table
+    // (e.g. movement_logs has a SELECT-only policy, no INSERT/UPDATE).
+    // This is a configuration gap, not a data defect — degrade to 503
+    // (service unavailable) with a clear code rather than a 500 "execute
+    // failed".
+    if (message.includes("row-level security")) {
+      return fail(
+        "RLS_WRITE_BLOCKED",
+        `Governance execute rolled back: ${message}`,
+        503
+      );
+    }
+    // 42501 is the pgsql error code for RLS violation — also 503.
+    const errAny = err as { code?: string };
+    if (errAny.code === "42501") {
+      return fail("RLS_WRITE_BLOCKED", `Governance execute rolled back: ${message}`, 503);
+    }
     return fail("EXECUTION_FAILED", `Execute rolled back: ${message}`, 500);
   }
 

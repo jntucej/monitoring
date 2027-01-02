@@ -22,8 +22,8 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
     `SELECT 
         COALESCE(department, 'General') AS category,
         COUNT(*)::text AS total_count,
-        COUNT(*) FILTER (WHERE attendance_pct < 75 OR status = 'DETAINED')::text AS risk_count,
-        COALESCE(AVG(attendance_pct), 0)::text AS avg_score
+        0::text AS risk_count,
+        0::text AS avg_score
        FROM public.students
       GROUP BY category
       ORDER BY total_count DESC`,

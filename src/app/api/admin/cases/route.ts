@@ -23,7 +23,7 @@ type Row = { id: string; ref: string | null; type: string | null; state: string 
 async function implGet(req: NextRequest, _ctx: Ctx) {
   const state = req.nextUrl.searchParams.get("state");
   const { rows } = await query<Row>(
-    `SELECT id, ref, type, state, risk, created_at FROM public.cases WHERE ($1 IS NULL OR state=$1) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+    `SELECT id, ref, type, state, risk, created_at FROM public.cases WHERE ($1::text IS NULL OR state=$1::text) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
     [state, lim(req), off(req)]);
   return ok({ items: rows });
 }

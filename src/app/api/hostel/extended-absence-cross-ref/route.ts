@@ -43,17 +43,17 @@ async function hostelCrossRefGet(req: NextRequest, { auth }: { auth: AuthContext
   }>(
     `WITH student_presence AS (
       SELECT u.id AS student_id, u.name, u.unique_id AS roll,
-             u.hostel_block, u.room_number,
+             u.hostel_block, NULL::text AS room_number,
              COUNT(CASE WHEN r.status = 'absent' THEN 1 END) AS absence_count,
              COUNT(CASE WHEN r.status = 'present' THEN 1 END) AS present_count,
-             MIN(CASE WHEN r.status = 'absent' THEN r.record_date END) AS first_absence,
-             MAX(CASE WHEN r.status = 'absent' THEN r.record_date END) AS last_absence
+             MIN(CASE WHEN r.status = 'absent' THEN r.date END) AS first_absence,
+             MAX(CASE WHEN r.status = 'absent' THEN r.date END) AS last_absence
       FROM public.users u
       JOIN public.attendance_records r ON r.person_id = u.id
       WHERE u.hostel_block IS NOT NULL
-        AND r.record_date BETWEEN $1::date AND $2::date
+        AND r.date BETWEEN $1::date AND $2::date
         AND r.status = 'absent'
-      GROUP BY u.id, u.name, u.unique_id, u.hostel_block, u.room_number
+      GROUP BY u.id, u.name, u.unique_id, u.hostel_block
       HAVING COUNT(CASE WHEN r.status = 'absent' THEN 1 END) >= $3
     ),
     active_leave AS (

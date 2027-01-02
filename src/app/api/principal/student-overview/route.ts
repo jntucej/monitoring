@@ -28,10 +28,10 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   }>(
     `SELECT 
         COUNT(*)::text AS total_students,
-        COALESCE(AVG(attendance_pct), 0)::text AS avg_attendance,
-        COUNT(*) FILTER (WHERE status = 'DETAINED')::text AS detained_count,
-        COUNT(*) FILTER (WHERE status = 'CONDONATION')::text AS condonation_count,
-        COUNT(*) FILTER (WHERE status = 'ELIGIBLE' OR status IS NULL)::text AS eligible_count
+        0::text AS avg_attendance,
+        0::text AS detained_count,
+        0::text AS condonation_count,
+        COUNT(*)::text AS eligible_count
        FROM public.students ${deptClause}`,
     params
   );
@@ -46,9 +46,9 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   };
 
   const { rows: branchRows } = await query<{ branch: string; cnt: string; avg_att: string }>(
-    `SELECT COALESCE(branch, 'General') AS branch, COUNT(*)::text AS cnt, COALESCE(AVG(attendance_pct), 0)::text AS avg_att
+    `SELECT COALESCE(department, 'General') AS branch, COUNT(*)::text AS cnt, 0::text AS avg_att
        FROM public.students
-      GROUP BY branch
+      GROUP BY department
       ORDER BY cnt DESC`,
     []
   );

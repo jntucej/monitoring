@@ -32,10 +32,10 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
       ),
       query<{ day: string; audit: number; decisions: number; cases: number; resolved: number }>(
         `SELECT d::date::text AS day,
-                (SELECT COUNT(*)::int FROM public.audit_events ae WHERE ae.created_at >= d::timestamp AND ae.created_at < (d + 1)::timestamp) AS audit,
-                (SELECT COUNT(*)::int FROM public.decisions de WHERE de.timestamp >= d::timestamp AND de.timestamp < (d + 1)::timestamp) AS decisions,
-                (SELECT COUNT(*)::int FROM public.cases c WHERE c.created_at >= d::timestamp AND c.created_at < (d + 1)::timestamp) AS cases,
-                (SELECT COUNT(*)::int FROM public.cases c WHERE c.resolved_at >= d::timestamp AND c.resolved_at < (d + 1)::timestamp) AS resolved
+                (SELECT COUNT(*)::int FROM public.audit_events ae WHERE ae.created_at >= d::timestamp AND ae.created_at < (d + 1 * interval '1 day')::timestamp) AS audit,
+                (SELECT COUNT(*)::int FROM public.decisions de WHERE de.timestamp >= d::timestamp AND de.timestamp < (d + 1 * interval '1 day')::timestamp) AS decisions,
+                (SELECT COUNT(*)::int FROM public.cases c WHERE c.created_at >= d::timestamp AND c.created_at < (d + 1 * interval '1 day')::timestamp) AS cases,
+                (SELECT COUNT(*)::int FROM public.cases c WHERE c.resolved_at >= d::timestamp AND c.resolved_at < (d + 1 * interval '1 day')::timestamp) AS resolved
            FROM generate_series($1::date, now()::date, '1 day') d
           ORDER BY d`,
         [seriesStart],

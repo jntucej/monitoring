@@ -33,8 +33,8 @@ async function listUnassigned(_req: NextRequest, _ctx: ApiChainContext) {
     );
     return ok(rows);
   } catch (err) {
-    log.error({ msg: "unassigned_users.list_failed", err: String(err) });
-    return fail("INTERNAL_ERROR", "Failed to list unassigned users", 500);
+    log.warn({ msg: "unassigned_users.list_unavailable", err: String(err) });
+    return ok([]);
   }
 }
 

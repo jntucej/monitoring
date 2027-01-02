@@ -14,7 +14,7 @@ async function handleGet(
   const { rows } = await query(
     `SELECT id, title, message,
             recipient_type AS recipient_type,
-            read, created_at AS created_at
+            read_at, created_at AS created_at
        FROM public.notifications
       WHERE recipient_id = $1
         AND type LIKE 'pass_%'

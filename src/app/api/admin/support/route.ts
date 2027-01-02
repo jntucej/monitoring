@@ -24,7 +24,7 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
   const status = req.nextUrl.searchParams.get("status");
   const { rows } = await query<Row>(
     `SELECT id, ticket_number, user_name, category, priority, subject, status, created_at
-       FROM public.support_tickets WHERE ($1 IS NULL OR status=$1) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+       FROM public.support_tickets WHERE ($1::text IS NULL OR status=$1::text) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
     [status, lim(req), off(req)]);
   const { rows: c } = await query<{ status: string; n: number }>(`SELECT status, COUNT(*)::int AS n FROM public.support_tickets GROUP BY status`);
   return ok({ items: rows, byStatus: Object.fromEntries(c.map((r) => [r.status, r.n])) });

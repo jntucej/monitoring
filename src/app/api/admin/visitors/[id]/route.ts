@@ -48,22 +48,21 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
     photo_url: string | null;
   }>(
     `SELECT v.id AS log_id,
-            v.status,
-            v.purpose,
-            v.check_in_at,
-            v.check_out_at,
-            u.id       AS visitor_id,
-            u.name     AS visitor_name,
-            u.unique_id AS visitor_roll,
-            u.email    AS visitor_email,
-            u.phone    AS visitor_phone,
-            h.name     AS host_name,
-            sd.photo_url
-       FROM public.visitor_logs v
-       LEFT JOIN public.users u ON u.id = v.user_id
-       LEFT JOIN public.users h ON h.id = v.host_user_id
-       LEFT JOIN public.student_details sd ON sd.user_id = u.id
-      WHERE v.id = $1::uuid`,
+          v.status,
+          v.purpose,
+          v.check_in_at,
+          v.check_out_at,
+          u.id       AS visitor_id,
+          u.name     AS visitor_name,
+          u.unique_id AS visitor_roll,
+          u.email    AS visitor_email,
+          u.phone    AS visitor_phone,
+          h.name     AS host_name,
+          u.photo_url
+     FROM public.visitor_logs v
+     LEFT JOIN public.users u ON u.id = v.user_id
+     LEFT JOIN public.users h ON h.id = v.host_user_id
+    WHERE v.id = $1::uuid`,
     [logId]
   );
   const row = rows[0];

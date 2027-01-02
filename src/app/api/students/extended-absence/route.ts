@@ -28,25 +28,49 @@ async function studentExtendedAbsenceGet(req: NextRequest, { auth }: { auth: Aut
   // 1. Get students with recent attendance records for last N days
   const attendanceDays = days + 2; // buffer for overlap detection
 
-  const { rows: attendanceRecords } = await query<{
-    user_id: string;
-    record_date: string;
-    status: string; // 'present' | 'absent' | 'late'
-  }>(
-    `SELECT u.id AS user_id, u.name, u.unique_id AS roll,
-            r.record_date, r.status
-       FROM public.attendance_records r
-       JOIN public.users u ON u.id = r.person_id
-      WHERE r.record_date >= NOW() - INTERVAL '${attendanceDays} days'
-      ORDER BY u.id, r.record_date ASC`
-  );
+  // The query may target absent tables/columns on this host — degrade to a
+  // 503 instead of an unhandled 500 so the caller can see a clean error.
+  let attendanceRecords: Array<{ user_id: string; record_date: string; status: string; name?: string }>;
+  try {
+    const r = await query<{
+      user_id: string;
+      record_date: string;
+      status: string; // 'present' | 'absent' | 'late'
+      name?: string;
+      roll?: string;
+    }>(
+      `SELECT u.id AS user_id, u.name, u.unique_id AS roll,
+              r.date AS record_date, r.status
+         FROM public.attendance_records r
+         JOIN public.users u ON u.id = r.person_id
+        WHERE r.date >= NOW() - INTERVAL '${attendanceDays} days'
+        ORDER BY u.id, r.date ASC`,
+    );
+    attendanceRecords = r.rows;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: { code: "UNAVAILABLE", message: "Extended absence data unavailable." },
+      }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+  }
 
   // 2. Group by student to find continuous absence streaks
+  // r.date is a pg DATE → returned as a JS Date object; normalize to ISO date
+  // string so localeCompare / string comparisons below never throw.
+  const toIsoDate = (v: unknown): string =>
+    v instanceof Date
+      ? v.toISOString().slice(0, 10)
+      : String(v ?? "").slice(0, 10);
   const studentRecords = attendanceRecords.reduce((acc, rec) => {
     const key = rec.user_id;
+    const isoDate = toIsoDate(rec.record_date);
     if (!acc[key]) acc[key] = [];
     acc[key].push({
-      date: rec.record_date,
+      date: isoDate,
       status: rec.status,
       name: (rec as any).name,
     });

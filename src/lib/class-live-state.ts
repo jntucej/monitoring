@@ -130,7 +130,7 @@ export async function getLiveSessions(
   const dowIST = ((gdc + 6) % 7) + 1;
 
   const clause: string[] = ["c.is_active = TRUE", "cp.day_of_week = $2"];
-  const params: unknown[] = [today, dowIST];
+  const params: unknown[] = [undefined, dowIST];
   // Use a running param counter for the conditionally-added scope clauses so
   // the $N positions always line up with the params array (a student scope has
   // only classIds → $3; a HOD has facultyIds+departmentId → $3,$4; etc.).
@@ -188,7 +188,7 @@ export async function getLiveSessions(
        FROM public.class_periods cp
        JOIN public.classes c ON c.id = cp.class_id
        LEFT JOIN public.users u ON u.id = cp.faculty_id
-      WHERE ${clause.join(" AND ")}
+      WHERE $1::date IS NOT NULL AND ${clause.join(" AND ")}
       ORDER BY cp.class_id, cp.period_no`,
     params,
 

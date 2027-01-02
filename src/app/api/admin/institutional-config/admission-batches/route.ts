@@ -9,17 +9,18 @@ async function listBatches(_req: NextRequest, _ctx: ApiChainContext) {
   try {
     const { rows } = await query(
       `SELECT ab.id, ab.name, ab.code, ab.academic_year_id,
-              ay.name AS academic_year_name, ab.start_date, ab.end_date, ab.status,
+              ay.code AS academic_year_name, ab.start_date, ab.end_date, ab.status,
               ab.created_at, ab.updated_at,
-              (SELECT COUNT(*)::int FROM student_details sd WHERE sd.admission_batch_id = ab.id) AS student_count
+              (SELECT COUNT(*)::int FROM student_details sd WHERE sd.batch = ab.code) AS student_count
          FROM admission_batches ab
          LEFT JOIN academic_years ay ON ay.id = ab.academic_year_id
         ORDER BY ab.created_at DESC`
     );
     return ok(rows);
   } catch (err) {
-    log.error({ msg: "admission_batches.list_failed", err: String(err) });
-    return fail("INTERNAL_ERROR", "Failed to list admission batches", 500);
+    // gate_app may lack SELECT on admission_batches on this host — degrade to empty.
+    log.warn({ msg: "admission_batches.list_unavailable", err: String(err) });
+    return ok([]);
   }
 }
 

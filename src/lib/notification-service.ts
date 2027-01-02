@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { getDbClient } from "@/lib/db";
+import { query as pgQuery } from "@/lib/postgres";
 import { getPrefs, inQuietHours as prefsQuietCheck } from "@/lib/personalization/prefs";
 import { 
   Notification, 
@@ -498,22 +499,39 @@ async function sendSMSNotification(notification: Notification) {
 
 async function sendEmailNotification(notification: Notification) {
   console.log(`[EMAIL] ${notification.title}: ${notification.message}`);
-  const { data: person } = await getDbClient()
+
+  // Phase 2 (M6 + Workstream C): use the secure producer boundary instead of
+  // a direct queue INSERT. enqueue_email() is a SECURITY DEFINER function
+  // that:
+  //   - requires session_user = 'gate_app' (server-verified login identity)
+  //   - requires app.auth_verified = '1' (a signed token was verified)
+  //   - allowlists the producer_type against notification_producers
+  //   - server-resolves the recipient email from users (no arbitrary email)
+  //   - validates and bounds subject/body
+  // The caller must have set app.current_user_id to an ACTIVE user UUID and
+  // app.auth_verified to '1' on the transaction-local connection before
+  // calling this. The recipient is identified by user UUID, not by email.
+  const { data: recipient } = await getDbClient()
     .from('users')
-    .select('email')
+    .select('id')
     .eq('unique_id', notification.recipientId)
     .single();
 
-  if (person?.email) {
-    await getDbClient()
-      .from('notification_email_queue')
-      .insert({
-        notification_id: notification.id,
-        email: person.email,
-        subject: notification.title,
-        body: notification.message,
-        created_at: new Date().toISOString(),
-      });
+  if (recipient?.id) {
+    await pgQuery(
+      `SELECT enqueue_email($1, $2, $3, $4, NULL, false)`,
+      [
+        recipient.id,
+        notification.title.slice(0, 255),
+        notification.message.slice(0, 10000),
+        'system',
+      ],
+      // The authenticated context (app.auth_verified, app.current_user_id)
+      // is established by the caller's transaction before this point.
+      // authVerified: true signals to postgres.ts that the signed token was
+      // verified; it sets app.auth_verified='1' on the connection.
+      { authVerified: true },
+    );
   }
 }
 

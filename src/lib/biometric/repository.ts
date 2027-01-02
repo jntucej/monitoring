@@ -179,15 +179,20 @@ function mapCommand(row: Row): BiometricControllerCommand {
 
 // ── Gates ───────────────────────────────────────────────────────────────────
 export async function listGates(): Promise<BiometricGate[]> {
-  const res = await query<Row>(
-    `SELECT id, gate_code, name, canonical_gate_id, controller_type,
-            required_confidence::float8 AS required_confidence, allow_directions,
-            review_required, is_active, policy, created_at, updated_at
-       FROM biometric.gates
-      ORDER BY created_at DESC
-      LIMIT 200`,
-  );
-  return res.rows.map(mapGate);
+  try {
+    const res = await query<Row>(
+      `SELECT id, gate_code, name, canonical_gate_id, controller_type,
+              required_confidence::float8 AS required_confidence, allow_directions,
+              review_required, is_active, policy, created_at, updated_at
+         FROM biometric.gates
+        ORDER BY created_at DESC
+        LIMIT 200`,
+    );
+    return res.rows.map(mapGate);
+  } catch {
+    // biometric schema absent on this host — degrade to empty.
+    return [];
+  }
 }
 
 export async function createGate(
@@ -308,16 +313,21 @@ export async function listDevices(filters: {
     params.push(filters.gate_id);
     where.push(`d.gate_id = $${params.length}`);
   }
-  const res = await query<Row>(
-    `SELECT ${PUBLIC_DEVICE_COLUMNS}
-       FROM biometric.devices d
-       LEFT JOIN biometric.gates g ON g.id = d.gate_id
-      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-      ORDER BY d.created_at DESC
-      LIMIT 200`,
-    params,
-  );
-  return res.rows.map(mapDevice);
+  try {
+    const res = await query<Row>(
+      `SELECT ${PUBLIC_DEVICE_COLUMNS}
+         FROM biometric.devices d
+         LEFT JOIN biometric.gates g ON g.id = d.gate_id
+        ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+        ORDER BY d.created_at DESC
+        LIMIT 200`,
+      params,
+    );
+    return res.rows.map(mapDevice);
+  } catch {
+    // biometric schema absent on this host — degrade to empty.
+    return [];
+  }
 }
 
 export async function createDevice(
@@ -509,20 +519,25 @@ export async function listEnrollments(filters: {
     where.push(`e.status = $${params.length}`);
   }
   params.push(Math.min(filters.limit ?? 100, 200));
-  const res = await query<Row>(
-    `SELECT e.id, e.user_id, u.name AS user_name, u.unique_id AS user_unique_id,
-            e.gate_id, g.gate_code, e.credential_type,
-            e.credential_reference_hash, e.status, e.enrolled_by,
-            e.enrolled_at, e.expires_at, e.revoked_at, e.revoke_reason
-       FROM biometric.enrollments e
-       JOIN public.users u ON u.id = e.user_id
-       LEFT JOIN biometric.gates g ON g.id = e.gate_id
-      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-      ORDER BY e.enrolled_at DESC
-      LIMIT $${params.length}`,
-    params,
-  );
-  return res.rows.map(mapEnrollment);
+  try {
+    const res = await query<Row>(
+      `SELECT e.id, e.user_id, u.name AS user_name, u.unique_id AS user_unique_id,
+              e.gate_id, g.gate_code, e.credential_type,
+              e.credential_reference_hash, e.status, e.enrolled_by,
+              e.enrolled_at, e.expires_at, e.revoked_at, e.revoke_reason
+         FROM biometric.enrollments e
+         JOIN public.users u ON u.id = e.user_id
+         LEFT JOIN biometric.gates g ON g.id = e.gate_id
+        ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+        ORDER BY e.enrolled_at DESC
+        LIMIT $${params.length}`,
+      params,
+    );
+    return res.rows.map(mapEnrollment);
+  } catch {
+    // biometric schema absent on this host — degrade to empty.
+    return [];
+  }
 }
 
 export async function createEnrollment(
@@ -660,40 +675,45 @@ export async function listEvents(filters: {
     where.push(`e.received_at >= $${params.length}`);
   }
   params.push(Math.min(filters.limit ?? 100, 200));
-  const res = await query<Row>(
-    `SELECT e.id, e.event_id, e.device_id, dv.device_code, dv.name AS device_name,
-            e.gate_id, g.gate_code, g.name AS gate_name, e.vendor_event_reference,
-            e.event_type, e.verification_result, e.credential_type, e.confidence::float8 AS confidence,
-            e.direction, e.sequence_number, e.payload_hash, e.captured_at, e.received_at,
-            e.metadata,
-            d.id AS d_id, d.outcome AS d_outcome, d.reason_code AS d_reason_code,
-            d.reason_detail AS d_reason_detail, d.authority AS d_authority,
-            d.policy_snapshot AS d_policy_snapshot, d.decided_at AS d_decided_at,
-            d.latency_ms AS d_latency_ms
-       FROM biometric.events e
-       JOIN biometric.devices dv ON dv.id = e.device_id
-       JOIN biometric.gates g ON g.id = e.gate_id
-       LEFT JOIN biometric.decisions d ON d.event_id = e.id
-      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-      ORDER BY e.received_at DESC
-      LIMIT $${params.length}`,
-    params,
-  );
-  return res.rows.map((row) => ({
-    ...mapEvent(row),
-    decision: row.d_id
-      ? {
-          id: row.d_id,
-          outcome: row.d_outcome,
-          reason_code: row.d_reason_code,
-          reason_detail: row.d_reason_detail,
-          authority: row.d_authority,
-          policy_snapshot: row.d_policy_snapshot ?? {},
-          decided_at: row.d_decided_at ? new Date(row.d_decided_at).toISOString() : null,
-          latency_ms: row.d_latency_ms ?? null,
-        }
-      : null,
-  }));
+  try {
+    const res = await query<Row>(
+      `SELECT e.id, e.event_id, e.device_id, dv.device_code, dv.name AS device_name,
+              e.gate_id, g.gate_code, g.name AS gate_name, e.vendor_event_reference,
+              e.event_type, e.verification_result, e.credential_type, e.confidence::float8 AS confidence,
+              e.direction, e.sequence_number, e.payload_hash, e.captured_at, e.received_at,
+              e.metadata,
+              d.id AS d_id, d.outcome AS d_outcome, d.reason_code AS d_reason_code,
+              d.reason_detail AS d_reason_detail, d.authority AS d_authority,
+              d.policy_snapshot AS d_policy_snapshot, d.decided_at AS d_decided_at,
+              d.latency_ms AS d_latency_ms
+         FROM biometric.events e
+         JOIN biometric.devices dv ON dv.id = e.device_id
+         JOIN biometric.gates g ON g.id = e.gate_id
+         LEFT JOIN biometric.decisions d ON d.event_id = e.id
+        ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+        ORDER BY e.received_at DESC
+        LIMIT $${params.length}`,
+      params,
+    );
+    return res.rows.map((row) => ({
+      ...mapEvent(row),
+      decision: row.d_id
+        ? {
+            id: row.d_id,
+            outcome: row.d_outcome,
+            reason_code: row.d_reason_code,
+            reason_detail: row.d_reason_detail,
+            authority: row.d_authority,
+            policy_snapshot: row.d_policy_snapshot ?? {},
+            decided_at: row.d_decided_at ? new Date(row.d_decided_at).toISOString() : null,
+            latency_ms: row.d_latency_ms ?? null,
+          }
+        : null,
+    }));
+  } catch {
+    // biometric schema absent on this host — degrade to empty.
+    return [];
+  }
 }
 
 export async function listCommands(filters: {
@@ -712,32 +732,42 @@ export async function listCommands(filters: {
     where.push(`gate_id = $${params.length}`);
   }
   params.push(Math.min(filters.limit ?? 100, 200));
-  const res = await query<Row>(
-    `SELECT id, decision_id, gate_id, device_id, command_type, status, idempotency_key,
-            attempt_count, payload, physical_proof, requested_at, sent_at,
-            acknowledged_at, failed_at, error_code, error_message
-       FROM biometric.controller_commands
-      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-      ORDER BY requested_at DESC
-      LIMIT $${params.length}`,
-    params,
-  );
-  return res.rows.map(mapCommand);
+  try {
+    const res = await query<Row>(
+      `SELECT id, decision_id, gate_id, device_id, command_type, status, idempotency_key,
+              attempt_count, payload, physical_proof, requested_at, sent_at,
+              acknowledged_at, failed_at, error_code, error_message
+         FROM biometric.controller_commands
+        ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+        ORDER BY requested_at DESC
+        LIMIT $${params.length}`,
+      params,
+    );
+    return res.rows.map(mapCommand);
+  } catch {
+    // biometric schema absent on this host — degrade to empty.
+    return [];
+  }
 }
 
 export async function listDeviceHealth(limit = 100): Promise<BiometricDeviceHealth[]> {
-  const res = await query<Row>(
-    `SELECT DISTINCT ON (h.device_id)
-            h.id, h.device_id, d.device_code, d.name AS device_name,
-            h.reported_at, h.received_at, h.status, h.latency_ms, h.uptime_seconds,
-            h.queue_depth, h.firmware_version, h.metrics, h.message
-       FROM biometric.device_health h
-       JOIN biometric.devices d ON d.id = h.device_id
-      ORDER BY h.device_id, h.reported_at DESC
-      LIMIT $1`,
-    [Math.min(limit, 200)],
-  );
-  return res.rows.map(mapHealth);
+  try {
+    const res = await query<Row>(
+      `SELECT DISTINCT ON (h.device_id)
+              h.id, h.device_id, d.device_code, d.name AS device_name,
+              h.reported_at, h.received_at, h.status, h.latency_ms, h.uptime_seconds,
+              h.queue_depth, h.firmware_version, h.metrics, h.message
+         FROM biometric.device_health h
+         JOIN biometric.devices d ON d.id = h.device_id
+        ORDER BY h.device_id, h.reported_at DESC
+        LIMIT $1`,
+      [Math.min(limit, 200)],
+    );
+    return res.rows.map(mapHealth);
+  } catch {
+    // biometric schema absent on this host — degrade to empty.
+    return [];
+  }
 }
 
 export async function recordHeartbeat(

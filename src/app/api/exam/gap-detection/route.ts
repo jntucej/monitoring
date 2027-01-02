@@ -37,12 +37,12 @@ async function examGapDetectionGet(req: NextRequest, { auth }: { auth: AuthConte
   }>(
     `WITH student_absence AS (
       SELECT u.id AS student_id, u.name, u.unique_id AS roll,
-             MIN(CASE WHEN r.status = 'absent' THEN r.record_date END) AS first_absence,
-             MAX(CASE WHEN r.status = 'absent' THEN r.record_date END) AS last_absence,
+             MIN(CASE WHEN r.status = 'absent' THEN r.date END) AS first_absence,
+             MAX(CASE WHEN r.status = 'absent' THEN r.date END) AS last_absence,
              COUNT(CASE WHEN r.status = 'absent' THEN 1 END) AS absence_count
       FROM public.users u
       JOIN public.attendance_records r ON r.person_id = u.id
-      WHERE r.record_date BETWEEN ($1::date - INTERVAL '${days} days') AND $1::date
+      WHERE r.date BETWEEN ($1::date - INTERVAL '${days} days') AND $1::date
         AND r.status = 'absent'
       GROUP BY u.id, u.name, u.unique_id
       HAVING COUNT(CASE WHEN r.status = 'absent' THEN 1 END) >= $2
@@ -56,6 +56,8 @@ async function examGapDetectionGet(req: NextRequest, { auth }: { auth: AuthConte
   );
 
   // 2. Get upcoming exams within threshold days
+  // exam_day_state only carries (day, access_state, updated_by, updated_at);
+  // there is no exam_type/academic_year/term here, so report the day + state.
   const { rows: upcomingExams } = await query<{
     exam_type: string;
     academic_year: number;
@@ -63,12 +65,12 @@ async function examGapDetectionGet(req: NextRequest, { auth }: { auth: AuthConte
     exam_date: string;
     access_state: string;
   }>(
-    `SELECT DISTINCT exam_type, academic_year, term,
-            date::text AS exam_date,
+    `SELECT 'exam' AS exam_type, 0 AS academic_year, NULL::text AS term,
+            day::text AS exam_date,
             access_state
        FROM public.exam_day_state
-      WHERE date BETWEEN $1::date AND ($1::date + INTERVAL '${examDaysThreshold} days')
-      ORDER BY date ASC`,
+      WHERE day BETWEEN $1::date AND ($1::date + ${examDaysThreshold})::date
+      ORDER BY day ASC`,
     [todayStr]
   );
 

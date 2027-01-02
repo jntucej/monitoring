@@ -648,7 +648,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
       KC_HTTP_PORT: "8080"
       KC_HEALTH_ENABLED: "true"
-      KC_METRICS_ENABLED: "false"
+      KC_METRICS_ENABLED: "true"
       KC_HTTP_HOST: "0.0.0.0"
       KC_DB: postgres
       KC_DB_URL: "jdbc:postgresql://keycloak-postgres:5432/keycloak"
