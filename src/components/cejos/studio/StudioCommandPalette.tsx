@@ -105,6 +105,32 @@ export function StudioCommandPalette() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  // WCAG 2.2 AA — modal focus containment. While open, Tab / Shift+Tab cycle
+  // within the dialog so focus never escapes to the page behind it.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const activeEl = document.activeElement;
+      if (e.shiftKey && (activeEl === first || !dialogRef.current.contains(activeEl))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && activeEl === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [open]);
+
   const permitted = useMemo(() => {
     if (!role) return [];
     return DESTINATIONS.filter((d) => d.roles.length === 0 || d.roles.includes(role));
@@ -181,6 +207,7 @@ export function StudioCommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Studio command palette"

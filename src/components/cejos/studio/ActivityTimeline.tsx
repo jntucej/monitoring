@@ -15,10 +15,17 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Activity, Filter, RefreshCw, X } from "lucide-react";
+import { Activity, Filter, X } from "lucide-react";
 import { useStudioData } from "@/components/cejos/studio/hooks/useStudioData";
 import { useStudioEvents } from "@/components/cejos/studio/hooks/useStudioEvents";
 import { studioGet } from "@/lib/studio/studioClient";
+import {
+  StudioPageHeader,
+  RefreshButton,
+  LoadingSkeleton,
+  EmptyState,
+  ErrorState,
+} from "@/components/cejos/studio/primitives";
 
 interface ActivityEvent {
   eventId: string;
@@ -221,27 +228,17 @@ export function ActivityTimeline() {
   return (
     <div className="studio-scroll h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="studio-eyebrow">Activity Timeline</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
-              Audit feed
-            </h1>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-500">
+        <StudioPageHeader
+          eyebrow="Activity Timeline"
+          title="Audit feed"
+          description={
+            <>
               Real <span className="font-mono">audit_events</span> — actor, action, and
               before/after state. Audit records only; telemetry lives elsewhere.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
-          >
-            <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
-        </header>
+            </>
+          }
+          actions={<RefreshButton onClick={() => setReloadKey((k) => k + 1)} loading={loading} />}
+        />
 
         {/* Filters */}
         <form
@@ -289,23 +286,19 @@ export function ActivityTimeline() {
 
         {/* Timeline */}
         {loading && pages.length === 0 ? (
-          <div className="grid gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="studio-skeleton h-16 rounded-xl" />
-            ))}
-          </div>
+          <LoadingSkeleton rows={6} className="h-16" />
         ) : feed.error ? (
-          <div className="studio-surface p-8 text-center">
-            <Activity className="mx-auto size-6 text-rose-300" />
-            <p className="mt-3 text-sm font-medium text-slate-700">Activity feed unavailable</p>
-            <p className="mt-1 text-xs text-slate-500">{feed.error.message}</p>
-          </div>
+          <ErrorState
+            title="Activity feed unavailable"
+            message={feed.error.message}
+            onRetry={() => setReloadKey((k) => k + 1)}
+          />
         ) : pages.length === 0 ? (
-          <div className="studio-surface p-8 text-center">
-            <Activity className="mx-auto size-6 text-slate-300" />
-            <p className="mt-3 text-sm font-medium text-slate-700">No audit events match</p>
-            <p className="mt-1 text-xs text-slate-500">Adjust the filters or widen the time range.</p>
-          </div>
+          <EmptyState
+            icon={<Activity className="size-6" aria-hidden />}
+            title="No audit events match"
+            hint="Adjust the filters or widen the time range."
+          />
         ) : (
           <>
             <ol className="relative space-y-2 border-l border-slate-200 pl-4">

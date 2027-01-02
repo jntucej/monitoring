@@ -29,7 +29,6 @@ import {
   Archive,
   Database,
   GitBranch,
-  RefreshCw,
   Server,
   ShieldCheck,
   Zap,
@@ -38,6 +37,13 @@ import { useSystemState } from "@/components/cejos/studio/hooks/useSystemState";
 import { useStudioData } from "@/components/cejos/studio/hooks/useStudioData";
 import { useStudioEvents } from "@/components/cejos/studio/hooks/useStudioEvents";
 import { studioGet } from "@/lib/studio/studioClient";
+import {
+  StudioPageHeader,
+  RefreshButton,
+  LoadingSkeleton,
+  EmptyState,
+  StatusChip,
+} from "@/components/cejos/studio/primitives";
 import {
   classifyHealth,
   llmCircuitEvidence,
@@ -62,11 +68,11 @@ interface BackupFeed {
   weekly: unknown[];
 }
 
-const HEALTH_DOT: Record<SubsystemHealth, string> = {
-  HEALTHY: "bg-emerald-500",
-  DEGRADED: "bg-amber-500",
-  UNAVAILABLE: "bg-rose-500",
-  UNKNOWN: "bg-slate-300",
+const HEALTH_TONE: Record<SubsystemHealth, "healthy" | "degraded" | "unavailable" | "unknown"> = {
+  HEALTHY: "healthy",
+  DEGRADED: "degraded",
+  UNAVAILABLE: "unavailable",
+  UNKNOWN: "unknown",
 };
 
 function HealthRow({
@@ -86,19 +92,16 @@ function HealthRow({
   dataTimestamp: string | null;
   retrievedAt: string | null;
 }) {
-  const meta = healthMeta(health);
   return (
     <div className="studio-surface flex items-start gap-4 p-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600">
-        <Icon className="size-4" />
+        <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${meta.cls} border border-current/20`}>
-            <span className={`size-1.5 rounded-full ${HEALTH_DOT[health]}`} />
-            {meta.label}
-          </span>
+          {/* Status is conveyed by a text label + dot, never colour alone. */}
+          <StatusChip label={healthMeta(health).label} tone={HEALTH_TONE[health]} title={reason} />
           <span className="ml-auto">
             <FreshnessPill data={dataTimestamp ?? retrievedAt} />
           </span>
@@ -258,42 +261,21 @@ export function ReliabilityWorkspace() {
   return (
     <div className="studio-scroll h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="studio-eyebrow">Reliability Center</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
-              Operational health
-            </h1>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-500">
-              Evidence-driven health across the campus control plane. A 200 OK is
-              never shown as healthy; a missing value is never shown as zero.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={reload}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
-          >
-            <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
-        </header>
+        <StudioPageHeader
+          eyebrow="Reliability Center"
+          title="Operational health"
+          description="Evidence-driven health across the campus control plane. A 200 OK is never shown as healthy; a missing value is never shown as zero."
+          actions={<RefreshButton onClick={reload} loading={loading} />}
+        />
 
         {loading ? (
-          <div className="grid gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="studio-skeleton h-20 rounded-2xl" />
-            ))}
-          </div>
+          <LoadingSkeleton rows={4} />
         ) : rows.length === 0 ? (
-          <div className="studio-surface p-8 text-center">
-            <AlertTriangle className="mx-auto size-6 text-slate-300" />
-            <p className="mt-3 text-sm font-medium text-slate-700">No reliability evidence available</p>
-            <p className="mt-1 text-xs text-slate-500">
-              The health sources did not answer. Nothing is fabricated here.
-            </p>
-          </div>
+          <EmptyState
+            icon={<AlertTriangle className="size-6" aria-hidden />}
+            title="No reliability evidence available"
+            hint="The health sources did not answer. Nothing is fabricated here."
+          />
         ) : (
           <div className="grid gap-3">
             {rows.map((row) => (

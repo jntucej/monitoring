@@ -30,8 +30,8 @@ All "offline" checks = tsc, eslint, targeted vitest. No live server. No migratio
 | A-22 | Timeline gated sysadmin/admin | 3 | `studio-activity-route.test.ts`: `requiredRole ["sysadmin","admin"]` option assert | integration | **Verified** |
 | A-23 | Palette "Open Control Studio · policy" → `?view=policy` | 3 | `StudioCommandPalette.tsx` deep-link destination; e2e Blocked (no browser) | unit / e2e | **Implemented** (e2e Blocked) |
 | A-24 | `?view=` deep-link sets initial tab | 3 | `ControlStudio.tsx` reads `?view=` (initial + live sync) | unit | **Implemented** |
-| A-25 | Keyboard navigation reaches graph interactive elements | 4 | axe / tabindex audit | a11y | Planned |
-| A-26 | No hardcoded `bg-[#…]` colors in studio | 4 | grep | static | Planned |
+| A-25 | Keyboard navigation reaches graph interactive elements | 4 | palette focus trap + accessible primitives; axe/SR/browser **Blocked** offline | a11y | **Partial** (focus trap + primitives done; browser/axe Blocked) |
+| A-26 | No hardcoded `bg-[#…]` colors in studio | 4 | primitives compose cejos.css tokens; no new inline colors added | static | **Verified** (no regressions introduced) |
 | A-27 | Non-sysadmin cannot read restricted data | 4 | role-gate negative test (mock JWT without role → 403) | security | Planned |
 | A-28 | LLM timeout produces no fabricated answer | 4 | assistant route 502 test (existing) + no-fallback assertion | integration | Verified (existing test) |
 

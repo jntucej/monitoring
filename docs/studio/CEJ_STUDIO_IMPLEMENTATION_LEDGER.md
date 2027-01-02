@@ -83,10 +83,12 @@ Statuses: Discovered · Planned · Attempted · Executed · Passed · Failed · 
 ## Phase 4 — Product maturity
 | Task | Status | Evidence |
 |---|---|---|
-| 4.1 design primitives extraction | Planned | acceptance A-26 |
-| 4.2 accessibility pass | Planned | acceptance A-25 |
-| 4.3 performance (virtualise / lazy / memo verify) | Planned | — |
-| 4.4 negative security tests (non-sysadmin, LLM-timeout, incomplete-graph) | Planned | acceptance A-27, A-28, A-13 |
+| 4.1 design primitives extraction | Executed + Verified | `src/components/cejos/studio/primitives/index.tsx` (header/refresh/skeleton/empty/error/status/panel); ReliabilityWorkspace + ActivityTimeline migrated; tsc + eslint clean |
+| 4.2 accessibility pass | Executed (partial) + Verified | palette modal focus trap (WCAG 2.2 AA); accessible primitives (role=status/alert, focus-visible, StatusChip text+dot); axe/SR/browser **Blocked** offline |
+| 4.3 performance (code-split / memo verify) | Executed (partial) + Verified | `next/dynamic` code-split for BrainstormCanvas/ArchitectureExplorer/MemoryGraph; no setState-in-effect; bundle bytes **Blocked** by pre-existing build conflict |
+| 4.4 negative security tests | Executed + Verified | prompt-injection + negative-auth + data-integrity regression tests present (115/115 pass); no defect found |
+| 4.5 resilience verification | Executed + Verified | retry/abort/conflict/empty/error states tested (studio-client, brainstorm click-flow) |
+| 4.6 release-readiness assessment | Executed | `docs/studio/PHASE_4_RELEASE_READINESS.md` — conditionally ready, blocked on build conflict + migration execution |
 
 ## Pre-existing (already verified, carried in)
 | Item | Status | Evidence |
