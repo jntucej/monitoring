@@ -11,6 +11,7 @@ import {
   FileCheck,
   GraduationCap,
   List,
+  ListChecks,
   Play,
   Terminal,
 } from "lucide-react";
@@ -113,6 +114,17 @@ export default function AcademicsStudentPage() {
       ],
     },
     {
+      heading: "Academic Status",
+      links: [
+        {
+          label: "Periods & Syllabus",
+          href: "/student/academic-status",
+          desc: "Every period plus per-subject syllabus completion.",
+          icon: ListChecks,
+        },
+      ],
+    },
+    {
       heading: "Schedule",
       links: [
         {
@@ -174,14 +186,20 @@ export default function AcademicsStudentPage() {
           contextLabel="Academic Command Centre"
           statusSummary="Attendance cushion, subject-by-subject performance, and every pending deadline ranked by urgency."
           why="Acting on the highest-priority items first protects your hall-ticket eligibility and keeps semester arrears from accumulating."
-          primaryAction={{ label: "Attendance Detail", href: "/student/attendance" }}
+          primaryAction={{
+            label: "Attendance Detail",
+            href: "/student/attendance",
+          }}
           secondaryActions={[
             { label: "Today's Classes", href: "/student/today-class" },
             { label: "Marks & Grades", href: "/student/marks" },
             { label: "Exam Schedule", href: "/student/exams" },
             { label: "Assignments", href: "/student/assignments" },
             { label: "Session Overview", href: "/student/session-overview" },
-            { label: "File Attendance Dispute", href: "/student/attendance/dispute" },
+            {
+              label: "File Attendance Dispute",
+              href: "/student/attendance/dispute",
+            },
           ]}
         />
 
@@ -205,7 +223,8 @@ export default function AcademicsStudentPage() {
                       <CardHeader className="flex flex-row items-start justify-between gap-2 p-3">
                         <div className="flex items-center gap-2">
                           {React.createElement(link.icon, {
-                            className: "w-4 h-4 text-text-muted group-hover:text-action-primary",
+                            className:
+                              "w-4 h-4 text-text-muted group-hover:text-action-primary",
                           })}
                           <CardTitle className="text-sm font-medium leading-snug">
                             {link.label}
@@ -218,7 +237,10 @@ export default function AcademicsStudentPage() {
                         </p>
                       </CardContent>
                       {/* Invisible full-card link for keyboard + click navigation */}
-                      <Link href={link.href} className="absolute inset-0 z-10" />
+                      <Link
+                        href={link.href}
+                        className="absolute inset-0 z-10"
+                      />
                     </Card>
                   ))}
                 </div>
@@ -230,13 +252,15 @@ export default function AcademicsStudentPage() {
         <Suspense fallback={null}>
           <AcademicCommandCentre />
         </Suspense>
-      <DrillDownNav links={[
-  { href: "/student/academics", label: "Academics" },
-  { href: "/student/attendance", label: "Attendance" },
-  { href: "/student/session-overview", label: "Session Overview" },
-  { href: "/student/session-distribution", label: "Distribution" },
-  { href: "/student/attendance/dispute", label: "Dispute" },
-]} />
+        <DrillDownNav
+          links={[
+            { href: "/student/academics", label: "Academics" },
+            { href: "/student/attendance", label: "Attendance" },
+            { href: "/student/session-overview", label: "Session Overview" },
+            { href: "/student/session-distribution", label: "Distribution" },
+            { href: "/student/attendance/dispute", label: "Dispute" },
+          ]}
+        />
       </div>
     </SakugaPageShell>
   );
